@@ -155,3 +155,28 @@ chờ I/O hơn. Chưa đo trên cấu hình nhiều node.
 
 Ghi chú đo: một lần đo trước bị bỏ vì script đẩy job (`kubectl exec -i` từng dòng) thỉnh thoảng gửi chuỗi rỗng;
 Worker đưa chuỗi đó vào `dead` đúng thiết kế. Script đã sửa để đẩy toàn bộ trong một lần exec.
+
+### CPU time trong gVisor bị tính cả thời gian host giành CPU (2026-12-05)
+
+**Hiện tượng**: KEDA lên 5 Worker (23 job C nặng, mã nguồn giống hệt nhau, giới hạn 3 s/test) → 22 `accepted` +
+1 `time_limit_exceeded`. Ba test của job bị TLE đo được CPU time **680 ms, 3040 ms, 1350 ms**. Trên 232 lần chạy
+test nặng còn lưu trong `cloudjudge:grading:results`: p50 1020 ms, p90 1920 ms, lớn nhất 3040 ms.
+
+**Thí nghiệm có đối chứng** (cùng chương trình 300 triệu vòng lặp, `gcc -O2`, đo `ru_utime+ru_stime` của tiến
+trình con, 6 lần mỗi điều kiện; "bị chiếm" = 2 tiến trình `yes` chạy trên host, **ngoài** sandbox):
+
+| Nơi chạy | Rảnh: CPU / wall (ms) | Host bị chiếm 2 luồng: CPU / wall (ms) |
+|---|---|---|
+| Native (kernel host) | 120–209 / 121–272 | **205–226** / 354–714 |
+| Pod gVisor (giống Worker) | 130–390 / 136–459 | **300–660** / 330–743 |
+
+Native: CPU time gần như không đổi khi bị tranh CPU, chỉ wall tăng. gVisor: CPU time ≈ wall và tăng ~3 lần — gVisor
+tính thời gian tác vụ ở trạng thái "đang chạy" trong sandbox, kể cả lúc luồng của sandbox bị host tạm dừng. Vậy
+trong gVisor, `--time` của Isolate thực chất gần với giới hạn wall-time, và phụ thuộc tải của cả node.
+
+**Xử lý** (`grader.py`, `WORKER_TLE_RERUNS`, mặc định 1): test bị TLE được chạy lại; chỉ kết luận TLE khi mọi lần
+đều TLE. Bài lặp vô hạn thật vẫn TLE (tốn thêm 1 lần giới hạn thời gian). Đo lại cùng bài thử (23 job, 0→5 Worker):
+**23/23 `accepted`**, 2 test TLE ở lần đầu được chạy lại và đạt (2,43 s và 2,53 s); CPU time các test: p50 1770 ms,
+p90 2620 ms, lớn nhất 2870 ms — máy lúc đo tải nặng hơn lần trước (CPU PSI ~92%). **Giới hạn còn lại**: bài chạy sát giới
+hạn vẫn có thể bị TLE khi node rất tải; cách triệt để trên cụm thật là node chấm riêng và mỗi Worker giữ trọn
+1 CPU (requests = limits = 1, CPU Manager `static`) — không làm được trên minikube 2 vCPU (requests đã 81%).

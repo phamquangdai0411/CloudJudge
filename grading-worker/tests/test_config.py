@@ -9,6 +9,12 @@ def test_defaults(contracts_dir):
     assert s.worker_id == "w1"
     assert s.prefetch == 1
     assert s.execution_enabled is False
+    assert s.tle_reruns == 1
+
+
+def test_tle_reruns_from_env(contracts_dir):
+    s = WorkerSettings.from_env({"CONTRACTS_DIR": str(contracts_dir), "WORKER_TLE_RERUNS": "0"})
+    assert s.tle_reruns == 0
 
 
 @pytest.mark.parametrize(
@@ -19,6 +25,9 @@ def test_defaults(contracts_dir):
         {"WORKER_EXECUTION_ENABLED": "maybe"},
         {"LOG_LEVEL": "loud"},
         {"CONTRACTS_DIR": "/nonexistent"},
+        {"WORKER_TLE_RERUNS": "4"},
+        {"WORKER_TLE_RERUNS": "-1"},
+        {"WORKER_TLE_RERUNS": "x"},
     ],
 )
 def test_invalid_config(contracts_dir, env):

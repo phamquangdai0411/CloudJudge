@@ -20,6 +20,9 @@ data:
   REDIS_HEARTBEAT_PREFIX: cloudjudge:grading:heartbeat
   # /metrics cho Prometheus (6.4); chỉ namespace monitoring vào được (network/judge-policies.yaml)
   WORKER_METRICS_PORT: "9102"
+  # Chạy lại test bị TLE 1 lần trước khi kết luận TLE: CPU time trong gVisor bị tính cả lúc host giành
+  # CPU, nên khi nhiều Worker tranh 2 vCPU bài đúng có thể bị TLE (grading-worker/README.md)
+  WORKER_TLE_RERUNS: "1"
 ---
 apiVersion: apps/v1
 kind: Deployment

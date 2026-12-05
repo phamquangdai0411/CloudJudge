@@ -87,7 +87,7 @@ def run_consumer(settings: WorkerSettings, sandbox: IsolateSandbox) -> int:
         socket_connect_timeout=5,
         health_check_interval=30,
     )
-    grader_config = GraderConfig()
+    grader_config = GraderConfig(tle_reruns=settings.tle_reruns)
     metrics = WorkerMetrics()
     if settings.metrics_port:
         metrics.serve(settings.metrics_port)

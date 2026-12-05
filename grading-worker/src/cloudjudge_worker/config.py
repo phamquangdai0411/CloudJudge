@@ -57,6 +57,7 @@ class WorkerSettings:
     queue_keys: QueueKeys = QueueKeys()
     isolate_bin: str = "/usr/local/bin/isolate"
     metrics_port: int = 9102
+    tle_reruns: int = 1
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> WorkerSettings:
@@ -102,6 +103,15 @@ class WorkerSettings:
             errors.append(f"WORKER_METRICS_PORT phải là 0..65535, 0 = tắt (nhận '{metrics_raw}')")
             metrics_port = 0
 
+        reruns_raw = source.get("WORKER_TLE_RERUNS", "1")
+        try:
+            tle_reruns = int(reruns_raw)
+            if not 0 <= tle_reruns <= 3:
+                raise ValueError
+        except ValueError:
+            errors.append(f"WORKER_TLE_RERUNS phải là 0..3 (nhận '{reruns_raw}')")
+            tle_reruns = 1
+
         redis_url = source.get("REDIS_URL", "").strip() or None
         if execution_enabled:
             if redis_url is None:
@@ -122,4 +132,5 @@ class WorkerSettings:
             queue_keys=QueueKeys.from_env(source),
             isolate_bin=source.get("ISOLATE_BIN", "/usr/local/bin/isolate"),
             metrics_port=metrics_port,
+            tle_reruns=tle_reruns,
         )

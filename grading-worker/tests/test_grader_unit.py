@@ -57,3 +57,95 @@ KW = {"memory_limit_kb": 65536, "output_bytes": 10, "output_limit_kb": 64}
 )
 def test_classify(result, kw, expected):
     assert classify(result, **kw) == expected
+
+
+# --- Chạy lại test bị TLE (sandbox giả, không cần Isolate) -----------------------------------
+
+from contextlib import contextmanager  # noqa: E402
+
+from cloudjudge_worker.grader import GraderConfig, grade  # noqa: E402
+
+
+class FakeBox:
+    def __init__(self, sandbox):
+        self.sb = sandbox
+        self.files: dict[str, bytes] = {}
+
+    def write(self, name, data, *, executable=False):
+        self.files[name] = data
+
+    def read(self, name, max_bytes):
+        if name == "main":
+            return b"\x7fELF"
+        if name == "output.txt":
+            return self.sb.output
+        return self.files.get(name, b"")
+
+    def size(self, name):
+        return len(self.sb.output) if name == "output.txt" else 0
+
+    def run(self, argv, limits, **kw):
+        if argv[0].endswith(("gcc", "g++")):
+            return RunResult("OK", 0, None, 0.1, 0.1, 1000, None)
+        self.sb.runs += 1
+        status, time_s = self.sb.script.pop(0) if self.sb.script else ("OK", 0.2)
+        msg = "Time limit exceeded" if status == "TO" else None
+        return RunResult(status, 0 if status == "OK" else None, None, time_s, time_s, 1000, msg)
+
+
+class FakeSandbox:
+    """Kết quả từng lần chạy test lấy lần lượt từ script; hết script thì chạy OK."""
+
+    def __init__(self, script, output=b"3\n"):
+        self.script = list(script)
+        self.output = output
+        self.runs = 0
+
+    @contextmanager
+    def box(self, box_id):
+        yield FakeBox(self)
+
+
+@pytest.fixture
+def one_test_job(job_example):
+    job = job_example
+    job["language"] = "c"
+    job["source_code"] = "int main(){}"
+    job["test_cases"] = [{**job["test_cases"][0], "input": "1 2\n", "expected_output": "3\n"}]
+    return job
+
+
+def test_tle_then_ok_is_accepted(one_test_job):
+    sb = FakeSandbox([("TO", 3.04), ("OK", 0.68)])
+    r = grade(one_test_job, sb, GraderConfig(tle_reruns=1), box_id=0)
+    assert r["verdict"] == "accepted"
+    assert sb.runs == 2
+    assert r["test_results"][0]["time_ms"] == 680  # thời gian của lần chạy được dùng
+
+
+def test_tle_every_attempt_is_tle(one_test_job):
+    sb = FakeSandbox([("TO", 3.1), ("TO", 3.2), ("TO", 3.3)])
+    r = grade(one_test_job, sb, GraderConfig(tle_reruns=2), box_id=0)
+    assert r["verdict"] == "time_limit_exceeded"
+    assert sb.runs == 3
+    assert r["test_results"][0]["message"] == "Time limit exceeded"
+
+
+def test_no_rerun_when_disabled(one_test_job):
+    sb = FakeSandbox([("TO", 3.1), ("OK", 0.5)])
+    r = grade(one_test_job, sb, GraderConfig(tle_reruns=0), box_id=0)
+    assert r["verdict"] == "time_limit_exceeded"
+    assert sb.runs == 1
+
+
+def test_wrong_answer_is_not_rerun(one_test_job):
+    sb = FakeSandbox([("OK", 0.2)], output=b"4\n")
+    r = grade(one_test_job, sb, GraderConfig(tle_reruns=1), box_id=0)
+    assert r["verdict"] == "wrong_answer"
+    assert sb.runs == 1
+
+
+@pytest.mark.parametrize("value", [-1, 4])
+def test_tle_reruns_range(value):
+    with pytest.raises(ValueError):
+        GraderConfig(tle_reruns=value)

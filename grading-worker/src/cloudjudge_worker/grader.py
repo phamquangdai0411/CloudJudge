@@ -6,10 +6,17 @@ Quy tắc phân loại một test (docs/worker-contract.md, mục 4.2), theo th�
   3. Output vượt output_limit_kb / SIGXFSZ    -> output_limit_exceeded
   4. Isolate báo RE/SG (exit != 0, tín hiệu)  -> runtime_error
   5. Checker sai                              -> wrong_answer, ngược lại accepted
+
+Chạy lại test bị TLE (GraderConfig.tle_reruns): trong gVisor, "CPU time" mà Isolate đọc được
+tính cả lúc host giành CPU của sandbox (đo 2026-12-05: host bị chiếm 2 luồng -> CPU time của cùng
+chương trình tăng ~3x, còn chạy native thì CPU time không đổi — research/spike-gvisor-isolate.md).
+Khi nhiều Worker tranh CPU, bài đúng có thể bị TLE. Test chỉ bị kết luận TLE khi MỌI lần chạy
+đều TLE.
 """
 
 from __future__ import annotations
 
+import logging
 import signal
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -22,6 +29,9 @@ from .verdict import CaseOutcome, summarize
 COMPILE_OUTPUT_MAX = 8192
 MESSAGE_MAX = 1024
 SIGXFSZ = int(signal.SIGXFSZ)
+MAX_TLE_RERUNS = 3
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +88,12 @@ class GraderConfig:
     env: Mapping[str, str] = field(
         default_factory=lambda: {"PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8"}
     )
+    # Số lần chạy lại một test bị TLE trước khi kết luận TLE (xem docstring module)
+    tle_reruns: int = 1
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.tle_reruns <= MAX_TLE_RERUNS:
+            raise ValueError(f"tle_reruns phải trong 0..{MAX_TLE_RERUNS}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,35 +215,30 @@ def _grade(
 
     results: list[TestResult] = []
     for test in tests:
-        with sandbox.box(box_id) as box:
-            box.write(lang.artifact, artifact, executable=lang.artifact == "main")
-            box.write("input.txt", test["input"].encode())
-            res = box.run(
-                lang.run_argv,
+        attempts = 1 + config.tle_reruns
+        for attempt in range(1, attempts + 1):
+            res, verdict = _run_test(
+                sandbox,
+                box_id,
+                lang,
+                artifact,
+                test,
                 run_limits,
-                env=config.env,
-                stdin="input.txt",
-                stdout="output.txt",
-                stderr="/dev/null",
+                config.env,
+                limits_spec,
+                checker_spec,
             )
-            out_size = box.size("output.txt")
-            verdict = classify(
-                res,
-                memory_limit_kb=memory_limit_kb,
-                output_bytes=out_size,
-                output_limit_kb=output_limit_kb,
+            if verdict != "time_limit_exceeded" or attempt == attempts:
+                break
+        if attempt > 1:
+            logger.info(
+                "Job %s test %s: chạy %d lần vì TLE -> %s (time %.3f s)",
+                job.get("job_id"),
+                test["order"],
+                attempt,
+                verdict,
+                res.time_s,
             )
-            if verdict == "ran_ok":
-                actual = (box.read("output.txt", output_limit_kb * 1024) or b"").decode(
-                    errors="replace"
-                )
-                ok = check(
-                    checker_spec["type"],
-                    test["expected_output"],
-                    actual,
-                    checker_spec.get("float_tolerance"),
-                )
-                verdict = "accepted" if ok else "wrong_answer"
         results.append(
             TestResult(
                 test_case_id=test["id"],
@@ -260,3 +271,48 @@ def _grade(
         "system_message": None,
         "test_results": [r.to_dict() for r in results],
     }
+
+
+def _run_test(
+    sandbox: IsolateSandbox,
+    box_id: int,
+    lang: Language,
+    artifact: bytes,
+    test: Mapping[str, Any],
+    run_limits: Limits,
+    env: Mapping[str, str],
+    limits_spec: Mapping[str, Any],
+    checker_spec: Mapping[str, Any],
+) -> tuple[RunResult, str]:
+    """Chạy MỘT test trong box mới; trả (kết quả Isolate, verdict của test)."""
+    memory_limit_kb = int(limits_spec["memory_limit_kb"])
+    output_limit_kb = int(limits_spec["output_limit_kb"])
+    with sandbox.box(box_id) as box:
+        box.write(lang.artifact, artifact, executable=lang.artifact == "main")
+        box.write("input.txt", test["input"].encode())
+        res = box.run(
+            lang.run_argv,
+            run_limits,
+            env=env,
+            stdin="input.txt",
+            stdout="output.txt",
+            stderr="/dev/null",
+        )
+        verdict = classify(
+            res,
+            memory_limit_kb=memory_limit_kb,
+            output_bytes=box.size("output.txt"),
+            output_limit_kb=output_limit_kb,
+        )
+        if verdict == "ran_ok":
+            actual = (box.read("output.txt", output_limit_kb * 1024) or b"").decode(
+                errors="replace"
+            )
+            ok = check(
+                checker_spec["type"],
+                test["expected_output"],
+                actual,
+                checker_spec.get("float_tolerance"),
+            )
+            verdict = "accepted" if ok else "wrong_answer"
+    return res, verdict
