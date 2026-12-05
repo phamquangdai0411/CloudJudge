@@ -1,0 +1,73 @@
+# HashiCorp Vault (chart 0.35.0, Vault 2.2.2) — mã hoá mã nguồn bài nộp bằng Transit (Quyết định phạm vi
+# 2026-12-05, phụ trách dựng: Hân; tích hợp Backend: Công). Cài + cấu hình: scripts/setup-vault.sh.
+#
+# Chỉ 1 Pod standalone, lưu "file" trên PVC: đủ cho minikube 1 node. Không dùng chế độ dev (dev lưu trong RAM,
+# tự unseal, root token cố định "root" -> không bảo vệ được gì). Không HA: Pod Vault ngừng thì Backend không
+# mã hoá/giải mã được — chấp nhận trên cụm demo, ghi trong README.
+global:
+  tlsDisable: false # VAULT_ADDR trong Pod dùng https
+
+injector:
+  enabled: false # Backend gọi API Vault trực tiếp, không cần sidecar agent (đỡ 1 Pod + webhook)
+
+ui:
+  enabled: false
+
+server:
+  standalone:
+    enabled: true
+    config: |-
+      ui = false
+      # Không cần mlock: không có swap trên node; bỏ mlock thì Pod không cần capability IPC_LOCK
+      disable_mlock = true
+      listener "tcp" {
+        address         = "[::]:8200"
+        cluster_address = "[::]:8201"
+        tls_cert_file   = "/vault/userconfig/vault-tls/tls.crt"
+        tls_key_file    = "/vault/userconfig/vault-tls/tls.key"
+        tls_min_version = "tls12"
+      }
+      storage "file" {
+        path = "/vault/data"
+      }
+  # Chứng chỉ do CA nội bộ của cụm cấp (vault/certificate.yaml, cert-manager)
+  extraVolumes:
+    - type: secret
+      name: vault-tls
+  extraEnvironmentVars:
+    VAULT_CACERT: /vault/userconfig/vault-tls/ca.crt
+  # Rootfs chỉ đọc; lệnh khởi động của chart chép cấu hình vào /tmp -> /tmp là emptyDir trong RAM
+  volumes:
+    - name: tmp
+      emptyDir: { medium: Memory, sizeLimit: 8Mi }
+  volumeMounts:
+    - name: tmp
+      mountPath: /tmp
+  dataStorage:
+    enabled: true
+    size: 1Gi
+  auditStorage:
+    enabled: false # audit ghi ra stdout (scripts/setup-vault.sh), đọc bằng kubectl logs
+  # Đo lúc rảnh: xem README mục Vault
+  resources:
+    requests: { cpu: 10m, memory: 96Mi }
+    limits: { memory: 256Mi }
+  statefulSet:
+    securityContext:
+      pod:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      container:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: { drop: [ALL] }
+  # Pod Ready = đã unseal (sys/health trả 503 khi sealed). Sau khi Pod khởi động lại Vault bị seal -> chạy lại
+  # scripts/setup-vault.sh. Dùng HTTP thay cho probe mặc định (exec `vault status` mỗi 5 s chạy cả binary CLI
+  # của Vault: đo 36–81m CPU lúc rảnh).
+  readinessProbe:
+    enabled: true
+    path: /v1/sys/health?standbyok=true
+    periodSeconds: 10

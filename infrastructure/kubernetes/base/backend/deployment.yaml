@@ -1,6 +1,20 @@
 # Backend API (Express). Chỉ cấu hình không bí mật nằm trong ConfigMap; bí mật (DATABASE_URL,
 # REDIS_URL, JWT_SECRET) nằm trong Secret cloudjudge-backend. Backend GĐ1 chưa đọc các
 # biến bí mật này; chúng được nối sẵn để GĐ2 không phải sửa hạ tầng.
+#
+# Vault (mã hoá mã nguồn bài nộp, README mục Vault): Backend đăng nhập Vault bằng ServiceAccount "backend" qua
+# token projected audience "vault" (/var/run/secrets/vault/token, hết hạn 1 giờ, kubelet tự làm mới). Token này
+# KHÔNG gọi được Kubernetes API (sai audience) và token ServiceAccount thông thường vẫn không được mount.
+# CA để xác minh TLS của Vault: ConfigMap vault-ca (do scripts/setup-vault.sh tạo; optional để Backend vẫn chạy
+# khi chưa cài Vault). Mã gọi Vault trong Backend: phần của Công (GĐ4).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backend
+  namespace: cloudjudge
+  labels: { app.kubernetes.io/name: backend }
+automountServiceAccountToken: false
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -29,8 +43,16 @@ spec:
     metadata:
       labels: { app.kubernetes.io/name: backend, app.kubernetes.io/component: api }
     spec:
+      serviceAccountName: backend
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 20
+      volumes:
+        - name: vault-token
+          projected:
+            sources:
+              - serviceAccountToken: { path: token, audience: vault, expirationSeconds: 3600 }
+        - name: vault-ca
+          configMap: { name: vault-ca, optional: true }
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000 # user "node" trong image node:alpine
@@ -61,6 +83,9 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: vault-token, mountPath: /var/run/secrets/vault, readOnly: true }
+            - { name: vault-ca, mountPath: /etc/cloudjudge/vault-ca, readOnly: true }
 ---
 # HPA theo CPU (tiêu chí 6.3). Ngưỡng tính theo phần trăm requests.cpu (100m).
 apiVersion: autoscaling/v2

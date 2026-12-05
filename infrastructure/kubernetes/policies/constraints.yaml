@@ -1,4 +1,4 @@
-# Áp các mẫu luật (policies/templates.yaml) cho namespace của CloudJudge.
+# Áp các mẫu luật (policies/templates.yaml) cho namespace của CloudJudge (vault: Pod Vault, README mục Vault).
 # Chỉ kiểm tra Pod: Deployment/StatefulSet vi phạm vẫn được tạo nhưng Pod của nó bị từ chối
 # (xem sự kiện của ReplicaSet). Namespace hệ thống (kube-system, monitoring...) không bị áp.
 apiVersion: constraints.gatekeeper.sh/v1beta1
@@ -8,7 +8,7 @@ metadata:
 spec:
   match:
     kinds: [{ apiGroups: [""], kinds: [Pod] }]
-    namespaces: [cloudjudge, cloudjudge-judge]
+    namespaces: [cloudjudge, cloudjudge-judge, vault]
 ---
 apiVersion: constraints.gatekeeper.sh/v1beta1
 kind: K8sNonRootUnlessRuntimeClass
@@ -17,7 +17,7 @@ metadata:
 spec:
   match:
     kinds: [{ apiGroups: [""], kinds: [Pod] }]
-    namespaces: [cloudjudge, cloudjudge-judge]
+    namespaces: [cloudjudge, cloudjudge-judge, vault]
   parameters:
     exemptRuntimeClasses: [gvisor]
 ---

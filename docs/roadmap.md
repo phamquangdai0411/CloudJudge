@@ -9,7 +9,7 @@ Mỗi giai đoạn chỉ được coi là **hoàn thành** khi mọi tiêu chí 
 | 3 | Sandbox & Grading Worker | ✅ Phía Worker hoàn thành (xem mục 3); reaper thật làm ở GĐ4 |
 | 4 | Luồng chấm bài end-to-end + giao diện sinh viên | ⏳ |
 | 5 | Chức năng giảng viên & quản trị | ⏳ |
-| 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1–6.5 đã kiểm chứng; TLS, Gatekeeper xong; còn Vault (Quyết định phạm vi) |
+| 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1–6.5 đã kiểm chứng; TLS, Gatekeeper, Vault (phía hạ tầng) xong; còn Backend tích hợp Vault (Công) |
 | 7 | Load test, CI/CD, hoàn thiện báo cáo | ⏳ |
 
 ### Quyết định phạm vi (2026-12-05)
@@ -23,7 +23,7 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 | TLS ở Ingress (cert-manager, chứng chỉ tự ký) | Hân | 6 | `curl https://cloudjudge.local` thành công với CA của cụm; HTTP chuyển hướng sang HTTPS | ✅ (2026-12-05) — HTTPS 200 với CA cụm, HTTP → 308; `infrastructure/kubernetes/README.md` mục 4 |
 | gVisor (RuntimeClass) cho Worker | Đại, Hân hỗ trợ dựng cụm | 3 | Pod Worker chạy với `runtimeClassName: gvisor`; `dmesg` trong Pod cho thấy kernel gVisor; bộ test tấn công 3.3 vẫn đạt | ✅ (2026-12-05) — `uname` trong Pod: `4.19.0-gvisor`; 3.3 đạt trong gVisor (`research/spike-gvisor-isolate.md`) |
 | OPA/Gatekeeper | Hân | 6 | Ràng buộc: cấm container root (ngoại lệ: Pod Worker chạy root **bên trong gVisor**, ADR-04), bắt buộc `resources.limits`, Worker bắt buộc gVisor. Pod vi phạm bị từ chối khi `kubectl apply` | ✅ (2026-12-05) — `scripts/test-policies.sh` 8/8 (đúng luật từ chối), audit 0 vi phạm, Worker vẫn chấm đúng dưới luật; `infrastructure/kubernetes/README.md` mục 4. Giới hạn: máy 8 GB không chạy cùng lúc Gatekeeper và Grafana → luân phiên bằng `scripts/profile.sh` |
-| Vault Transit (mã hoá mã nguồn bài nộp) | Hân dựng Vault, Công tích hợp Backend | 6 + 4 | Cột mã nguồn trong CSDL là bản mã; Worker/Backend giải mã được; không có khóa trong repo | ⏳ |
+| Vault Transit (mã hoá mã nguồn bài nộp) | Hân dựng Vault, Công tích hợp Backend | 6 + 4 | Cột mã nguồn trong CSDL là bản mã; Worker/Backend giải mã được; không có khóa trong repo | 🔄 Phần Hân ✅ (2026-12-05): Vault + Transit + quyền Backend, `scripts/test-vault.sh` 13/13, bản mã còn giải mã được sau khi Vault khởi động lại; `infrastructure/kubernetes/README.md` mục 5. Phần Công ⏳: Backend gọi Vault + migration cột bản mã (CHECK 64 KiB hiện tại không chứa nổi bản mã). Thiết kế: chỉ Backend giải mã, Worker nhận mã nguồn trong job như hợp đồng hiện tại |
 
 > **Rủi ro tài nguyên**: Gatekeeper và Vault chiếm thêm CPU/RAM trên node 2 vCPU (lúc rảnh requests đã ở 81%).
 > Mỗi hạng mục phải đo lại `kubectl describe node` sau khi cài. Nếu không xếp lịch được Worker khi tải cao thì ghi
@@ -31,7 +31,9 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 >
 > Đo sau Gatekeeper (2026-12-05): CPU requests lúc rảnh vẫn 81% (Gatekeeper chỉ 30m). Giới hạn thật là **RAM**:
 > Gatekeeper và Grafana không chạy cùng lúc được trên máy 8 GB (`infrastructure/kubernetes/README.md`, mục 3).
-> Vault phải được đo RAM trước khi bật cùng các thành phần khác.
+> Vault đo lúc rảnh: 3m CPU, 62Mi RAM; requests lúc rảnh sau Vault 1627m (81%); KEDA vẫn lên đủ 5 Worker
+> (23 job nặng, 0 `Pending`), nhưng thời gian chấm tăng (~100 s so với 43,6–53,3 s) và có 1 bài đúng bị TLE —
+> ghi ở `infrastructure/kubernetes/README.md` mục 6.
 
 ---
 

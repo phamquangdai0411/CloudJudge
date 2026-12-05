@@ -1,0 +1,57 @@
+# Tài nguyên đi kèm Helm chart Vault (scripts/setup-vault.sh áp dụng trước khi cài chart).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vault
+  labels:
+    app.kubernetes.io/part-of: cloudjudge
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+---
+# TLS cho API Vault: mã nguồn bài nộp đi tới Vault ở dạng rõ để được mã hoá, nên kênh này phải mã hoá.
+# SAN gồm 127.0.0.1/localhost để CLI `vault` bên trong Pod (VAULT_ADDR=https://127.0.0.1:8200) xác minh được.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: vault-tls
+  namespace: vault
+spec:
+  secretName: vault-tls
+  issuerRef: { kind: ClusterIssuer, name: cloudjudge-ca }
+  commonName: vault.vault.svc
+  dnsNames:
+    - vault
+    - vault.vault
+    - vault.vault.svc
+    - vault.vault.svc.cluster.local
+    - localhost
+  ipAddresses: [127.0.0.1]
+  duration: 2160h # 90 ngày, cert-manager tự gia hạn
+  privateKey: { algorithm: ECDSA, size: 256, rotationPolicy: Always }
+---
+# Chỉ Pod Backend (namespace cloudjudge) được gọi API Vault. kubelet (probe) và `kubectl exec` không đi qua đây.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: vault
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vault-allow-backend
+  namespace: vault
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: vault }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: cloudjudge } }
+          podSelector: { matchLabels: { app.kubernetes.io/name: backend } }
+      ports:
+        - { port: 8200, protocol: TCP }

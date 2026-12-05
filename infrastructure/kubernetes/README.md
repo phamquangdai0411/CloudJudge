@@ -18,8 +18,10 @@ infrastructure/kubernetes/
 │   └── ingress.yaml            # Host cloudjudge.local (TLS): /api → backend, / → frontend
 ├── cluster/                    # Tài nguyên cấp cụm: RuntimeClass gvisor, CA nội bộ (cert-manager)
 ├── policies/                   # OPA Gatekeeper: templates.yaml (Rego), constraints.yaml, tests/ (8 Pod mẫu)
+├── vault/                      # Vault: namespace + chứng chỉ TLS + NetworkPolicy, policy HCL (backend, admin)
 ├── cert-manager-values.yaml    # cert-manager (TLS ở Ingress), requests nhỏ
 ├── gatekeeper-values.yaml      # Gatekeeper 1 replica, tắt mutation, audit chỉ quét Pod
+├── vault-values.yaml           # Vault standalone, TLS, rootfs chỉ đọc, không injector/UI
 ├── overlays/minikube/          # Dùng image build cục bộ, tag :dev
 ├── keda-values.yaml            # Giảm CPU requests của KEDA cho node 2 vCPU
 ├── scripts/
@@ -27,7 +29,9 @@ infrastructure/kubernetes/
 │   ├── create-secrets.sh       # Tạo Secret từ .env (không commit)
 │   ├── deploy.sh               # Build image → nạp vào minikube → Secret → apply
 │   ├── test-policies.sh        # Kiểm thử luật Gatekeeper (kubectl apply --dry-run=server)
-│   └── profile.sh              # Máy 8 GB: chuyển giữa Gatekeeper (mặc định) và Grafana
+│   ├── profile.sh              # Máy 8 GB: chuyển giữa Gatekeeper (mặc định) và Grafana
+│   ├── setup-vault.sh          # Cài/init/unseal Vault + Transit + quyền Backend (chạy lại sau mỗi lần khởi động lại)
+│   └── test-vault.sh           # 13 kiểm thử Vault (mã hoá/giải mã, quyền, audience, NetworkPolicy, TLS, audit)
 └── tests/backend-cpu-load.js   # k6: tạo tải CPU để kiểm tra HPA
 ```
 
@@ -40,6 +44,7 @@ Yêu cầu: Docker, minikube ≥ 1.39, kubectl, Helm 4, file `.env` có `POSTGRE
 ```bash
 infrastructure/kubernetes/scripts/setup-minikube.sh   # ~5–8 phút lần đầu
 infrastructure/kubernetes/scripts/deploy.sh           # build 3 image + apply (--skip-build để bỏ qua build)
+infrastructure/kubernetes/scripts/setup-vault.sh      # Vault Transit (mục 5); lần đầu tạo secrets/vault-init.json
 
 kubectl get pods -n cloudjudge
 
@@ -89,6 +94,7 @@ xoá bằng `kubectl -n cloudjudge delete pvc --all`), hoặc `minikube delete` 
 | Luật Pod | **OPA Gatekeeper 3.23.1**, 3 luật cho namespace `cloudjudge` + `cloudjudge-judge` (`policies/`): mọi container phải có `limits.memory`; cấm root trừ Pod chạy `runtimeClassName: gvisor`; Pod trong `cloudjudge-judge` bắt buộc `gvisor` | Pod Security Admission chỉ có 3 mức cố định: `cloudjudge-judge` buộc phải để `privileged` (Isolate cần) nên PSA không chặn được Pod privileged chạy thẳng trên kernel node. Gatekeeper bù đúng chỗ đó và áp được luật "root chỉ khi ở trong gVisor" (ADR-04) |
 | Gatekeeper `failurePolicy` | `Ignore` (mặc định chart) | Cụm 1 node: nếu Gatekeeper lỗi mà dùng `Fail` thì mọi thao tác tạo Pod bị chặn, kể cả Pod để sửa lỗi. **Đánh đổi**: khi Gatekeeper ngừng (hoặc ở chế độ `dashboard`), luật tạm không được kiểm tra. Cụm thật: ≥ 2 replica + `Fail` |
 | Gatekeeper audit | `auditMatchKindOnly: true`, 120 s/lần | Mặc định audit liệt kê mọi loại tài nguyên trong cụm; lần cài đầu làm node nghẽn RAM. Chỉ quét Pod là đủ cho 3 luật |
+| Mã hoá mã nguồn | **HashiCorp Vault 2.2.2**, Transit (mục 5) | Khóa không bao giờ rời Vault; Backend chỉ có quyền encrypt/decrypt, không đọc được khóa. Không dùng chế độ dev của Vault (lưu trong RAM, root token cố định) |
 
 ### Dung lượng trên node 2 vCPU
 
@@ -133,6 +139,7 @@ Calico, KEDA 2.21.1, trên GitHub Codespaces 2 vCPU. Bộ tạo tải chạy tr�
 | 6.4 | Dashboard Grafana | Đẩy 25 job + gọi API qua Ingress; đọc truy vấn qua datasource của Grafana (`monitoring/README.md`) | ✅ request rate, latency p95 (tại Ingress), độ dài hàng đợi, số Worker, verdict đều có số liệu (2026-12-05). Ảnh chụp dashboard: chủ repo chụp khi demo. Grafana mặc định tắt trên máy 8 GB — bật bằng `scripts/profile.sh dashboard` (kiểm lại 2026-12-05 16:58: Ready, đăng nhập sai → 401, dashboard có số liệu) |
 | TLS | HTTPS ở Ingress, HTTP chuyển hướng | `curl --cacert` CA cụm; `curl` không CA; `curl http://`; `openssl s_client` | ✅ HTTPS 200, xác minh chứng chỉ OK; không có CA → curl từ chối (lỗi 60); HTTP → **308** `https://…`. Chứng chỉ: issuer `CN=CloudJudge Local CA`, SAN `DNS:cloudjudge.local`, hạn 90 ngày (cert-manager tự gia hạn). cert-manager dùng ~8m CPU / 68Mi (2026-12-05) |
 | Gatekeeper | Pod vi phạm bị từ chối khi `kubectl apply` | `scripts/test-policies.sh` (8 Pod mẫu, `--dry-run=server`); Deployment vi phạm tạo thật; audit; đẩy job cho Worker chạy dưới luật | ✅ 8/8 đạt (cả trước và sau khi Codespace khởi động lại); audit 0 vi phạm trên Pod đang chạy; Worker vẫn được tạo (gVisor) và chấm đúng 10/10 rồi 7/7 job. Xem bảng dưới |
+| Vault | Mã hoá/giải mã bằng Transit, chỉ Backend được dùng, không lộ khóa | `scripts/test-vault.sh`; xoá Pod Vault rồi giải mã bản mã cũ | ✅ phía hạ tầng 13/13 (mục 5). Backend chưa gọi Vault — phần của Công |
 | 6.5 | Worker không ra được Internet | Pod busybox mang nhãn `grading-worker` trong `cloudjudge-judge`, so với Pod đối chứng ở `default` | ✅ xem bảng dưới |
 
 Kiểm chứng Redis (2026-12-05, từ Pod trong cụm, đi qua NetworkPolicy):
@@ -206,7 +213,93 @@ và RuntimeClass `cluster/runtimeclass-gvisor.yaml`. Lý do — hai lỗi của 
 **Ingress NGINX**: addon v1.15 mặc định tắt metrics; `setup-minikube.sh` thêm `--enable-metrics=true` và khai báo
 cổng `metrics` 10254 cho Prometheus (6.4).
 
-## 5. Việc còn lại
+## 5. Vault Transit — mã hoá mã nguồn bài nộp
+
+Phụ trách: Hân dựng Vault (phần này); Công tích hợp vào Backend (GĐ4). Backend gửi mã nguồn tới Vault để mã hoá,
+lưu **bản mã** vào CSDL; khi cần chấm thì giải mã rồi đẩy job cho Worker. Khóa nằm trong Vault, không bao giờ
+ra ngoài.
+
+```
+Backend (SA backend, token projected aud=vault) --TLS--> vault.vault.svc:8200
+   1. POST auth/kubernetes/login  -> token Vault (TTL 1 h, policy cloudjudge-backend)
+   2. POST transit/encrypt/cloudjudge-source  {plaintext: base64(mã nguồn)} -> "vault:v1:..."
+   3. POST transit/decrypt/cloudjudge-source  {ciphertext} -> base64(mã nguồn)
+```
+
+| Thành phần | Cấu hình |
+|---|---|
+| Triển khai | Helm chart `hashicorp/vault` 0.35.0 (Vault 2.2.2, giấy phép BUSL 1.1 — dùng nội bộ cho đồ án được phép), 1 Pod standalone, lưu `file` trên PVC 1Gi, không injector/UI. Rootfs chỉ đọc, non-root (uid 100), drop ALL, PSA `restricted`, không cần `IPC_LOCK` (`disable_mlock`, node không có swap) |
+| TLS | Chứng chỉ `vault-tls` do CA nội bộ của cụm (cert-manager) cấp; Backend xác minh bằng ConfigMap `cloudjudge/vault-ca` (chỉ chứng chỉ công khai) |
+| Khóa | `transit/keys/cloudjudge-source`: `aes256-gcm96`, không xuất được, không xoá được, **tự xoay 90 ngày** (bản mã cũ vẫn giải mã được; `rewrap` để chuyển sang phiên bản khóa mới) |
+| Quyền Backend | Policy `cloudjudge-backend` (`vault/policy-backend.hcl`): chỉ `encrypt`/`decrypt`/`rewrap` trên đúng khóa này |
+| Đăng nhập | Kubernetes auth, role `backend`: chỉ ServiceAccount `cloudjudge/backend`, chỉ token **audience `vault`** (Kubernetes API từ chối token này, HTTP 401) |
+| Mạng | NetworkPolicy namespace `vault`: chỉ Pod Backend vào được cổng 8200 |
+| Audit | Mọi request ghi ra stdout của Pod (`kubectl -n vault logs vault-0`); Vault HMAC các trường nhạy cảm — đã kiểm tra log không chứa bản rõ |
+| Luật Pod | Namespace `vault` được thêm vào 2 luật Gatekeeper (limit RAM, cấm root) |
+
+**Bí mật vận hành** (`secrets/vault-init.json`, thư mục `secrets/` đã `.gitignore`, quyền 600 — script ép quyền
+vì `/workspaces` có default ACL làm umask không có tác dụng):
+
+- **Khóa unseal** (1 phần, ngưỡng 1). Mất file = mất mọi dữ liệu đã mã hoá → sao lưu vào nơi an toàn của nhóm.
+  Cụm thật: chia nhiều phần cho nhiều người (vd. 5 phần, ngưỡng 3) hoặc auto-unseal bằng KMS/HSM.
+- **Token quản trị `cloudjudge-admin`** (`vault/policy-admin.hcl`): đủ để áp lại cấu hình, **không** mã hoá/giải
+  mã được, không sửa policy của chính nó. Periodic 32 ngày, `setup-vault.sh` gia hạn mỗi lần chạy.
+- **Root token bị thu hồi ngay sau init.** Vault 2.0 bắt xác thực cho `sys/generate-root`
+  (bản tin bảo mật HCSEC-2026-08), nên không sinh lại root token chỉ bằng khóa unseal. Nếu mất token quản trị (hoặc
+  không chạy script quá 32 ngày): làm theo hướng dẫn "revert" trong release notes Vault 2.0 — chỉ bật tạm trong
+  lúc sinh root token — hoặc, khi chưa có dữ liệu thật, cài lại Vault từ đầu.
+
+**Vận hành**: Vault luôn ở trạng thái *sealed* sau khi Pod (hoặc Codespace) khởi động lại; Pod không Ready và
+Backend nhận lỗi `Vault is sealed` cho tới khi chạy `scripts/setup-vault.sh` (đo: 17 s). StatefulSet dùng
+`OnDelete`: sửa `vault-values.yaml` xong phải `kubectl -n vault delete pod vault-0` rồi chạy lại script. Chỉ 1 Pod
+→ Vault ngừng thì Backend không nhận/chấm bài mới được (chấp nhận trên cụm demo; cụm thật: Raft 3–5 node).
+
+Kết quả `scripts/test-vault.sh` (2026-12-05, 13/13 đạt):
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Pod giống Backend đăng nhập, mã hoá rồi giải mã | ✅ đúng bản rõ, bản mã dạng `vault:v1:…`, không chứa bản rõ |
+| Token Backend: đọc khóa, xoay khóa, dùng khóa khác, liệt kê engine, đọc policy | ✅ cả 5 bị `permission denied` |
+| ServiceAccount `backend` nhưng token audience mặc định | ✅ từ chối (`invalid audience`) |
+| ServiceAccount `default` với audience `vault` | ✅ từ chối (`service account name not authorized`) |
+| Token audience `vault` gọi Kubernetes API | ✅ HTTP 401 |
+| Pod không phải Backend gọi Vault | ✅ bị NetworkPolicy chặn (timeout) |
+| Client không có CA của cụm | ✅ từ chối chứng chỉ (`x509: certificate signed by unknown authority`) |
+| Audit log | ✅ có ghi `transit/encrypt/cloudjudge-source`, không có bản rõ (cả dạng base64) |
+
+Đã kiểm thêm: mã hoá → xoá Pod `vault-0` → Pod mới *sealed* (Backend nhận `Vault is sealed`) → `setup-vault.sh`
+→ bản mã cũ giải mã đúng. Tài nguyên lúc rảnh (đo từ cgroup, trung bình 30 s): **3m CPU, 62Mi RAM**; requests
+10m/96Mi, limit 256Mi; dữ liệu trên PVC 484K. Readiness dùng HTTP `sys/health`: probe mặc định của chart chạy
+`vault status` mỗi 5 s (khởi động cả binary CLI). Sau khi có Vault: requests node lúc rảnh **1627m (81%)**, KEDA vẫn
+xếp được đủ 5 Worker (đã chạy 23 job nặng: 5 `Running`, 0 `Pending` — mục 6); `profile.sh dashboard` vẫn xong
+trong 102 s, áp lực RAM cao nhất 36,5%.
+
+### Hợp đồng cho Backend (Công tích hợp, GĐ4)
+
+Hạ tầng đã nối sẵn (`base/backend/deployment.yaml`, ConfigMap `backend-config`), Backend chỉ cần đọc biến:
+
+| Biến | Giá trị |
+|---|---|
+| `VAULT_ADDR` | `https://vault.vault.svc:8200` |
+| `VAULT_CACERT` | `/etc/cloudjudge/vault-ca/ca.crt` |
+| `VAULT_AUTH_PATH` / `VAULT_ROLE` | `auth/kubernetes` / `backend` |
+| `VAULT_TOKEN_FILE` | `/var/run/secrets/vault/token` (kubelet làm mới; đọc lại file mỗi lần đăng nhập) |
+| `VAULT_TRANSIT_KEY` | `cloudjudge-source` |
+
+Lưu ý khi tích hợp:
+
+1. **Ràng buộc CSDL**: `database/migrations/001_init.sql` có `CHECK (octet_length(source_code) BETWEEN 1 AND 65536)`.
+   Bài 64 KiB sau khi mã hoá dài ~87 400 byte (`vault:v1:` + base64 của nonce 12 B + dữ liệu + tag 16 B) → vi phạm.
+   Cần migration mới (không sửa 001): kiểm tra độ dài bản rõ ở API (đã có `PAYLOAD_TOO_LARGE`), nới/đổi CHECK của cột.
+2. Token Vault TTL 1 giờ: đăng nhập lại khi hết hạn hoặc nhận 403. Vault trả 503 khi sealed → trả lỗi tạm thời cho
+   người dùng, không mất bài (chưa ghi CSDL).
+3. Không log bản rõ, token Vault, nội dung file token (quy tắc log trong `CLAUDE.md`).
+4. **Worker không gọi Vault**: Backend giải mã rồi đặt mã nguồn vào job như hợp đồng hiện tại
+   (`docs/worker-contract.md`). Lý do: Worker chạy mã không tin cậy, không nên giữ token có quyền giải mã. Đánh
+   đổi: mã nguồn ở dạng rõ trong Redis trong lúc chờ chấm (Redis có ACL, NetworkPolicy, không ra Internet).
+5. Sau khi khóa xoay (90 ngày), có thể gọi `transit/rewrap/cloudjudge-source` để nâng bản mã cũ lên phiên bản mới.
+
+## 6. Việc còn lại
 
 - [x] kube-prometheus-stack + PodMonitor (Worker, Redis qua `redis_exporter`, Ingress) + dashboard Grafana (6.4); NetworkPolicy cho namespace `monitoring` — `monitoring/README.md`.
 - [ ] Metrics theo route của Backend (prom-client `/metrics`) — phần Backend (Công); ServiceMonitor thêm sau.
@@ -214,3 +307,7 @@ cổng `metrics` 10254 cho Prometheus (6.4).
 - [x] `securityContext`/Pod Security của `cloudjudge-judge` cho Isolate trong gVisor (GĐ3).
 - [x] Gatekeeper: bắt buộc `runtimeClassName: gvisor` cho mọi Pod trong `cloudjudge-judge` (bù cho PSA `privileged`), cấm root ngoài gVisor, bắt buộc `limits.memory`.
 - [x] Đo lại 6.2 với Worker thật (1 Worker so với KEDA) — `research/spike-gvisor-isolate.md`.
+- [x] Vault Transit: cài, TLS, khóa, quyền Backend, Kubernetes auth, NetworkPolicy, audit (mục 5).
+- [ ] Backend gọi Vault + migration cho cột bản mã — phần của Công (GĐ4), xem "Hợp đồng cho Backend" ở mục 5.
+- [x] Kiểm lại KEDA sau khi thêm cert-manager, Gatekeeper, Vault (2026-12-05 17:21): 23 job C nặng → 0→5 Worker, cả 5 `Running`, 0 `Pending`; chấm xong sau ~100 s (lấy mẫu 5 s; trước khi thêm 3 thành phần: 43,6–53,3 s).
+- [ ] **Bài đúng bị TLE dưới tải**: trong lần trên 22 `accepted` + 1 `time_limit_exceeded` (66,67 điểm, 2/3 test) dù mã nguồn giống hệt các job khác (~0,4 s CPU/test, giới hạn 3 s CPU, wall = 2×CPU+1 = 7 s). Nghi do 5 Worker tranh 2 vCPU — chưa xác minh; cần đo `time`/`time-wall` của test bị TLE (phần Worker).
