@@ -162,6 +162,7 @@ flowchart TB
 | Mã người dùng thoát sandbox, đọc file hệ thống, gọi mạng | Isolate: mount namespace + chroot tối thiểu, network namespace rỗng, giới hạn tiến trình, rlimit CPU/bộ nhớ/file; lớp 2 là gVisor (kernel giả, syscall không chạm kernel node); 17 kiểu tấn công trong `grading-worker/tests/test_security.py`; NetworkPolicy chặn egress trừ DNS, Redis và Backend API; Pod không mount ServiceAccount token |
 | Fork bomb, ghi file khổng lồ, output vô hạn | Giới hạn số tiến trình, quota đĩa (`--fsize`), `output_limit_kb`, wall-time limit |
 | Lộ secret | Secret chỉ qua biến môi trường / Kubernetes Secret; `.env` bị `.gitignore`; log pino redact `authorization`, `cookie`, `password`, `token` |
+| Nghe lén / sửa dữ liệu trên đường truyền | TLS ở Ingress (cert-manager, CA nội bộ của cụm; HTTP → HTTPS 308). Trong cụm: lưu lượng giữa Pod chưa mã hoá (mTLS ngoài phạm vi), giới hạn bằng NetworkPolicy |
 | Tấn công API | helmet, CORS whitelist, giới hạn body 256 KB, rate limit nộp bài (GĐ2), JWT ngắn hạn, mật khẩu băm argon2id/bcrypt |
 | Leo thang quyền | Phân quyền theo role ở middleware + kiểm tra quyền sở hữu tài nguyên; container chạy user non-root (Backend uid 1000). Ngoại lệ: Pod Worker chạy root + privileged **bên trong gVisor** vì Isolate cần (namespace `cloudjudge-judge` PSA `privileged`; Gatekeeper sẽ bắt buộc `runtimeClassName: gvisor`) |
 | Message giả mạo/hỏng | Redis ACL: tắt user `default`, mỗi thành phần một user chỉ được dùng đúng lệnh/khóa cần thiết; validate JSON Schema ở cả 2 phía; list `dead` |

@@ -15,12 +15,13 @@ infrastructure/kubernetes/
 │   ├── frontend/               # Deployment nginx-unprivileged + Service
 │   ├── worker/                 # Deployment + KEDA ScaledObject (0–5 replicas)
 │   ├── network/                # NetworkPolicy
-│   └── ingress.yaml            # Host cloudjudge.local: /api → backend, / → frontend
-├── cluster/                    # Tài nguyên cấp cụm: RuntimeClass gvisor
+│   └── ingress.yaml            # Host cloudjudge.local (TLS): /api → backend, / → frontend
+├── cluster/                    # Tài nguyên cấp cụm: RuntimeClass gvisor, CA nội bộ (cert-manager)
+├── cert-manager-values.yaml    # cert-manager (TLS ở Ingress), requests nhỏ
 ├── overlays/minikube/          # Dùng image build cục bộ, tag :dev
 ├── keda-values.yaml            # Giảm CPU requests của KEDA cho node 2 vCPU
 ├── scripts/
-│   ├── setup-minikube.sh       # Dựng cụm: Calico, ingress (+metrics), metrics-server, gVisor, KEDA
+│   ├── setup-minikube.sh       # Dựng cụm: Calico, ingress (+metrics), metrics-server, gVisor, KEDA, cert-manager
 │   ├── create-secrets.sh       # Tạo Secret từ .env (không commit)
 │   └── deploy.sh               # Build image → nạp vào minikube → Secret → apply
 └── tests/backend-cpu-load.js   # k6: tạo tải CPU để kiểm tra HPA
@@ -37,11 +38,18 @@ infrastructure/kubernetes/scripts/setup-minikube.sh   # ~5–8 phút lần đầ
 infrastructure/kubernetes/scripts/deploy.sh           # build 3 image + apply (--skip-build để bỏ qua build)
 
 kubectl get pods -n cloudjudge
-curl -H 'Host: cloudjudge.local' http://$(minikube ip)/api/v1/health
+
+# HTTPS (TLS ở Ingress, chứng chỉ do CA nội bộ của cụm cấp — cert-manager, cluster/tls-issuers.yaml)
+kubectl -n cert-manager get secret cloudjudge-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > cloudjudge-ca.crt
+curl --cacert cloudjudge-ca.crt --resolve cloudjudge.local:443:$(minikube ip) https://cloudjudge.local/api/v1/health
+curl -I --resolve cloudjudge.local:80:$(minikube ip) http://cloudjudge.local/   # 308 -> https://
 ```
 
-Mở trên trình duyệt trong Codespaces: `kubectl -n ingress-nginx port-forward svc/ingress-nginx-controller 8080:80`,
-thêm `127.0.0.1 cloudjudge.local` vào file hosts của máy xem, rồi truy cập `http://cloudjudge.local:8080`.
+`cloudjudge-ca.crt` chỉ là chứng chỉ **công khai** của CA (khóa bí mật nằm trong Secret, không xuất ra);
+không commit file này. Mở trên trình duyệt trong Codespaces:
+`kubectl -n ingress-nginx port-forward svc/ingress-nginx-controller 8443:443`, thêm `127.0.0.1 cloudjudge.local`
+vào file hosts của máy xem, nhập `cloudjudge-ca.crt` vào kho chứng chỉ tin cậy của trình duyệt (hoặc chấp nhận
+cảnh báo khi demo), rồi truy cập `https://cloudjudge.local:8443`.
 
 Xem hàng đợi (chỉ cục bộ, bằng user `backend`):
 
@@ -85,6 +93,7 @@ Calico, KEDA 2.21.1, trên GitHub Codespaces 2 vCPU. Bộ tạo tải chạy tr�
 | 6.2 | KEDA tăng/giảm Worker theo hàng đợi Redis | Pod mang nhãn Worker `LPUSH` 23 job vào `cloudjudge:grading:pending`, theo dõi `spec.replicas`; sau đó `DEL` list | ✅ 0→1 sau ~5 s, 1→5 sau ~17 s (HPA của KEDA: `23/5 (avg)`); xoá list → 5→4 ở ~52 s, về **0** ở ~60 s (`cooldownPeriod: 60`). Lấy mẫu mỗi 1 s |
 | 6.3 | HPA tăng Backend khi CPU > ngưỡng | k6 30 VU × 3 phút gọi `/api/v1/health` qua Ingress (`tests/backend-cpu-load.js`) | ✅ CPU 147%/70% → 1→3 replicas; 256%/70% → 3→4 (max). k6: 232 954 request, 1 294 req/s, lỗi 0%, p95 54,84 ms. Hết tải → giảm 4→1 trong ~4 phút (cửa sổ ổn định 120 s, bớt 1 Pod/60 s) |
 | 6.4 | Dashboard Grafana | Đẩy 25 job + gọi API qua Ingress; đọc truy vấn qua datasource của Grafana (`monitoring/README.md`) | ✅ request rate, latency p95 (tại Ingress), độ dài hàng đợi, số Worker, verdict đều có số liệu (2026-12-05). Ảnh chụp dashboard: chủ repo chụp khi demo |
+| TLS | HTTPS ở Ingress, HTTP chuyển hướng | `curl --cacert` CA cụm; `curl` không CA; `curl http://`; `openssl s_client` | ✅ HTTPS 200, xác minh chứng chỉ OK; không có CA → curl từ chối (lỗi 60); HTTP → **308** `https://…`. Chứng chỉ: issuer `CN=CloudJudge Local CA`, SAN `DNS:cloudjudge.local`, hạn 90 ngày (cert-manager tự gia hạn). cert-manager dùng ~8m CPU / 68Mi (2026-12-05) |
 | 6.5 | Worker không ra được Internet | Pod busybox mang nhãn `grading-worker` trong `cloudjudge-judge`, so với Pod đối chứng ở `default` | ✅ xem bảng dưới |
 
 Kiểm chứng Redis (2026-12-05, từ Pod trong cụm, đi qua NetworkPolicy):

@@ -8,6 +8,7 @@ KEDA_CHART_VERSION="${KEDA_CHART_VERSION:-2.21.1}"
 MINIKUBE_CPUS="${MINIKUBE_CPUS:-2}"
 MINIKUBE_MEMORY="${MINIKUBE_MEMORY:-5g}"
 GVISOR_RELEASE="${GVISOR_RELEASE:-20261130.0}"
+CERT_MANAGER_VERSION="${CERT_MANAGER_VERSION:-v1.21.3}"
 K8S_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
 if ! minikube status >/dev/null 2>&1; then
@@ -87,6 +88,14 @@ helm repo add kedacore https://kedacore.github.io/charts >/dev/null 2>&1 || true
 helm repo update kedacore >/dev/null
 helm upgrade --install keda kedacore/keda --namespace keda --create-namespace \
   --version "$KEDA_CHART_VERSION" -f "$K8S_DIR/keda-values.yaml" --wait --timeout 5m >/dev/null
+
+echo "==> Cài cert-manager $CERT_MANAGER_VERSION + CA nội bộ (TLS ở Ingress)"
+helm repo add jetstack https://charts.jetstack.io >/dev/null 2>&1 || true
+helm repo update jetstack >/dev/null
+helm upgrade --install cert-manager jetstack/cert-manager --namespace cert-manager --create-namespace \
+  --version "$CERT_MANAGER_VERSION" -f "$K8S_DIR/cert-manager-values.yaml" --wait --timeout 5m >/dev/null
+kubectl apply -f "$K8S_DIR/cluster/tls-issuers.yaml"
+kubectl -n cert-manager wait --for=condition=Ready certificate/cloudjudge-ca --timeout=120s
 
 echo "==> Bật metrics request của Ingress NGINX (tiêu chí 6.4: request rate, latency p95)"
 # v1.15 mặc định --enable-metrics=false, và cổng 10254 không được khai báo (PodMonitor chỉ nhận cổng có

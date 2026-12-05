@@ -9,7 +9,7 @@ Mỗi giai đoạn chỉ được coi là **hoàn thành** khi mọi tiêu chí 
 | 3 | Sandbox & Grading Worker | ✅ Phía Worker hoàn thành (xem mục 3); reaper thật làm ở GĐ4 |
 | 4 | Luồng chấm bài end-to-end + giao diện sinh viên | ⏳ |
 | 5 | Chức năng giảng viên & quản trị | ⏳ |
-| 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1–6.5 đã kiểm chứng; còn TLS, Gatekeeper, Vault (Quyết định phạm vi) |
+| 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1–6.5 đã kiểm chứng; TLS xong; còn Gatekeeper, Vault (Quyết định phạm vi) |
 | 7 | Load test, CI/CD, hoàn thiện báo cáo | ⏳ |
 
 ### Quyết định phạm vi (2026-12-05)
@@ -20,7 +20,7 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 | Hạng mục | Phụ trách | Gắn với GĐ | Tiêu chí nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | Hàng đợi Redis (thay RabbitMQ), tên khóa và quy trình thử lại | Hân (hạ tầng) | 6 | `docs/worker-contract.md` mục 1; ACL, AOF, KEDA đã kiểm chứng | ✅ Đã chốt |
-| TLS ở Ingress (cert-manager, chứng chỉ tự ký) | Hân | 6 | `curl https://cloudjudge.local` thành công với CA của cụm; HTTP chuyển hướng sang HTTPS | ⏳ |
+| TLS ở Ingress (cert-manager, chứng chỉ tự ký) | Hân | 6 | `curl https://cloudjudge.local` thành công với CA của cụm; HTTP chuyển hướng sang HTTPS | ✅ (2026-12-05) — HTTPS 200 với CA cụm, HTTP → 308; `infrastructure/kubernetes/README.md` mục 4 |
 | gVisor (RuntimeClass) cho Worker | Đại, Hân hỗ trợ dựng cụm | 3 | Pod Worker chạy với `runtimeClassName: gvisor`; `dmesg` trong Pod cho thấy kernel gVisor; bộ test tấn công 3.3 vẫn đạt | ✅ (2026-12-05) — `uname` trong Pod: `4.19.0-gvisor`; 3.3 đạt trong gVisor (`research/spike-gvisor-isolate.md`) |
 | OPA/Gatekeeper | Hân | 6 | Ràng buộc: cấm container root (ngoại lệ: Pod Worker chạy root **bên trong gVisor**, ADR-04), bắt buộc `resources.limits`, Worker bắt buộc gVisor. Pod vi phạm bị từ chối khi `kubectl apply` | ⏳ |
 | Vault Transit (mã hoá mã nguồn bài nộp) | Hân dựng Vault, Công tích hợp Backend | 6 + 4 | Cột mã nguồn trong CSDL là bản mã; Worker/Backend giải mã được; không có khóa trong repo | ⏳ |
