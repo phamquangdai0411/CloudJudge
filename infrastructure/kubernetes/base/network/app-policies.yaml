@@ -78,3 +78,20 @@ spec:
           podSelector: { matchLabels: { app.kubernetes.io/name: grading-worker } }
       ports:
         - { protocol: TCP, port: 4000 }
+---
+# Prometheus (namespace monitoring) -> redis_exporter (sidecar trong Pod Redis). Không mở cổng 6379.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-exporter-allow-prometheus
+  namespace: cloudjudge
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: redis }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
+          podSelector: { matchLabels: { app.kubernetes.io/name: prometheus } }
+      ports:
+        - { protocol: TCP, port: 9121 }

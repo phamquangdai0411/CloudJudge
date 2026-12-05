@@ -16,10 +16,11 @@ infrastructure/kubernetes/
 │   ├── worker/                 # Deployment + KEDA ScaledObject (0–5 replicas)
 │   ├── network/                # NetworkPolicy
 │   └── ingress.yaml            # Host cloudjudge.local: /api → backend, / → frontend
+├── cluster/                    # Tài nguyên cấp cụm: RuntimeClass gvisor
 ├── overlays/minikube/          # Dùng image build cục bộ, tag :dev
 ├── keda-values.yaml            # Giảm CPU requests của KEDA cho node 2 vCPU
 ├── scripts/
-│   ├── setup-minikube.sh       # Dựng cụm: Calico, ingress, metrics-server, KEDA
+│   ├── setup-minikube.sh       # Dựng cụm: Calico, ingress (+metrics), metrics-server, gVisor, KEDA
 │   ├── create-secrets.sh       # Tạo Secret từ .env (không commit)
 │   └── deploy.sh               # Build image → nạp vào minikube → Secret → apply
 └── tests/backend-cpu-load.js   # k6: tạo tải CPU để kiểm tra HPA
@@ -83,7 +84,7 @@ Calico, KEDA 2.21.1, trên GitHub Codespaces 2 vCPU. Bộ tạo tải chạy tr�
 | 6.1 | Pod `Running/Ready`, truy cập qua Ingress | `kubectl get pods -A`; `curl -H 'Host: cloudjudge.local' http://<minikube-ip>/api/v1/health` và `/` | ✅ Mọi Pod trong `cloudjudge` Running 1/1; API trả JSON 200, Frontend trả 200. Worker: xem ghi chú bên dưới |
 | 6.2 | KEDA tăng/giảm Worker theo hàng đợi Redis | Pod mang nhãn Worker `LPUSH` 23 job vào `cloudjudge:grading:pending`, theo dõi `spec.replicas`; sau đó `DEL` list | ✅ 0→1 sau ~5 s, 1→5 sau ~17 s (HPA của KEDA: `23/5 (avg)`); xoá list → 5→4 ở ~52 s, về **0** ở ~60 s (`cooldownPeriod: 60`). Lấy mẫu mỗi 1 s |
 | 6.3 | HPA tăng Backend khi CPU > ngưỡng | k6 30 VU × 3 phút gọi `/api/v1/health` qua Ingress (`tests/backend-cpu-load.js`) | ✅ CPU 147%/70% → 1→3 replicas; 256%/70% → 3→4 (max). k6: 232 954 request, 1 294 req/s, lỗi 0%, p95 54,84 ms. Hết tải → giảm 4→1 trong ~4 phút (cửa sổ ổn định 120 s, bớt 1 Pod/60 s) |
-| 6.4 | Dashboard Grafana | — | ⏳ chưa làm (bước tiếp theo) |
+| 6.4 | Dashboard Grafana | Đẩy 25 job + gọi API qua Ingress; đọc truy vấn qua datasource của Grafana (`monitoring/README.md`) | ✅ request rate, latency p95 (tại Ingress), độ dài hàng đợi, số Worker, verdict đều có số liệu (2026-12-05). Ảnh chụp dashboard: chủ repo chụp khi demo |
 | 6.5 | Worker không ra được Internet | Pod busybox mang nhãn `grading-worker` trong `cloudjudge-judge`, so với Pod đối chứng ở `default` | ✅ xem bảng dưới |
 
 Kiểm chứng Redis (2026-12-05, từ Pod trong cụm, đi qua NetworkPolicy):
@@ -117,13 +118,26 @@ thái Running. Đo lại 6.2 với job chấm thật (23 job CPU nặng, minikub
 43,6 s và 53,3 s — trên 1 node 2 CPU, scale ngang không tăng thông lượng với tải thuần CPU. Chi tiết và điều kiện
 đo: `research/spike-gvisor-isolate.md`.
 
-**gVisor**: `scripts/setup-minikube.sh` bật addon `gvisor` rồi cài thủ công `runsc` `release-20261130.0` (kiểm tra
-SHA-512) vì binary do addon tải về bị lỗi (`exec format error`).
+**gVisor**: `scripts/setup-minikube.sh` **không dùng addon `gvisor`** của minikube (tắt nếu đang bật) mà tự cài:
+`runsc` `release-20261130.0` (kiểm tra SHA-512), đúng một bảng `runtimes.runsc` trong `/etc/containerd/config.toml`,
+và RuntimeClass `cluster/runtimeclass-gvisor.yaml`. Lý do — hai lỗi của addon đã gặp ngày 2026-12-05:
+1. Tải `runsc` từ đường dẫn "latest" đã bị bỏ → lưu trang lỗi XML thành binary (`exec format error`).
+2. Mỗi lần Pod addon khởi động (sau `minikube start`, và cả mỗi khi containerd khởi động lại) nó lại chèn bảng
+   `runsc` vào cấu hình containerd → bảng TOML trùng → containerd không chạy (`toml: table runsc already exists`),
+   node `NotReady`, đồng thời ghi đè `runsc` tốt bằng file lỗi. Gặp sau khi Codespace khởi động lại.
+
+Đã kiểm chứng: `minikube stop` → `setup-minikube.sh` → cấu hình còn 1 bảng, containerd chạy, Pod
+`runtimeClassName: gvisor` báo kernel `4.19.0-gvisor`. **Sau khi Codespace khởi động lại, chạy lại
+`setup-minikube.sh`** (không chỉ `minikube start`).
+
+**Ingress NGINX**: addon v1.15 mặc định tắt metrics; `setup-minikube.sh` thêm `--enable-metrics=true` và khai báo
+cổng `metrics` 10254 cho Prometheus (6.4).
 
 ## 5. Việc còn lại
 
-- [ ] kube-prometheus-stack + ServiceMonitor (Backend, Redis qua `redis_exporter`, Worker) + dashboard Grafana (6.4); mở NetworkPolicy cho namespace `monitoring`.
+- [x] kube-prometheus-stack + PodMonitor (Worker, Redis qua `redis_exporter`, Ingress) + dashboard Grafana (6.4); NetworkPolicy cho namespace `monitoring` — `monitoring/README.md`.
+- [ ] Metrics theo route của Backend (prom-client `/metrics`) — phần Backend (Công); ServiceMonitor thêm sau.
 - [ ] Job chạy migration CSDL khi Backend có công cụ migration (GĐ2).
 - [x] `securityContext`/Pod Security của `cloudjudge-judge` cho Isolate trong gVisor (GĐ3).
 - [ ] Gatekeeper: bắt buộc `runtimeClassName: gvisor` cho mọi Pod trong `cloudjudge-judge` (bù cho PSA `privileged`).
-- [ ] Đo lại 6.2 với Worker thật: thời gian xử lý backlog với 1 Worker so với auto-scaling (7.2).
+- [x] Đo lại 6.2 với Worker thật (1 Worker so với KEDA) — `research/spike-gvisor-isolate.md`.

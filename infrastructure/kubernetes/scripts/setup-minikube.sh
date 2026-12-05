@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Dựng cụm minikube cục bộ cho CloudJudge: Calico (để NetworkPolicy có hiệu lực),
 # Ingress NGINX, metrics-server (cho HPA), gVisor (sandbox cho Worker), KEDA (Helm).
-# Idempotent — chạy lại an toàn.
+# Idempotent — chạy lại an toàn. Sau khi Codespace/máy khởi động lại: chạy lại script này.
 set -euo pipefail
 
 KEDA_CHART_VERSION="${KEDA_CHART_VERSION:-2.21.1}"
 MINIKUBE_CPUS="${MINIKUBE_CPUS:-2}"
 MINIKUBE_MEMORY="${MINIKUBE_MEMORY:-5g}"
 GVISOR_RELEASE="${GVISOR_RELEASE:-20261130.0}"
+K8S_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
 if ! minikube status >/dev/null 2>&1; then
   echo "==> Khởi động minikube (cpus=$MINIKUBE_CPUS, memory=$MINIKUBE_MEMORY, CNI=calico)"
@@ -21,11 +22,20 @@ minikube addons enable ingress
 minikube addons enable metrics-server
 
 echo "==> Cài gVisor $GVISOR_RELEASE (RuntimeClass gvisor cho Worker — ADR-04)"
-# Addon gvisor cấu hình containerd + tạo RuntimeClass, NHƯNG tải runsc từ đường dẫn "latest" đã bị
-# bỏ và lưu trang lỗi thành file chương trình (research/spike-gvisor-isolate.md, thử A).
-# => bật addon rồi ghi đè binary bằng bản cố định đã kiểm tra SHA-512.
-minikube addons enable gvisor
-kubectl -n kube-system wait --for=condition=Ready pod/gvisor --timeout=300s
+# KHÔNG dùng addon gvisor của minikube, vì 2 lỗi đã gặp (2026-12-05):
+#  1. Tải runsc từ đường dẫn "latest" đã bị bỏ -> lưu trang lỗi XML thành file chương trình
+#     (exec format error; research/spike-gvisor-isolate.md, thử A).
+#  2. Mỗi lần Pod addon khởi động (minikube start, addons enable) lại chèn bảng runsc vào
+#     /etc/containerd/config.toml mà không kiểm tra -> bảng TOML trùng -> containerd không chạy,
+#     node NotReady ("toml: table runsc already exists").
+# Ngoài ra Pod addon là Pod privileged mount hostPath — bỏ đi cũng bớt bề mặt tấn công.
+if [[ "$(minikube addons list -o json | jq -r '.gvisor.Status')" == "enabled" ]]; then
+  minikube addons disable gvisor
+  # Pod addon khôi phục config containerd khi bị dừng -> chờ nó biến mất hẳn rồi mới tự cấu hình
+  kubectl -n kube-system wait --for=delete pod/gvisor --timeout=180s || true
+fi
+
+# 1) Binary cố định, kiểm tra SHA-512
 if ! minikube ssh -- "/usr/bin/runsc --version 2>/dev/null | grep -q release-$GVISOR_RELEASE"; then
   work="$(mktemp -d)"
   url="https://storage.googleapis.com/gvisor/releases/release/$GVISOR_RELEASE/x86_64"
@@ -40,6 +50,35 @@ if ! minikube ssh -- "/usr/bin/runsc --version 2>/dev/null | grep -q release-$GV
 fi
 minikube ssh -- /usr/bin/runsc --version | head -1
 
+# 2) Cấu hình containerd: đúng MỘT bảng runtime runsc (xoá bảng trùng nếu có, thêm nếu thiếu)
+docker exec -i minikube sh -s <<'SH'
+set -eu
+cfg=/etc/containerd/config.toml
+awk '/^\[/ { if (seen[$0]++) { skip=1; next } else skip=0 }
+     skip && /^[[:space:]]*$/ { skip=0 }
+     !skip { print }' "$cfg" > /tmp/config.toml.new
+if ! grep -q 'containerd.runtimes.runsc\]' /tmp/config.toml.new; then
+  cat >> /tmp/config.toml.new <<'TOML'
+
+[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runsc]
+  runtime_type = "io.containerd.runsc.v1"
+  pod_annotations = [ "dev.gvisor.*" ]
+TOML
+fi
+if ! cmp -s "$cfg" /tmp/config.toml.new; then
+  cp "$cfg" "$cfg.bak"
+  cat /tmp/config.toml.new > "$cfg"
+  systemctl restart containerd
+  echo "  Đã cập nhật $cfg và khởi động lại containerd"
+fi
+rm -f /tmp/config.toml.new
+systemctl is-active --quiet containerd
+SH
+kubectl wait --for=condition=Ready node/minikube --timeout=300s
+
+# 3) RuntimeClass
+kubectl apply -f "$K8S_DIR/cluster/runtimeclass-gvisor.yaml"
+
 echo "==> Gắn nhãn node chấm bài (cloudjudge.io/judge=true)"
 kubectl label node minikube cloudjudge.io/judge=true --overwrite
 
@@ -47,9 +86,22 @@ echo "==> Cài KEDA $KEDA_CHART_VERSION"
 helm repo add kedacore https://kedacore.github.io/charts >/dev/null 2>&1 || true
 helm repo update kedacore >/dev/null
 helm upgrade --install keda kedacore/keda --namespace keda --create-namespace \
-  --version "$KEDA_CHART_VERSION" -f "$(dirname "$0")/../keda-values.yaml" --wait --timeout 5m >/dev/null
+  --version "$KEDA_CHART_VERSION" -f "$K8S_DIR/keda-values.yaml" --wait --timeout 5m >/dev/null
+
+echo "==> Bật metrics request của Ingress NGINX (tiêu chí 6.4: request rate, latency p95)"
+# v1.15 mặc định --enable-metrics=false, và cổng 10254 không được khai báo (PodMonitor chỉ nhận cổng có
+# khai báo). Addon có thể bị minikube ghi lại khi start -> kiểm tra mỗi lần.
+ING="kubectl -n ingress-nginx get deploy ingress-nginx-controller -o jsonpath"
+if ! $ING='{.spec.template.spec.containers[0].args}' | grep -q -- '--enable-metrics=true'; then
+  kubectl -n ingress-nginx patch deploy ingress-nginx-controller --type=json \
+    -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--enable-metrics=true"}]'
+fi
+if ! $ING='{.spec.template.spec.containers[0].ports[*].containerPort}' | grep -qw 10254; then
+  kubectl -n ingress-nginx patch deploy ingress-nginx-controller --type=json \
+    -p '[{"op":"add","path":"/spec/template/spec/containers/0/ports/-","value":{"name":"metrics","containerPort":10254,"protocol":"TCP"}}]'
+fi
 
 echo "==> Chờ ingress controller sẵn sàng"
-kubectl -n ingress-nginx wait --for=condition=Available deployment/ingress-nginx-controller --timeout=300s
+kubectl -n ingress-nginx rollout status deployment/ingress-nginx-controller --timeout=300s
 
 echo "Hoàn tất. Tiếp theo: infrastructure/kubernetes/scripts/deploy.sh"

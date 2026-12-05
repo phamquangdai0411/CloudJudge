@@ -35,8 +35,10 @@ reuse_or_generate JWT_SECRET cloudjudge cloudjudge-backend JWT_SECRET "openssl r
 reuse_or_generate REDIS_BACKEND_PASSWORD cloudjudge cloudjudge-redis-users backend "openssl rand -hex 24"
 reuse_or_generate REDIS_WORKER_PASSWORD cloudjudge cloudjudge-redis-users worker "openssl rand -hex 24"
 reuse_or_generate REDIS_KEDA_PASSWORD cloudjudge cloudjudge-redis-users keda "openssl rand -hex 24"
+reuse_or_generate REDIS_METRICS_PASSWORD cloudjudge cloudjudge-redis-users metrics "openssl rand -hex 24"
+reuse_or_generate GRAFANA_ADMIN_PASSWORD monitoring grafana-admin admin-password "openssl rand -hex 16"
 
-for v in POSTGRES_PASSWORD POSTGRES_USER REDIS_BACKEND_PASSWORD REDIS_WORKER_PASSWORD REDIS_KEDA_PASSWORD; do
+for v in POSTGRES_PASSWORD POSTGRES_USER REDIS_BACKEND_PASSWORD REDIS_WORKER_PASSWORD REDIS_KEDA_PASSWORD REDIS_METRICS_PASSWORD; do
   [[ "${!v}" =~ ^[A-Za-z0-9._~-]+$ ]] || { echo "$v chứa ký tự cần URL-encode — hãy dùng openssl rand -hex 24"; exit 1; }
 done
 
@@ -54,9 +56,12 @@ kubectl apply -f "$(dirname "$0")/../base/namespaces.yaml" >/dev/null
 echo "==> Tạo Secret"
 printf 'POSTGRES_USER=%s\nPOSTGRES_PASSWORD=%s\nPOSTGRES_DB=%s\n' \
   "$POSTGRES_USER" "$POSTGRES_PASSWORD" "$POSTGRES_DB" | apply_secret cloudjudge cloudjudge-postgres
-printf 'backend=%s\nworker=%s\nkeda=%s\n' \
-  "$REDIS_BACKEND_PASSWORD" "$REDIS_WORKER_PASSWORD" "$REDIS_KEDA_PASSWORD" | apply_secret cloudjudge cloudjudge-redis-users
+printf 'backend=%s\nworker=%s\nkeda=%s\nmetrics=%s\n' \
+  "$REDIS_BACKEND_PASSWORD" "$REDIS_WORKER_PASSWORD" "$REDIS_KEDA_PASSWORD" "$REDIS_METRICS_PASSWORD" \
+  | apply_secret cloudjudge cloudjudge-redis-users
 printf 'DATABASE_URL=%s\nREDIS_URL=%s\nJWT_SECRET=%s\n' \
   "$PG_URL" "$REDIS_URL_BACKEND" "$JWT_SECRET" | apply_secret cloudjudge cloudjudge-backend
 printf 'REDIS_URL=%s\n' "$REDIS_URL_WORKER" | apply_secret cloudjudge-judge cloudjudge-worker
 printf 'username=keda\npassword=%s\n' "$REDIS_KEDA_PASSWORD" | apply_secret cloudjudge-judge keda-redis
+kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+printf 'admin-user=admin\nadmin-password=%s\n' "$GRAFANA_ADMIN_PASSWORD" | apply_secret monitoring grafana-admin

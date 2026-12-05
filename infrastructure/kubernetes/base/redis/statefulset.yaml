@@ -51,6 +51,8 @@ spec:
               valueFrom: { secretKeyRef: { name: cloudjudge-redis-users, key: worker } }
             - name: REDIS_KEDA_PASSWORD
               valueFrom: { secretKeyRef: { name: cloudjudge-redis-users, key: keda } }
+            - name: REDIS_METRICS_PASSWORD
+              valueFrom: { secretKeyRef: { name: cloudjudge-redis-users, key: metrics } }
           # default user bị tắt nên PING không xác thực trả NOAUTH -> dùng kiểm tra TCP
           readinessProbe:
             tcpSocket: { port: redis }
@@ -71,6 +73,27 @@ spec:
             - { name: tmp, mountPath: /tmp }
             - { name: config, mountPath: /etc/redis/redis.conf, subPath: redis.conf }
             - { name: config, mountPath: /scripts/start-redis.sh, subPath: start-redis.sh }
+        # redis_exporter cho Prometheus (tiêu chí 6.4): độ dài pending/processing/dead/results,
+        # số heartbeat Worker còn sống, bộ nhớ, số kết nối. Dùng user Redis `metrics` chỉ đọc.
+        - name: redis-exporter
+          image: oliver006/redis_exporter:v1.99.0-alpine
+          imagePullPolicy: IfNotPresent
+          args:
+            - --redis.addr=redis://127.0.0.1:6379
+            - --redis.user=metrics
+            - --check-keys=cloudjudge:grading:pending,cloudjudge:grading:dead,cloudjudge:grading:results,cloudjudge:grading:processing:*,cloudjudge:grading:heartbeat:*
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom: { secretKeyRef: { name: cloudjudge-redis-users, key: metrics } }
+          ports:
+            - { name: metrics, containerPort: 9121 }
+          resources:
+            requests: { cpu: 5m, memory: 16Mi }
+            limits: { cpu: 100m, memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
       volumes:
         - name: tmp
           emptyDir: { medium: Memory, sizeLimit: 1Mi }

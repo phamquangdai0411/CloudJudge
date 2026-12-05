@@ -18,6 +18,8 @@ data:
   REDIS_RESULTS: cloudjudge:grading:results
   REDIS_ATTEMPTS: cloudjudge:grading:attempts
   REDIS_HEARTBEAT_PREFIX: cloudjudge:grading:heartbeat
+  # /metrics cho Prometheus (6.4); chỉ namespace monitoring vào được (network/judge-policies.yaml)
+  WORKER_METRICS_PORT: "9102"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -43,6 +45,8 @@ spec:
         - name: worker
           image: cloudjudge-worker
           imagePullPolicy: IfNotPresent
+          ports:
+            - { name: metrics, containerPort: 9102 }
           envFrom:
             - configMapRef: { name: worker-config }
             - secretRef: { name: cloudjudge-worker }

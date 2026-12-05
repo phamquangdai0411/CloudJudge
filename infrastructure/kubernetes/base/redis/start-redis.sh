@@ -7,6 +7,8 @@
 #   backend : đọc/ghi mọi khóa cloudjudge:*  (đẩy job, đọc kết quả), không lệnh nguy hiểm
 #   worker  : chỉ các list hàng đợi chấm bài, chỉ lệnh list/hash cần thiết (BLMOVE, LREM, ...)
 #   keda    : chỉ LLEN trên list chờ — đủ để KEDA đọc độ dài hàng đợi
+#   metrics : (tuỳ chọn, khi có REDIS_METRICS_PASSWORD) cho redis_exporter — INFO, độ dài list, giá trị
+#             heartbeat; KHÔNG đọc được nội dung job (mã nguồn bài nộp), không ghi
 set -eu
 
 : "${REDIS_BACKEND_PASSWORD:?Thiếu REDIS_BACKEND_PASSWORD}"
@@ -24,5 +26,10 @@ user backend on #$(h "$REDIS_BACKEND_PASSWORD") resetkeys ~cloudjudge:* resetcha
 user worker on #$(h "$REDIS_WORKER_PASSWORD") resetkeys ~${P}:pending ~${P}:processing* ~${P}:dead ~${P}:results ~${P}:attempts resetchannels -@all +@connection +blmove +lmove +lrem +lpush +rpush +llen +lrange +lindex +hincrby +hget +hdel -@dangerous (~${P}:heartbeat:* resetchannels +set)
 user keda on #$(h "$REDIS_KEDA_PASSWORD") resetkeys ~${P}:pending resetchannels -@all +@connection +llen +type +eval +evalsha -@dangerous
 ACLEOF
+# Thứ tự quy tắc ACL có ý nghĩa (áp từ trái sang phải): INFO thuộc nhóm @dangerous nên -@dangerous
+# phải đứng TRƯỚC +info, nếu không INFO bị thu hồi và redis_exporter báo redis_up=0.
+if [ -n "${REDIS_METRICS_PASSWORD:-}" ]; then
+  echo "user metrics on #$(h "$REDIS_METRICS_PASSWORD") resetkeys %R~cloudjudge:* resetchannels -@all +@connection -@dangerous +info +ping +llen +scan +type +select (%R~${P}:heartbeat:* +get +strlen)" >> "$ACL"
+fi
 
 exec redis-server /etc/redis/redis.conf --aclfile "$ACL" "$@"

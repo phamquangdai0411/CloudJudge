@@ -1,0 +1,47 @@
+# Prometheus Operator: thu metrics của CloudJudge.
+# NetworkPolicy tương ứng: worker-allow-prometheus, redis-exporter-allow-prometheus
+# (infrastructure/kubernetes/base/network/).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: grading-worker
+  namespace: monitoring
+  labels: { app.kubernetes.io/part-of: cloudjudge }
+spec:
+  namespaceSelector: { matchNames: [cloudjudge-judge] }
+  selector:
+    matchLabels: { app.kubernetes.io/name: grading-worker }
+  podMetricsEndpoints:
+    - port: metrics
+      # 10 s: Pod Worker có thể bị KEDA xoá sau ~60 s rảnh, cần đọc kịp trước khi Pod biến mất
+      interval: 10s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: redis
+  namespace: monitoring
+  labels: { app.kubernetes.io/part-of: cloudjudge }
+spec:
+  namespaceSelector: { matchNames: [cloudjudge] }
+  selector:
+    matchLabels: { app.kubernetes.io/name: redis }
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 10s
+---
+# Ingress NGINX: request rate, mã trạng thái, latency của mọi request vào CloudJudge (6.4).
+# Cần --enable-metrics=true và cổng "metrics" 10254 — scripts/setup-minikube.sh vá Deployment của addon.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: ingress-nginx
+  namespace: monitoring
+  labels: { app.kubernetes.io/part-of: cloudjudge }
+spec:
+  namespaceSelector: { matchNames: [ingress-nginx] }
+  selector:
+    matchLabels: { app.kubernetes.io/component: controller, app.kubernetes.io/name: ingress-nginx }
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 15s
