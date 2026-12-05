@@ -21,7 +21,10 @@ echo "==> PodMonitor + dashboard CloudJudge"
 kubectl apply -k "$DIR"
 
 cat <<'EOF'
-Xong. Mở Grafana:
+Xong. Prometheus đang thu số liệu; Grafana mặc định TẮT (máy 8 GB không chạy nổi cùng Gatekeeper).
+Bật Grafana (tạm tắt Gatekeeper):
+  infrastructure/kubernetes/scripts/profile.sh dashboard
+Mở Grafana:
   kubectl -n monitoring port-forward svc/kps-grafana 3000:80
   -> http://localhost:3000  (user admin; mật khẩu:
      kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d)

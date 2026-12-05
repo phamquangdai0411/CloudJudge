@@ -26,6 +26,10 @@ Kết quả kiểm tra thực tế trên GitHub Codespaces ngày **2026-12-04** 
 - **RAM 8 GB dùng chung** với VS Code và công cụ khác: khi cài monitoring, áp lực RAM từng lên ~87% và load ~57
   (máy gần treo) do Grafana khởi động lại liên tục. Lúc ổn định: minikube ~2,7 GB, máy còn ~2,8–3,1 GB khả dụng.
   Thêm thành phần mới thì theo dõi `/proc/pressure/memory` và `MemAvailable`.
+  Sau khi thêm OPA Gatekeeper (2026-12-05), Grafana không còn khởi động được cùng lúc (không Ready sau 14 phút,
+  Codespace tự khởi động lại 1 lần) → hai thành phần chạy luân phiên bằng
+  `infrastructure/kubernetes/scripts/profile.sh` (`infrastructure/kubernetes/README.md`, mục 3). Áp lực IO
+  (`/proc/pressure/io`) tăng trước áp lực RAM: khi thiếu RAM, kernel đọc lại binary từ ổ đĩa liên tục.
 - **Codespace có thể tự khởi động lại** (minikube dừng theo): chạy lại
   `infrastructure/kubernetes/scripts/setup-minikube.sh` để dựng lại đúng cấu hình gVisor/containerd.
 - **Python worker** dùng image `python:3.13-slim` (3.13.18 khi build) thay vì 3.14 để ưu tiên độ ổn định của wheel thư viện; mã nguồn tương thích ≥ 3.12 và đã chạy test trên 3.14.2 cục bộ.

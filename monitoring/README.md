@@ -20,12 +20,19 @@ infrastructure/kubernetes/scripts/setup-minikube.sh   # bật metrics của Ingr
 infrastructure/kubernetes/scripts/create-secrets.sh   # Secret grafana-admin, user Redis metrics
 infrastructure/kubernetes/scripts/deploy.sh           # Worker có /metrics, Redis có redis_exporter
 monitoring/install.sh
+infrastructure/kubernetes/scripts/profile.sh dashboard  # bật Grafana (mặc định tắt, xem dưới) — ~3 phút
 
 kubectl -n monitoring port-forward svc/kps-grafana 3000:80     # http://localhost:3000, user admin
 kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d
 ```
 
 Grafana **không** mở qua Ingress (không public). Dashboard: **CloudJudge — Tổng quan** (`uid=cloudjudge-overview`).
+
+**Grafana mặc định tắt** (`grafana.replicas: 0`): trên Codespace 8 GB, Grafana không khởi động nổi khi OPA
+Gatekeeper đang chạy (đo 2026-12-05 — `infrastructure/kubernetes/README.md`, mục "RAM của máy 8 GB").
+Prometheus vẫn thu số liệu liên tục, nên bật Grafana lúc nào cũng xem được lịch sử (giữ 3 ngày).
+`profile.sh dashboard` tắt Gatekeeper rồi mới bật Grafana; xem xong chạy `profile.sh policies`.
+Chạy lại `install.sh` sẽ đưa Grafana về 0.
 
 Sửa dashboard: sửa `grafana/generate_dashboard.py`, rồi
 `python3 monitoring/grafana/generate_dashboard.py > monitoring/grafana/cloudjudge-overview.json && kubectl apply -k monitoring/`.
@@ -38,6 +45,9 @@ Sửa dashboard: sửa `grafana/generate_dashboard.py`, rồi
 | Redis | `redis_exporter` v1.99.0 (sidecar trong Pod Redis), user ACL `metrics` | Độ dài `pending` / `processing:*` / `dead`, số Worker còn heartbeat |
 | Ingress NGINX | `--enable-metrics=true`, cổng 10254 | Request rate theo service & mã trạng thái, latency p95 theo service |
 | Kubernetes | kube-state-metrics, kubelet/cAdvisor, node-exporter | Số replicas Worker (KEDA) và Backend (HPA), CPU/RAM theo Pod, CPU node |
+
+Không thu metrics của kube-apiserver (`kubeApiServer.enabled: false`): ~42 000 series, chiếm 43% số series của
+Prometheus (đo 2026-12-05), dashboard không dùng, và mỗi lần scrape bắt apiserver (đã ~1 GB RSS) làm thêm việc.
 
 Metric của Worker:
 
@@ -55,6 +65,13 @@ Request rate/latency hiện đo tại Ingress, đủ cho tiêu chí 6.4.
 
 Lưu ý khi đọc: KEDA xoá Pod Worker khi rảnh nên counter reset theo vòng đời Pod — dashboard dùng
 `rate()`/`increase()`. Phân vị (p50/p95) là **giá trị nội suy** theo bucket histogram, không phải số đo từng job.
+
+**Đếm thiếu với Pod Worker sống ngắn** (đo 2026-12-05, 7 job: 5 `accepted` + 2 `wrong_answer`, KEDA 0→2):
+Worker mới chấm xong 1–2 job **trước lần scrape đầu tiên** của Prometheus (giá trị nhỏ nhất của counter mỗi Pod
+là 1 và 2, không phải 0), nên `increase(...[30m])` chỉ ra ~2,4 `accepted` và ~2,2 `wrong_answer`. Cộng giá trị
+lớn nhất của từng Pod thì ra đúng 5 + 2. Với tải dài (mỗi Pod chấm nhiều job) phần hụt nhỏ dần nhưng vẫn có.
+Số liệu chính xác theo verdict lấy từ CSDL (Backend) — dashboard dùng để xem xu hướng. Hướng sửa (chưa làm): bật
+nhận created-timestamp của counter trong Prometheus, hoặc Worker chờ được scrape lần đầu rồi mới nhận job.
 
 ## Bảo mật
 
@@ -96,3 +113,5 @@ requests CPU đặt nhỏ (tổng ~70m) để KEDA vẫn xếp được 5 Worker
 | Máy chậm hẳn (load ~57, áp lực RAM ~87%) | Grafana crash liên tục + RAM máy 8 GB dùng chung với VS Code | Tắt Grafana tới khi sửa xong; bật lại có theo dõi RAM (còn ~3,1 GB khả dụng) |
 | `redis_up 0`, `NOPERM ... 'info'` | ACL `+info ... -@dangerous`: INFO thuộc @dangerous nên bị thu hồi | Đặt `-@dangerous` trước `+info` |
 | Target Ingress bị loại | Cổng 10254 không khai báo trong Pod | `setup-minikube.sh` thêm cổng `metrics` |
+| Grafana chạm `memory.max` 247 lần lúc khởi động | Grafana 13 lúc khởi động lên tới 571Mi, limit 512Mi | limit 1Gi (request giữ 192Mi) |
+| Sau khi cài Gatekeeper: Grafana không Ready sau 14 phút, IO ~99%, Codespace tự khởi động lại | Thiếu RAM toàn máy (kube-apiserver ~1 GB, không swap), không riêng Grafana | Grafana mặc định tắt; `profile.sh` chuyển qua lại; bỏ scrape kube-apiserver |

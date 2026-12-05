@@ -11,6 +11,9 @@ alertmanager:
 defaultRules:
   create: false
 
+# Metrics của kube-apiserver: ~42 000 series (43% Prometheus, đo 2026-12-05) mà dashboard không dùng;
+# mỗi lần scrape còn bắt apiserver (đã ~1 GB RSS) xuất cả chục MB. Tắt để Gatekeeper + Grafana vừa RAM.
+kubeApiServer: { enabled: false }
 kubeEtcd: { enabled: false }
 kubeControllerManager: { enabled: false }
 kubeScheduler: { enabled: false }
@@ -58,6 +61,10 @@ prometheus:
             requests: { storage: 2Gi }
 
 grafana:
+  # Mặc định TẮT: trên Codespace 8 GB, Grafana khởi động cùng lúc với Gatekeeper làm cả máy nghẽn RAM/IO
+  # (đo 2026-12-05: Grafana không Ready sau 14 phút; tắt Gatekeeper thì Ready sau ~174 s). Prometheus vẫn
+  # thu số liệu liên tục; bật Grafana khi cần xem dashboard: infrastructure/kubernetes/scripts/profile.sh dashboard
+  replicas: 0
   defaultDashboardsEnabled: false
   # Mật khẩu admin từ Secret monitoring/grafana-admin (scripts/create-secrets.sh), không nằm trong repo
   admin:
@@ -66,10 +73,13 @@ grafana:
     passwordKey: admin-password
   persistence:
     enabled: false # dashboard nạp từ ConfigMap, không cần lưu trạng thái
-  # Đo trên minikube: grafana ~210Mi, mỗi sidecar ~95Mi (limit 96Mi -> OOMKilled) — đặt limit có dư
+  # Đo trên minikube: grafana ~210Mi lúc chạy ổn định, mỗi sidecar ~95Mi (limit 96Mi -> OOMKilled).
+  # Lúc khởi động Grafana 13 lên tới 571Mi (2026-12-05); với limit 512Mi cgroup chạm memory.max 247 lần và
+  # kernel phải đọc lại trang file của chính Grafana liên tục. Limit 1Gi cho đỉnh lúc khởi động; request giữ
+  # theo mức chạy ổn định. (Không giải quyết được việc thiếu RAM toàn máy — xem replicas ở trên.)
   resources:
     requests: { cpu: 10m, memory: 192Mi }
-    limits: { memory: 512Mi }
+    limits: { memory: 1Gi }
   # Grafana 13 nạp plugin mất vài phút khi node 2 vCPU đang bận -> liveness mặc định giết Pod giữa chừng
   livenessProbe:
     httpGet: { path: /api/health, port: 3000 }
