@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,6 +25,7 @@ from typing import Any, Protocol
 
 from .config import QueueKeys
 from .contracts import ContractViolation, validate_job, validate_result
+from .metrics import WorkerMetrics
 
 logger = logging.getLogger("cloudjudge_worker.consumer")
 
@@ -61,6 +63,7 @@ class Consumer:
         contracts_dir: Path,
         grade_fn: GradeFn,
         clock: Callable[[], str] = utc_now,
+        metrics: WorkerMetrics | None = None,
     ) -> None:
         self._r = redis
         self._keys = keys
@@ -68,6 +71,7 @@ class Consumer:
         self._contracts_dir = contracts_dir
         self._grade = grade_fn
         self._clock = clock
+        self._metrics = metrics
         self.processing_key = keys.processing(worker_id)
 
     # ---------- vòng chính ----------
@@ -98,6 +102,8 @@ class Consumer:
             # ContractViolation kế thừa ValueError; JSONDecodeError cũng vậy
             logger.warning("ContractViolation: job không hợp lệ -> dead (%s)", str(exc)[:300])
             self._move_to_dead(raw)
+            if self._metrics:
+                self._metrics.invalid_jobs.inc()
             return
 
         job_id = job["job_id"]
@@ -115,9 +121,16 @@ class Consumer:
             )
             self._move_to_dead(raw)
             self._r.hdel(self._keys.attempts, job_id)
+            if self._metrics:
+                self._metrics.jobs.labels(verdict="system_error").inc()
             return
 
         started_at = self._clock()
+        m = self._metrics
+        if m:
+            m.observe_queue_wait(job["created_at"], datetime.now(UTC))
+            m.busy.set(1)
+        t0 = time.monotonic()
         try:
             self._emit(self._envelope("started", job))
             outcome = self._grade(job)
@@ -128,7 +141,15 @@ class Consumer:
             )
             self._r.lpush(self._keys.pending, raw)
             self._r.lrem(self.processing_key, 1, raw)
+            if m:
+                m.requeued_jobs.inc()
             return
+        finally:
+            if m:
+                m.busy.set(0)
+        if m:
+            m.grading_duration.observe(time.monotonic() - t0)
+            m.jobs.labels(verdict=outcome["verdict"]).inc()
 
         self._r.lrem(self.processing_key, 1, raw)  # ACK
         self._r.hdel(self._keys.attempts, job_id)

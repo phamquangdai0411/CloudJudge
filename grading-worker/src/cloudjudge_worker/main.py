@@ -76,6 +76,7 @@ def run_consumer(settings: WorkerSettings, sandbox: IsolateSandbox) -> int:
 
     from .consumer import BLMOVE_TIMEOUT_S, Consumer, Heartbeat
     from .grader import GraderConfig, grade
+    from .metrics import WorkerMetrics
 
     assert settings.redis_url is not None  # noqa: S101 — đã kiểm tra trong WorkerSettings
     # socket_timeout phải dài hơn BLMOVE_TIMEOUT_S (redis-py 8 mặc định 5 s = đúng bằng thời gian
@@ -87,6 +88,10 @@ def run_consumer(settings: WorkerSettings, sandbox: IsolateSandbox) -> int:
         health_check_interval=30,
     )
     grader_config = GraderConfig()
+    metrics = WorkerMetrics()
+    if settings.metrics_port:
+        metrics.serve(settings.metrics_port)
+        logger.info("Metrics Prometheus tại :%d/metrics", settings.metrics_port)
     stop = threading.Event()
 
     def on_signal(signum: int, _frame: FrameType | None) -> None:
@@ -102,6 +107,7 @@ def run_consumer(settings: WorkerSettings, sandbox: IsolateSandbox) -> int:
         settings.worker_id,
         settings.contracts_dir,
         lambda job: grade(job, sandbox, grader_config, box_id=0),
+        metrics=metrics,
     )
     Heartbeat(client, settings.queue_keys.heartbeat(settings.worker_id), stop).start()
     logger.info(

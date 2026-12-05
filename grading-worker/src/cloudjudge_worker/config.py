@@ -56,6 +56,7 @@ class WorkerSettings:
     redis_url: str | None = None
     queue_keys: QueueKeys = QueueKeys()
     isolate_bin: str = "/usr/local/bin/isolate"
+    metrics_port: int = 9102
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> WorkerSettings:
@@ -92,6 +93,15 @@ class WorkerSettings:
         if log_level not in {"CRITICAL", "ERROR", "WARNING", "WARN", "INFO", "DEBUG"}:
             errors.append(f"LOG_LEVEL không hợp lệ: '{log_level}'")
 
+        metrics_raw = source.get("WORKER_METRICS_PORT", "9102")
+        try:
+            metrics_port = int(metrics_raw)
+            if not 0 <= metrics_port <= 65535:
+                raise ValueError
+        except ValueError:
+            errors.append(f"WORKER_METRICS_PORT phải là 0..65535, 0 = tắt (nhận '{metrics_raw}')")
+            metrics_port = 0
+
         redis_url = source.get("REDIS_URL", "").strip() or None
         if execution_enabled:
             if redis_url is None:
@@ -111,4 +121,5 @@ class WorkerSettings:
             redis_url=redis_url,
             queue_keys=QueueKeys.from_env(source),
             isolate_bin=source.get("ISOLATE_BIN", "/usr/local/bin/isolate"),
+            metrics_port=metrics_port,
         )
