@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://cloudjudge.local/contracts/grading-result.schema.json",
   "title": "GradingEvent",
-  "description": "Thông điệp Worker gửi về Backend qua queue grading.results. event=started khi bắt đầu chấm, event=completed khi có kết quả cuối. Xem docs/worker-contract.md.",
+  "description": "Thông điệp Worker gửi về Backend qua list Redis cloudjudge:grading:results. event=started khi bắt đầu chấm, event=completed khi có kết quả cuối. Xem docs/worker-contract.md.",
   "type": "object",
   "required": [
     "schema_version",

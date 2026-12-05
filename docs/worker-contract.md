@@ -53,7 +53,8 @@ flowchart LR
 
 | Tình huống | Xử lý |
 |---|---|
-| Message không parse được / sai schema | Worker `LMOVE` từ `processing:<id>` sang `…:dead`, log `ContractViolation`, không thử lại |
+| Message không parse được / sai schema | Worker `LPUSH …:dead <chuỗi gốc>` rồi `LREM …:processing:<id> 1 <chuỗi gốc>`, log cảnh báo, không thử lại |
+| Lỗi bất ngờ trong Worker khi chấm (bug, không phải lỗi sandbox) | NACK: `LPUSH …:pending <chuỗi gốc>` rồi `LREM …:processing:<id>`; `attempts` giữ nguyên nên sau 3 lần job vào `dead`. Lỗi sandbox (Isolate hỏng) thì không NACK mà gửi `completed` với `system_error` |
 | `attempts` > 3 | Worker gửi `completed` với `verdict = system_error`, chuyển job sang `…:dead`, `HDEL attempts` |
 | Worker/Backend chết | Mất `heartbeat:<id>` sau ≤ 30 s. Backend chạy **reaper** mỗi 30 s: `SCAN` các khóa `processing:*` và `results:processing:*`; khóa nào không còn heartbeat thì `LMOVE … RIGHT RIGHT` từng phần tử trả về `pending` / `results` (đưa lên đầu hàng để được lấy trước), rồi xoá khóa rỗng |
 | Admin đưa lại job lỗi | Backend `LMOVE …:dead …:pending`, `HDEL attempts <job_id>` |

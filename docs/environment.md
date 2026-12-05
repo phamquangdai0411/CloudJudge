@@ -18,7 +18,7 @@ Kết quả kiểm tra thực tế trên GitHub Codespaces ngày **2026-12-04** 
 
 ## 2. Hệ quả đối với thiết kế
 
-- **cgroup v2** có sẵn → phù hợp Isolate 2.x (chỉ hỗ trợ cgroup v2). Việc chạy Isolate bên trong container Codespaces cần kiểm chứng ở GĐ3 (yêu cầu quyền tạo namespace và cgroup con).
+- **cgroup v2** có sẵn → phù hợp Isolate 2.x (chỉ hỗ trợ cgroup v2). Trên cụm, Isolate chạy trong Pod gVisor — gVisor chỉ giả lập cgroup v1 nên Isolate dùng chế độ không cgroup (ADR-04, `research/spike-gvisor-isolate.md`).
 - **2 vCPU / 7.8 GiB**: minikube nên cấp `--cpus=2 --memory=5g`; đặt `requests` nhỏ (Backend 100m/128Mi, Worker 250m/256Mi) để HPA/KEDA có thể tăng replicas khi demo. Kết quả load test trên Codespaces chỉ mang tính tương đối, sẽ ghi rõ điều kiện đo.
 - **Python worker** dùng image `python:3.13-slim` (3.13.18 khi build) thay vì 3.14 để ưu tiên độ ổn định của wheel thư viện; mã nguồn tương thích ≥ 3.12 và đã chạy test trên 3.14.2 cục bộ.
 

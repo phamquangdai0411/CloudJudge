@@ -6,7 +6,7 @@ Mỗi giai đoạn chỉ được coi là **hoàn thành** khi mọi tiêu chí 
 |---|---|---|
 | 1 | Nền móng dự án | ✅ Hoàn thành (xem mục 1) |
 | 2 | Xác thực, người dùng, đề bài | ⏳ Chưa bắt đầu |
-| 3 | Sandbox & Grading Worker | ⏳ |
+| 3 | Sandbox & Grading Worker | ✅ Phía Worker hoàn thành (xem mục 3); reaper thật làm ở GĐ4 |
 | 4 | Luồng chấm bài end-to-end + giao diện sinh viên | ⏳ |
 | 5 | Chức năng giảng viên & quản trị | ⏳ |
 | 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1, 6.2 (cơ chế scale), 6.3, 6.5 đã kiểm chứng; 6.4 chưa |
@@ -62,16 +62,16 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 
 ## Giai đoạn 3 — Sandbox & Grading Worker
 
-**Phạm vi**: cài Isolate trong image Worker, cấu hình cgroup v2, chạy biên dịch/thực thi C, C++, Python trong sandbox, checker `exact/token/float`, consumer Redis (redis-py, `BLMOVE` + heartbeat, xoá job sau khi chấm, DLQ). Bộ test bảo mật sandbox.
+**Phạm vi**: Isolate v2.7 trong image Worker, chạy **bên trong Pod gVisor** (ADR-04: Isolate chế độ không cgroup, box trên tmpfs); biên dịch/thực thi C, C++, Python trong sandbox; checker `exact/token/float`; consumer Redis (redis-py, `BLMOVE` + heartbeat, ACK sau khi gửi `completed`, DLQ `dead`); bộ test tấn công sandbox.
 
-| # | Tiêu chí nghiệm thu |
-|---|---|
-| 3.1 | Bài `sample-sum` đúng → `accepted` với cả 3 ngôn ngữ |
-| 3.2 | Vòng lặp vô hạn → `time_limit_exceeded`; cấp phát quá giới hạn → `memory_limit_exceeded`; chia 0 → `runtime_error`; sai cú pháp → `compile_error` |
-| 3.3 | Bộ test tấn công bị chặn: fork bomb, đọc `/etc/shadow`, mở socket mạng, ghi file lớn, `sleep` vượt wall-time — tất cả không ảnh hưởng host và trả verdict phù hợp |
-| 3.4 | Kill Worker khi đang chấm → job được giao lại và chấm xong |
-| 3.5 | Message sai schema đi vào list `dead` |
-| 3.6 | Báo cáo đo đạc thật: thời gian overhead sandbox mỗi lần chạy (đo, không ước lượng) |
+| # | Tiêu chí nghiệm thu | Minh chứng | Trạng thái |
+|---|---|---|---|
+| 3.1 | Bài `sample-sum` đúng → `accepted` với cả 3 ngôn ngữ | `tests/test_sandbox_integration.py` chạy trong Pod gVisor; job thật qua Redis trên cụm → `accepted`, 100 điểm (C, Python) | ✅ (2026-12-05) |
+| 3.2 | Vòng lặp vô hạn → `time_limit_exceeded`; cấp phát quá giới hạn → `memory_limit_exceeded`; chia 0 → `runtime_error`; sai cú pháp → `compile_error` | `test_sandbox_integration.py` (TLE CPU và wall, MLE C/Python, RE, CE, OLE) | ✅ (2026-12-05) |
+| 3.3 | Bộ test tấn công bị chặn: fork bomb, đọc `/etc/shadow`, mở socket mạng, ghi file lớn, `sleep` vượt wall-time — tất cả không ảnh hưởng host và trả verdict phù hợp | `tests/test_security.py`: 17 kiểu tấn công, đạt trong Pod gVisor (100/100 test Worker pass) | ✅ (2026-12-05) |
+| 3.4 | Kill Worker khi đang chấm → job được giao lại và chấm xong | `tests/test_consumer_redis.py::test_crashed_worker_job_is_regraded` với Redis thật + ACL. Reaper ở test là **bản tạm** (`tests/reaper_stub.py`); reaper thật thuộc Backend (GĐ4) | ✅ phía Worker (2026-12-05) |
+| 3.5 | Message sai schema đi vào list `dead` | `tests/test_consumer.py`; trên cụm: message rỗng do lỗi script đo được đưa vào `dead`, Worker không treo | ✅ (2026-12-05) |
+| 3.6 | Báo cáo đo đạc thật: thời gian overhead sandbox mỗi lần chạy (đo, không ước lượng) | `research/spike-gvisor-isolate.md`: `init + run + cleanup` 7–11 ms (runc), 46–71 ms (gVisor) | ✅ (2026-12-05) |
 
 ## Giai đoạn 4 — Chấm bài end-to-end + giao diện sinh viên
 
@@ -105,7 +105,7 @@ Minh chứng chi tiết (điều kiện đo, số liệu): `infrastructure/kuber
 | # | Tiêu chí nghiệm thu | Kết quả |
 |---|---|---|
 | 6.1 | `kubectl get pods` toàn bộ `Running/Ready`; truy cập hệ thống qua Ingress | ✅ (2026-12-05) — Pod Worker sẽ Running khi Worker có consumer (GĐ3) |
-| 6.2 | Đẩy backlog vào hàng đợi (Redis `cloudjudge:grading:pending`) → KEDA tăng số Worker; hết tải → giảm | ✅ cơ chế scale 0→5→0 với Redis (2026-12-05); đo lại thông lượng khi Worker chấm thật |
+| 6.2 | Đẩy backlog vào hàng đợi (Redis `cloudjudge:grading:pending`) → KEDA tăng số Worker; hết tải → giảm | ✅ cơ chế scale 0→5→0 với Redis (2026-12-05). Đo lại với Worker chấm thật: 23 job CPU nặng, 1 Worker 31,2 s; KEDA 0→5: 43,6 s và 53,3 s (minikube **2 CPU**, chi tiết `research/spike-gvisor-isolate.md`) |
 | 6.3 | Tải CPU Backend > ngưỡng → HPA tăng replicas | ✅ 1→3→4 replicas (2026-12-05) |
 | 6.4 | Grafana hiển thị: request rate, latency p95, độ dài hàng đợi, số Worker, tỉ lệ verdict | ⏳ |
 | 6.5 | Worker Pod không thể kết nối ra Internet (kiểm tra bằng NetworkPolicy) | ✅ (2026-12-05, đo lại sau khi chuyển sang Redis) |

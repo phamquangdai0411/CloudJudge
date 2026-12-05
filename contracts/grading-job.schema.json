@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://cloudjudge.local/contracts/grading-job.schema.json",
   "title": "GradingJob",
-  "description": "Thông điệp Backend gửi tới Worker qua queue grading.jobs. Xem docs/worker-contract.md.",
+  "description": "Thông điệp Backend gửi tới Worker qua list Redis cloudjudge:grading:pending. Xem docs/worker-contract.md.",
   "type": "object",
   "additionalProperties": false,
   "required": [

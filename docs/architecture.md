@@ -6,7 +6,7 @@
 
 | Mục tiêu | Cách đạt được |
 |---|---|
-| **An toàn** khi chạy mã không đáng tin cậy | Chỉ Worker được chạm vào mã người dùng, chạy trong sandbox Isolate (namespace + cgroup v2) trên node riêng; Backend không bao giờ thực thi mã. |
+| **An toàn** khi chạy mã không đáng tin cậy | Chỉ Worker được chạm vào mã người dùng, chạy trong sandbox Isolate bên trong Pod gVisor (2 lớp cô lập, ADR-04); Backend không bao giờ thực thi mã. |
 | **Mở rộng theo tải** | Tách nhận bài (API) và chấm bài (Worker) qua hàng đợi Redis; Worker scale theo độ dài hàng đợi (KEDA), API scale theo CPU (HPA). |
 | **Không mất bài nộp** | PostgreSQL là nguồn sự thật; mẫu *Transactional Outbox*; hàng đợi Redis bền (AOF) + chỉ xoá job sau khi chấm xong; list `dead` cho job lỗi. |
 | **Quan sát được** | Prometheus thu thập metrics (API, Redis, Worker), Grafana dashboard, log JSON có `request_id`. |
@@ -59,7 +59,7 @@ flowchart LR
 | Backend API | Node 24, Express 5, TypeScript 5.9, zod, pino | REST API, xác thực JWT, phân quyền, ghi submission, outbox, consumer kết quả | **[Đã có]** khung + health check |
 | PostgreSQL | 17 | Nguồn sự thật: người dùng, lớp, đề, test, bài nộp, kết quả | **[Đã có]** schema `001_init.sql` |
 | Redis | 8.x | Hàng đợi job/kết quả (list + `BLMOVE`), danh sách lỗi `dead`, ACL theo thành phần, AOF | **[Đã có]** Compose + K8s (ACL, AOF, KEDA đã kiểm chứng); tên khóa **[Đề xuất — chờ Worker/Backend xác nhận]** |
-| Grading Worker | Python 3.13, jsonschema, Isolate | Nhận job, biên dịch, chạy test trong sandbox, so sánh output, gửi kết quả | **[Đã có]** khung + contract + tổng hợp verdict; thực thi **[Thiết kế]** |
+| Grading Worker | Python 3.13, jsonschema, Isolate | Nhận job, biên dịch, chạy test trong sandbox, so sánh output, gửi kết quả | **[Đã có]** consumer Redis, sandbox Isolate trong gVisor, checker, bộ test tấn công (GĐ3) |
 | Monitoring | Prometheus, Grafana | Metrics, dashboard, cảnh báo | **[Thiết kế]** |
 | Hạ tầng | Docker, Kubernetes (minikube), HPA, KEDA | Triển khai, tự mở rộng | **[Đã có]** manifest + HPA/KEDA/NetworkPolicy trên minikube (xem `infrastructure/kubernetes/README.md`); monitoring **[Thiết kế]** |
 
@@ -149,7 +149,7 @@ flowchart TB
 | ADR-01 | Monorepo, npm workspaces cho FE/BE, Python worker độc lập | Một nơi review/CI; chia sẻ `contracts/` | Nhiều repo — khó đồng bộ hợp đồng |
 | ADR-02 | Hàng đợi Redis (list + `BLMOVE`, reliable queue) thay vì gọi HTTP trực tiếp tới Worker | Thống nhất với thuyết minh đề cương; hấp thụ đột biến tải; KEDA Redis Lists scaler sẵn có; nhẹ (đo 2026-12-05 lúc rảnh: 2m CPU, 3 MiB RAM theo `kubectl top`) cho cụm 2 vCPU; ACL giới hạn từng thành phần. Đánh đổi: ack/retry/dead-letter tự cài đặt ở ứng dụng (xem `docs/worker-contract.md`) | RabbitMQ (ack/DLQ sẵn có, đã thử nghiệm 2026-12-05 nhưng lệch đề cương); Kafka (quá nặng cho quy mô đồ án) |
 | ADR-03 | Worker viết bằng Python | Thư viện xử lý tiến trình/so sánh output gọn; gọi CLI `isolate` dễ; tách biệt runtime với Backend | Node.js (dùng chung ngôn ngữ nhưng xử lý tiến trình con kém tường minh hơn) |
-| ADR-04 | Sandbox Isolate (cgroup v2) | Được dùng ở IOI và nhiều hệ thống chấm; đo thời gian/bộ nhớ chính xác; nhẹ hơn container-per-run | nsjail, gVisor, Docker-per-submission — xem `research/sandbox-isolation.md` |
+| ADR-04 | Isolate (chế độ không cgroup) chạy **bên trong Pod gVisor** — 2 lớp cô lập (2026-12-05) | gVisor chỉ giả lập cgroup v1 nên Isolate dùng rlimit; box trên tmpfs; Pod privileged + root nhưng chỉ trong kernel giả của gVisor; MLE xác định bằng `max-rss`. Đổi lại overhead ~50–70 ms/lần chạy (runc ~7–11 ms) | Isolate cgroup v2 trên runc (Pod privileged thật = gần root node), gVisor không Isolate — xem `research/spike-gvisor-isolate.md` |
 | ADR-05 | Transactional Outbox | Tránh trường hợp ghi DB thành công nhưng publish thất bại (hoặc ngược lại) | Publish trực tiếp sau commit — có thể mất job khi crash |
 | ADR-06 | Hợp đồng message bằng JSON Schema trong `contracts/` | Ngôn ngữ trung lập, kiểm tra ở cả 2 phía, có `schema_version` | Protobuf — cần codegen, khó đọc khi debug |
 | ADR-07 | TypeScript 5.9 thay vì 7.x | `typescript-eslint` hiện chỉ hỗ trợ `typescript <6.1.0`; TS 7 (bản native) còn mới | TS 7.0.2 |
@@ -159,11 +159,11 @@ flowchart TB
 
 | Mối đe doạ | Biện pháp |
 |---|---|
-| Mã người dùng thoát sandbox, đọc file hệ thống, gọi mạng | Isolate: mount namespace + chroot tối thiểu, network namespace rỗng, giới hạn tiến trình, cgroup bộ nhớ/CPU; Worker trên node riêng có taint; NetworkPolicy chặn egress trừ DNS, Redis và Backend API; Pod không mount ServiceAccount token |
+| Mã người dùng thoát sandbox, đọc file hệ thống, gọi mạng | Isolate: mount namespace + chroot tối thiểu, network namespace rỗng, giới hạn tiến trình, rlimit CPU/bộ nhớ/file; lớp 2 là gVisor (kernel giả, syscall không chạm kernel node); 17 kiểu tấn công trong `grading-worker/tests/test_security.py`; NetworkPolicy chặn egress trừ DNS, Redis và Backend API; Pod không mount ServiceAccount token |
 | Fork bomb, ghi file khổng lồ, output vô hạn | Giới hạn số tiến trình, quota đĩa (`--fsize`), `output_limit_kb`, wall-time limit |
 | Lộ secret | Secret chỉ qua biến môi trường / Kubernetes Secret; `.env` bị `.gitignore`; log pino redact `authorization`, `cookie`, `password`, `token` |
 | Tấn công API | helmet, CORS whitelist, giới hạn body 256 KB, rate limit nộp bài (GĐ2), JWT ngắn hạn, mật khẩu băm argon2id/bcrypt |
-| Leo thang quyền | Phân quyền theo role ở middleware + kiểm tra quyền sở hữu tài nguyên; container chạy user non-root (Backend uid 1000, Worker uid 10001) |
+| Leo thang quyền | Phân quyền theo role ở middleware + kiểm tra quyền sở hữu tài nguyên; container chạy user non-root (Backend uid 1000). Ngoại lệ: Pod Worker chạy root + privileged **bên trong gVisor** vì Isolate cần (namespace `cloudjudge-judge` PSA `privileged`; Gatekeeper sẽ bắt buộc `runtimeClassName: gvisor`) |
 | Message giả mạo/hỏng | Redis ACL: tắt user `default`, mỗi thành phần một user chỉ được dùng đúng lệnh/khóa cần thiết; validate JSON Schema ở cả 2 phía; list `dead` |
 
 ## 7. Yêu cầu phi chức năng (mục tiêu, sẽ đo ở Giai đoạn 7)

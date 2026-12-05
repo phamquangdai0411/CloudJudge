@@ -2,10 +2,10 @@
 
 Nguồn sự thật (single source of truth) cho định dạng thông điệp trao đổi qua hàng đợi Redis (xem `docs/worker-contract.md`).
 
-| File | Hướng | Queue |
+| File | Hướng | List Redis |
 |---|---|---|
-| `grading-job.schema.json` | Backend → Worker | `grading.jobs` |
-| `grading-result.schema.json` | Worker → Backend | `grading.results` |
+| `grading-job.schema.json` | Backend → Worker | `cloudjudge:grading:pending` |
+| `grading-result.schema.json` | Worker → Backend | `cloudjudge:grading:results` |
 | `examples/*.json` | Ví dụ minh hoạ định dạng (không phải dữ liệu thực nghiệm) | — |
 
 - Chuẩn: JSON Schema Draft 2020-12.

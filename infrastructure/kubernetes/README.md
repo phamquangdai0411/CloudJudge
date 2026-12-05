@@ -62,7 +62,7 @@ xoá bằng `kubectl -n cloudjudge delete pvc --all`), hoặc `minikube delete` 
 | Hàng đợi | **Redis 8** (list + `BLMOVE`), 1 Pod, AOF `everysec` + PVC, `noeviction` | Theo thuyết minh đề cương; nhẹ (đo lúc rảnh: 2m CPU, 3 MiB RAM). Đã thử RabbitMQ trước đó, xem ADR-02 trong `docs/architecture.md` |
 | Redis ACL | User `default` tắt; `backend` (khóa `cloudjudge:*`, không lệnh nguy hiểm), `worker` (chỉ lệnh list/hash trên các khóa hàng đợi, `SET` riêng khóa `heartbeat:*`), `keda` (chỉ `LLEN`/`TYPE`/`EVAL` trên `pending`) | Mỗi thành phần chỉ có đúng quyền cần dùng. Mật khẩu chỉ ở Secret, file ACL lưu băm SHA-256 trong `emptyDir` bộ nhớ |
 | KEDA cần `EVAL` | Redis scaler của KEDA đếm độ dài bằng script Lua (`TYPE` rồi `LLEN`) | Lệnh bên trong script vẫn bị ACL kiểm tra (chỉ khóa `pending`), nên cấp `EVAL` không mở thêm quyền dữ liệu |
-| Worker | Namespace riêng, `nodeSelector cloudjudge.io/judge=true`, không mount ServiceAccount token, rootfs chỉ đọc | Giảm bề mặt tấn công khi chạy mã không tin cậy |
+| Worker | Namespace riêng, `nodeSelector cloudjudge.io/judge=true`, `runtimeClassName: gvisor`, không mount ServiceAccount token, rootfs chỉ đọc. Container privileged + root **bên trong gVisor** (Isolate cần), nên namespace `cloudjudge-judge` đặt PSA `privileged` | Giảm bề mặt tấn công khi chạy mã không tin cậy; "privileged" trong gVisor không mount được đĩa hay ghi `/proc/sys` của node (`research/spike-gvisor-isolate.md`) |
 | Ingress | Chỉ định tuyến `/api` và `/` | `/health/*`, `/metrics` của Backend không ra ngoài (truy cập `/health/ready` qua Ingress nhận trang SPA của Frontend) |
 
 ### Dung lượng trên node 2 vCPU
@@ -112,13 +112,18 @@ Kết quả NetworkPolicy (6.5):
 | `default` | Redis `6379` | **Bị chặn** |
 | `default` | PostgreSQL `5432` | **Bị chặn** (đo lần trước) |
 
-**Ghi chú về Worker**: image Worker ở Giai đoạn 1 chỉ kiểm tra cấu hình rồi thoát (chưa có consumer Redis),
-nên Pod Worker do KEDA tạo ra ở trạng thái `Completed`/`CrashLoopBackOff`. Kết quả 6.2 chứng minh cơ chế
-scale (số replicas), chưa chứng minh thông lượng chấm bài. Cần đo lại khi Worker GĐ3 có consumer.
+**Ghi chú về Worker**: từ GĐ3 Worker có consumer Redis và chấm thật trong gVisor + Isolate; Pod Worker ở trạng
+thái Running. Đo lại 6.2 với job chấm thật (23 job CPU nặng, minikube 2 CPU): 1 Worker cố định 31,2 s; KEDA 0→5
+43,6 s và 53,3 s — trên 1 node 2 CPU, scale ngang không tăng thông lượng với tải thuần CPU. Chi tiết và điều kiện
+đo: `research/spike-gvisor-isolate.md`.
+
+**gVisor**: `scripts/setup-minikube.sh` bật addon `gvisor` rồi cài thủ công `runsc` `release-20261130.0` (kiểm tra
+SHA-512) vì binary do addon tải về bị lỗi (`exec format error`).
 
 ## 5. Việc còn lại
 
 - [ ] kube-prometheus-stack + ServiceMonitor (Backend, Redis qua `redis_exporter`, Worker) + dashboard Grafana (6.4); mở NetworkPolicy cho namespace `monitoring`.
 - [ ] Job chạy migration CSDL khi Backend có công cụ migration (GĐ2).
-- [ ] Xem lại `securityContext`/Pod Security của `cloudjudge-judge` khi Worker dùng Isolate (cần quyền cgroup, GĐ3).
+- [x] `securityContext`/Pod Security của `cloudjudge-judge` cho Isolate trong gVisor (GĐ3).
+- [ ] Gatekeeper: bắt buộc `runtimeClassName: gvisor` cho mọi Pod trong `cloudjudge-judge` (bù cho PSA `privileged`).
 - [ ] Đo lại 6.2 với Worker thật: thời gian xử lý backlog với 1 Worker so với auto-scaling (7.2).
