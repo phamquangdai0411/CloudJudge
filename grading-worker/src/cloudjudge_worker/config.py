@@ -1,0 +1,71 @@
+"""Đọc cấu hình Worker từ biến môi trường (fail-fast, không có secret mặc định)."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+_DEFAULT_CONTRACTS_DIR = Path(__file__).resolve().parents[3] / "contracts"
+_TRUE_VALUES = {"1", "true", "yes", "on"}
+_FALSE_VALUES = {"0", "false", "no", "off", ""}
+
+
+class ConfigError(ValueError):
+    """Cấu hình môi trường không hợp lệ."""
+
+
+@dataclass(frozen=True, slots=True)
+class WorkerSettings:
+    worker_id: str
+    prefetch: int
+    execution_enabled: bool
+    contracts_dir: Path
+    log_level: str
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] | None = None) -> WorkerSettings:
+        source = os.environ if env is None else env
+        errors: list[str] = []
+
+        worker_id = source.get("WORKER_ID", "").strip() or os.uname().nodename
+        if len(worker_id) > 128:
+            errors.append("WORKER_ID dài quá 128 ký tự")
+
+        prefetch_raw = source.get("WORKER_PREFETCH", "1")
+        try:
+            prefetch = int(prefetch_raw)
+            if not 1 <= prefetch <= 16:
+                raise ValueError
+        except ValueError:
+            errors.append(f"WORKER_PREFETCH phải là số nguyên 1..16 (nhận '{prefetch_raw}')")
+            prefetch = 1
+
+        exec_raw = source.get("WORKER_EXECUTION_ENABLED", "false").strip().lower()
+        if exec_raw in _TRUE_VALUES:
+            execution_enabled = True
+        elif exec_raw in _FALSE_VALUES:
+            execution_enabled = False
+        else:
+            errors.append(f"WORKER_EXECUTION_ENABLED không hợp lệ: '{exec_raw}'")
+            execution_enabled = False
+
+        contracts_dir = Path(source.get("CONTRACTS_DIR", str(_DEFAULT_CONTRACTS_DIR)))
+        if not (contracts_dir / "grading-job.schema.json").is_file():
+            errors.append(f"Không tìm thấy schema trong CONTRACTS_DIR={contracts_dir}")
+
+        log_level = source.get("LOG_LEVEL", "info").upper()
+        if log_level not in {"CRITICAL", "ERROR", "WARNING", "WARN", "INFO", "DEBUG"}:
+            errors.append(f"LOG_LEVEL không hợp lệ: '{log_level}'")
+
+        if errors:
+            raise ConfigError("Cấu hình Worker không hợp lệ:\n  - " + "\n  - ".join(errors))
+
+        return cls(
+            worker_id=worker_id,
+            prefetch=prefetch,
+            execution_enabled=execution_enabled,
+            contracts_dir=contracts_dir,
+            log_level=log_level,
+        )

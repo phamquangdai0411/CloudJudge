@@ -1,0 +1,38 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs: { app.kubernetes.io/part-of: cloudjudge }
+    includeSelectors: false
+resources:
+  - namespaces.yaml
+  - postgres/statefulset.yaml
+  - redis/statefulset.yaml
+  - backend/deployment.yaml
+  - frontend/deployment.yaml
+  - worker/deployment.yaml
+  - worker/keda.yaml
+  - ingress.yaml
+  - network/app-policies.yaml
+  - network/judge-policies.yaml
+configMapGenerator:
+  - name: redis-config
+    namespace: cloudjudge
+    files: [redis/redis.conf, redis/start-redis.sh]
+  - name: backend-config
+    namespace: cloudjudge
+    literals:
+      - NODE_ENV=production
+      - LOG_LEVEL=info
+      - BACKEND_PORT=4000
+      - CORS_ORIGINS=http://cloudjudge.local
+      - REDIS_QUEUE_PENDING=cloudjudge:grading:pending
+      - REDIS_QUEUE_PROCESSING_PREFIX=cloudjudge:grading:processing
+      - REDIS_QUEUE_DEAD=cloudjudge:grading:dead
+      - REDIS_RESULTS=cloudjudge:grading:results
+      - REDIS_RESULTS_PROCESSING_PREFIX=cloudjudge:grading:results:processing
+      - REDIS_ATTEMPTS=cloudjudge:grading:attempts
+      - REDIS_HEARTBEAT_PREFIX=cloudjudge:grading:heartbeat
+images:
+  - { name: cloudjudge-backend, newTag: latest }
+  - { name: cloudjudge-frontend, newTag: latest }
+  - { name: cloudjudge-worker, newTag: latest }

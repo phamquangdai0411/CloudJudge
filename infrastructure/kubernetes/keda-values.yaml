@@ -1,0 +1,12 @@
+# Values Helm cho KEDA trên minikube 2 vCPU. Mặc định chart xin 100m CPU cho mỗi Pod (3 Pod),
+# làm cạn CPU requests của node khiến Worker bị Pending. Mức dùng thực đo được ~ vài millicore.
+resources:
+  operator:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+  metricServer:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+  webhooks:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { cpu: 200m, memory: 128Mi }

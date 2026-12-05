@@ -1,0 +1,57 @@
+# Hạ tầng phát triển cục bộ: PostgreSQL + Redis (cùng cấu hình/ACL với bản Kubernetes).
+# Chạy:  docker compose -f infrastructure/docker-compose.dev.yml --env-file .env up -d
+# Mọi cổng chỉ bind 127.0.0.1 — không mở ra ngoài. Mật khẩu đọc từ .env (không commit).
+name: cloudjudge-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cloudjudge}
+      POSTGRES_USER: ${POSTGRES_USER:-cloudjudge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Cần đặt POSTGRES_PASSWORD trong .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../database:/cloudjudge/database:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    user: "999:1000"
+    entrypoint: []
+    command: ["sh", "/scripts/start-redis.sh"]
+    read_only: true
+    tmpfs: ["/tmp:size=1m,mode=1777"]
+    environment:
+      REDIS_BACKEND_PASSWORD: ${REDIS_BACKEND_PASSWORD:?Cần đặt REDIS_BACKEND_PASSWORD trong .env}
+      REDIS_WORKER_PASSWORD: ${REDIS_WORKER_PASSWORD:?Cần đặt REDIS_WORKER_PASSWORD trong .env}
+      REDIS_KEDA_PASSWORD: ${REDIS_KEDA_PASSWORD:?Cần đặt REDIS_KEDA_PASSWORD trong .env}
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+      - ./kubernetes/base/redis/redis.conf:/etc/redis/redis.conf:ro
+      - ./kubernetes/base/redis/start-redis.sh:/scripts/start-redis.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning -u redis://worker:$${REDIS_WORKER_PASSWORD}@127.0.0.1:6379 LLEN cloudjudge:grading:pending"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits: { memory: 384m }
+
+volumes:
+  postgres-data:
+  redis-data:

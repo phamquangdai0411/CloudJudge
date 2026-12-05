@@ -1,0 +1,80 @@
+# Namespace ứng dụng: chặn mọi ingress mặc định, chỉ mở các luồng cần thiết.
+# (Egress trong namespace này chưa giới hạn; Backend cần DNS/DB/Redis.)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: cloudjudge
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# Ingress controller -> Frontend & Backend
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-controller
+  namespace: cloudjudge
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app.kubernetes.io/name, operator: In, values: [frontend, backend] }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: ingress-nginx } }
+      ports:
+        - { protocol: TCP, port: 8080 }
+        - { protocol: TCP, port: 4000 }
+---
+# Backend -> PostgreSQL
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-allow-backend
+  namespace: cloudjudge
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: postgres }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app.kubernetes.io/name: backend } }
+      ports:
+        - { protocol: TCP, port: 5432 }
+---
+# Redis: từ Backend, Worker (namespace judge) và KEDA operator. Quyền trên từng khóa do ACL quyết định.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-allow-clients
+  namespace: cloudjudge
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: redis }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app.kubernetes.io/name: backend } }
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: cloudjudge-judge } }
+          podSelector: { matchLabels: { app.kubernetes.io/name: grading-worker } }
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: keda } }
+      ports:
+        - { protocol: TCP, port: 6379 }
+---
+# Worker -> Backend API (báo trạng thái/kết quả chấm qua API nội bộ, nếu Đại/Công chọn cách này)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-allow-worker
+  namespace: cloudjudge
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: backend }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: cloudjudge-judge } }
+          podSelector: { matchLabels: { app.kubernetes.io/name: grading-worker } }
+      ports:
+        - { protocol: TCP, port: 4000 }
