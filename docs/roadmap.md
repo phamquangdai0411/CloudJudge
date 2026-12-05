@@ -9,7 +9,7 @@ Mỗi giai đoạn chỉ được coi là **hoàn thành** khi mọi tiêu chí 
 | 3 | Sandbox & Grading Worker | ✅ Phía Worker hoàn thành (xem mục 3); reaper thật làm ở GĐ4 |
 | 4 | Luồng chấm bài end-to-end + giao diện sinh viên | ⏳ |
 | 5 | Chức năng giảng viên & quản trị | ⏳ |
-| 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1, 6.2 (cơ chế scale), 6.3, 6.5 đã kiểm chứng; 6.4 chưa |
+| 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1–6.5 đã kiểm chứng; còn TLS, Gatekeeper, Vault (Quyết định phạm vi) |
 | 7 | Load test, CI/CD, hoàn thiện báo cáo | ⏳ |
 
 ### Quyết định phạm vi (2026-12-05)
@@ -21,8 +21,8 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 |---|---|---|---|---|
 | Hàng đợi Redis (thay RabbitMQ), tên khóa và quy trình thử lại | Hân (hạ tầng) | 6 | `docs/worker-contract.md` mục 1; ACL, AOF, KEDA đã kiểm chứng | ✅ Đã chốt |
 | TLS ở Ingress (cert-manager, chứng chỉ tự ký) | Hân | 6 | `curl https://cloudjudge.local` thành công với CA của cụm; HTTP chuyển hướng sang HTTPS | ⏳ |
-| gVisor (RuntimeClass) cho Worker | Đại, Hân hỗ trợ dựng cụm | 3 | Pod Worker chạy với `runtimeClassName: gvisor`; `dmesg` trong Pod cho thấy kernel gVisor; bộ test tấn công 3.3 vẫn đạt | ⏳ |
-| OPA/Gatekeeper | Hân | 6 | Ràng buộc: cấm container root, bắt buộc `resources.limits`, Worker bắt buộc gVisor. Pod vi phạm bị từ chối khi `kubectl apply` | ⏳ |
+| gVisor (RuntimeClass) cho Worker | Đại, Hân hỗ trợ dựng cụm | 3 | Pod Worker chạy với `runtimeClassName: gvisor`; `dmesg` trong Pod cho thấy kernel gVisor; bộ test tấn công 3.3 vẫn đạt | ✅ (2026-12-05) — `uname` trong Pod: `4.19.0-gvisor`; 3.3 đạt trong gVisor (`research/spike-gvisor-isolate.md`) |
+| OPA/Gatekeeper | Hân | 6 | Ràng buộc: cấm container root (ngoại lệ: Pod Worker chạy root **bên trong gVisor**, ADR-04), bắt buộc `resources.limits`, Worker bắt buộc gVisor. Pod vi phạm bị từ chối khi `kubectl apply` | ⏳ |
 | Vault Transit (mã hoá mã nguồn bài nộp) | Hân dựng Vault, Công tích hợp Backend | 6 + 4 | Cột mã nguồn trong CSDL là bản mã; Worker/Backend giải mã được; không có khóa trong repo | ⏳ |
 
 > **Rủi ro tài nguyên**: Gatekeeper và Vault chiếm thêm CPU/RAM trên node 2 vCPU (lúc rảnh requests đã ở 81%).
@@ -107,7 +107,7 @@ Minh chứng chi tiết (điều kiện đo, số liệu): `infrastructure/kuber
 | 6.1 | `kubectl get pods` toàn bộ `Running/Ready`; truy cập hệ thống qua Ingress | ✅ (2026-12-05) — Pod Worker sẽ Running khi Worker có consumer (GĐ3) |
 | 6.2 | Đẩy backlog vào hàng đợi (Redis `cloudjudge:grading:pending`) → KEDA tăng số Worker; hết tải → giảm | ✅ cơ chế scale 0→5→0 với Redis (2026-12-05). Đo lại với Worker chấm thật: 23 job CPU nặng, 1 Worker 31,2 s; KEDA 0→5: 43,6 s và 53,3 s (minikube **2 CPU**, chi tiết `research/spike-gvisor-isolate.md`) |
 | 6.3 | Tải CPU Backend > ngưỡng → HPA tăng replicas | ✅ 1→3→4 replicas (2026-12-05) |
-| 6.4 | Grafana hiển thị: request rate, latency p95, độ dài hàng đợi, số Worker, tỉ lệ verdict | ⏳ |
+| 6.4 | Grafana hiển thị: request rate, latency p95, độ dài hàng đợi, số Worker, tỉ lệ verdict | ✅ (2026-12-05) — dashboard "CloudJudge — Tổng quan" 22 panel; request rate/latency đo tại Ingress; hàng đợi qua redis_exporter; Worker và verdict qua metrics Worker (`monitoring/README.md`). Metric theo route của Backend (prom-client) chờ phần Backend. Ảnh chụp: chủ repo chụp khi demo |
 | 6.5 | Worker Pod không thể kết nối ra Internet (kiểm tra bằng NetworkPolicy) | ✅ (2026-12-05, đo lại sau khi chuyển sang Redis) |
 
 ## Giai đoạn 7 — Load test, CI/CD, báo cáo

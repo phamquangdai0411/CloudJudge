@@ -20,12 +20,13 @@ python3 -m venv .venv
 
 | File | Vai trò |
 |---|---|
-| `config.py` | Đọc & kiểm tra biến môi trường (`WORKER_ID`, `WORKER_PREFETCH`, `WORKER_EXECUTION_ENABLED`, `REDIS_URL`, `REDIS_*` tên khóa, `ISOLATE_BIN`, `CONTRACTS_DIR`, `LOG_LEVEL`) |
+| `config.py` | Đọc & kiểm tra biến môi trường (`WORKER_ID`, `WORKER_PREFETCH`, `WORKER_EXECUTION_ENABLED`, `REDIS_URL`, `REDIS_*` tên khóa, `ISOLATE_BIN`, `WORKER_METRICS_PORT`, `CONTRACTS_DIR`, `LOG_LEVEL`) |
 | `contracts.py` | Kiểm tra message theo `contracts/*.schema.json` (JSON Schema 2020-12, kiểm tra cả `format`) |
 | `consumer.py` | Vòng nhận job Redis: `BLMOVE` → `processing:<id>`, đếm `attempts`, gửi `started`/`completed`, ACK; heartbeat; job sai schema → `dead` |
 | `sandbox.py` | Gọi Isolate: tạo/dọn box, giới hạn CPU/wall/bộ nhớ/tiến trình/file, đọc file `meta` |
 | `grader.py` | Biên dịch & chạy từng test (mỗi test một box mới), phân loại TLE/MLE/OLE/RE |
 | `checker.py` | So output: `exact`, `token`, `float` (sai số tuyệt đối hoặc tương đối) |
+| `metrics.py` | Metrics Prometheus tại `:9102/metrics` (`WORKER_METRICS_PORT`, 0 = tắt): job theo verdict, Queue Wait, thời gian chấm — `monitoring/README.md` |
 | `verdict.py` | Tổng hợp kết quả từng test → verdict, điểm, thời gian/bộ nhớ lớn nhất |
 | `main.py` | Điểm vào `cloudjudge-worker` |
 | `entrypoint.sh` | Mount tmpfs cho box Isolate (bắt buộc trong gVisor) rồi chạy Worker |
@@ -47,5 +48,4 @@ docker run --rm cloudjudge-worker:dev   # chế độ khung
 
 ## Còn lại
 
-- Metrics Prometheus: số job, thời gian chấm, phân bố verdict (GĐ6).
 - Image runtime 450 MB, cold start ~3,5 s (đo trên minikube 2 CPU, `research/spike-gvisor-isolate.md`); phần còn lại chủ yếu do khởi động Pod gVisor và import `redis`.

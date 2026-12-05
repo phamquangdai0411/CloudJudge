@@ -60,7 +60,7 @@ flowchart LR
 | PostgreSQL | 17 | Nguồn sự thật: người dùng, lớp, đề, test, bài nộp, kết quả | **[Đã có]** schema `001_init.sql` |
 | Redis | 8.x | Hàng đợi job/kết quả (list + `BLMOVE`), danh sách lỗi `dead`, ACL theo thành phần, AOF | **[Đã có]** Compose + K8s (ACL, AOF, KEDA đã kiểm chứng); tên khóa **[Đề xuất — chờ Worker/Backend xác nhận]** |
 | Grading Worker | Python 3.13, jsonschema, Isolate | Nhận job, biên dịch, chạy test trong sandbox, so sánh output, gửi kết quả | **[Đã có]** consumer Redis, sandbox Isolate trong gVisor, checker, bộ test tấn công (GĐ3) |
-| Monitoring | Prometheus, Grafana | Metrics, dashboard, cảnh báo | **[Thiết kế]** |
+| Monitoring | kube-prometheus-stack (Prometheus, Grafana), redis_exporter | Metrics, dashboard (cảnh báo: chưa làm) | **[Đã có]** dashboard 6.4 — `monitoring/README.md` |
 | Hạ tầng | Docker, Kubernetes (minikube), HPA, KEDA | Triển khai, tự mở rộng | **[Đã có]** manifest + HPA/KEDA/NetworkPolicy trên minikube (xem `infrastructure/kubernetes/README.md`); monitoring **[Thiết kế]** |
 
 ## 3. Luồng nộp bài và chấm bài
