@@ -11,7 +11,7 @@ if [[ "${1:-}" != "--skip-build" ]]; then
   echo "==> Build image (tag :$TAG)"
   docker build -q -f "$ROOT/backend/Dockerfile" -t "cloudjudge-backend:$TAG" "$ROOT"
   docker build -q -f "$ROOT/frontend/Dockerfile" -t "cloudjudge-frontend:$TAG" "$ROOT"
-  docker build -q -f "$ROOT/grading-worker/Dockerfile" -t "cloudjudge-worker:$TAG" "$ROOT"
+  docker build -q -f "$ROOT/grading-worker/Dockerfile" --target runtime -t "cloudjudge-worker:$TAG" "$ROOT"
 fi
 
 echo "==> Nạp image vào minikube"

@@ -1,6 +1,9 @@
 # Hai namespace tách biệt: ứng dụng + dữ liệu (cloudjudge) và chấm bài (cloudjudge-judge).
-# Pod Security Admission: enforce "baseline", cảnh báo theo "restricted".
-# cloudjudge-judge sẽ được xem lại ở GĐ3 khi Isolate cần quyền cgroup/namespace.
+# Pod Security Admission: cloudjudge enforce "baseline", cảnh báo theo "restricted".
+# cloudjudge-judge enforce "privileged": Isolate cần root + quyền tạo namespace/mount. Bù lại
+# (ADR-04): Pod Worker BẮT BUỘC chạy trong gVisor — privileged chỉ có hiệu lực trong kernel giả
+# (đã đo: không mount được ổ đĩa máy chủ, không ghi được sysctl). Gatekeeper (GĐ6) sẽ chặn mọi
+# Pod trong namespace này không dùng runtimeClassName: gvisor.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -16,5 +19,5 @@ metadata:
   name: cloudjudge-judge
   labels:
     app.kubernetes.io/part-of: cloudjudge
-    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/enforce: privileged
     pod-security.kubernetes.io/warn: restricted

@@ -1,6 +1,7 @@
 # Grading Worker — namespace riêng, chỉ chạy trên node có nhãn cloudjudge.io/judge=true.
 # Số replicas do KEDA quản lý (0..N theo độ dài list Redis cloudjudge:grading:pending).
-# WORKER_EXECUTION_ENABLED=false cho tới khi tiêu chí 3.3 đạt (CLAUDE.md, quy tắc 3).
+# Chạy trong gVisor (ADR-04): Isolate cần root + privileged, nhưng chỉ có hiệu lực trong kernel giả.
+# WORKER_EXECUTION_ENABLED=true từ 2026-12-05: tiêu chí 3.3 đạt trong gVisor (tests/test_security.py).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -9,7 +10,7 @@ metadata:
 data:
   LOG_LEVEL: info
   WORKER_PREFETCH: "1"
-  WORKER_EXECUTION_ENABLED: "false"
+  WORKER_EXECUTION_ENABLED: "true"
   # Tên khóa Redis — đã chốt trong docs/worker-contract.md mục 1
   REDIS_QUEUE_PENDING: cloudjudge:grading:pending
   REDIS_QUEUE_PROCESSING_PREFIX: cloudjudge:grading:processing
@@ -37,11 +38,7 @@ spec:
       terminationGracePeriodSeconds: 60 # cho phép chấm xong job đang chạy trước khi dừng
       nodeSelector:
         cloudjudge.io/judge: "true"
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 10001
-        runAsGroup: 10001
-        seccompProfile: { type: RuntimeDefault }
+      runtimeClassName: gvisor # BẮT BUỘC: không có gVisor thì Pod privileged = root máy chủ
       containers:
         - name: worker
           image: cloudjudge-worker
@@ -53,13 +50,14 @@ spec:
             - name: WORKER_ID
               valueFrom: { fieldRef: { fieldPath: metadata.name } }
           # requests nhỏ để 5 Worker xếp được trên node 2 vCPU (xem README, mục Dung lượng)
+          # memory gồm cả tmpfs của box (SANDBOX_TMPFS_SIZE) + bài đang chạy + gcc
           resources:
             requests: { cpu: 50m, memory: 128Mi }
-            limits: { cpu: 500m, memory: 512Mi }
+            limits: { cpu: "1", memory: 1Gi }
           securityContext:
-            allowPrivilegeEscalation: false
+            privileged: true # Isolate: namespace, mount, setuid — chỉ trong gVisor
+            runAsUser: 0
             readOnlyRootFilesystem: true
-            capabilities: { drop: ["ALL"] }
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
       volumes:

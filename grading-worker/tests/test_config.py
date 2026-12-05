@@ -29,7 +29,35 @@ def test_invalid_config(contracts_dir, env):
 def test_main_refuses_execution_without_sandbox(monkeypatch, contracts_dir):
     monkeypatch.setenv("CONTRACTS_DIR", str(contracts_dir))
     monkeypatch.setenv("WORKER_EXECUTION_ENABLED", "true")
+    monkeypatch.setenv("REDIS_URL", "redis://worker:x@localhost:6379/0")
+    monkeypatch.setenv("ISOLATE_BIN", "/nonexistent/isolate")
     assert main_module.main() == 3
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"WORKER_EXECUTION_ENABLED": "true"},  # thiếu REDIS_URL
+        {"WORKER_EXECUTION_ENABLED": "true", "REDIS_URL": "redis://x", "WORKER_PREFETCH": "2"},
+    ],
+)
+def test_execution_requires_redis_and_single_prefetch(contracts_dir, env):
+    with pytest.raises(ConfigError):
+        WorkerSettings.from_env({"CONTRACTS_DIR": str(contracts_dir), **env})
+
+
+def test_queue_keys_from_env(contracts_dir):
+    s = WorkerSettings.from_env(
+        {
+            "CONTRACTS_DIR": str(contracts_dir),
+            "WORKER_ID": "grading-worker-abc",
+            "REDIS_QUEUE_PENDING": "p",
+            "REDIS_HEARTBEAT_PREFIX": "hb",
+        }
+    )
+    assert s.queue_keys.pending == "p"
+    assert s.queue_keys.heartbeat("grading-worker-abc") == "hb:grading-worker-abc"
+    assert s.queue_keys.processing("w") == "cloudjudge:grading:processing:w"
 
 
 def test_main_skeleton_mode_starts(monkeypatch, contracts_dir):

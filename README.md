@@ -99,7 +99,7 @@ cd grading-worker && .venv/bin/ruff check . && .venv/bin/pytest
 
 ```bash
 docker build -f backend/Dockerfile -t cloudjudge-backend:dev .
-docker build -f grading-worker/Dockerfile -t cloudjudge-worker:dev .
+docker build -f grading-worker/Dockerfile --target runtime -t cloudjudge-worker:dev .
 ```
 
 ## Tài liệu

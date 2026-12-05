@@ -17,12 +17,45 @@ class ConfigError(ValueError):
 
 
 @dataclass(frozen=True, slots=True)
+class QueueKeys:
+    """Tên khóa Redis — docs/worker-contract.md mục 1.1."""
+
+    pending: str = "cloudjudge:grading:pending"
+    processing_prefix: str = "cloudjudge:grading:processing"
+    dead: str = "cloudjudge:grading:dead"
+    results: str = "cloudjudge:grading:results"
+    attempts: str = "cloudjudge:grading:attempts"
+    heartbeat_prefix: str = "cloudjudge:grading:heartbeat"
+
+    def processing(self, worker_id: str) -> str:
+        return f"{self.processing_prefix}:{worker_id}"
+
+    def heartbeat(self, worker_id: str) -> str:
+        return f"{self.heartbeat_prefix}:{worker_id}"
+
+    @classmethod
+    def from_env(cls, source: Mapping[str, str]) -> QueueKeys:
+        d = cls()
+        return cls(
+            pending=source.get("REDIS_QUEUE_PENDING", d.pending),
+            processing_prefix=source.get("REDIS_QUEUE_PROCESSING_PREFIX", d.processing_prefix),
+            dead=source.get("REDIS_QUEUE_DEAD", d.dead),
+            results=source.get("REDIS_RESULTS", d.results),
+            attempts=source.get("REDIS_ATTEMPTS", d.attempts),
+            heartbeat_prefix=source.get("REDIS_HEARTBEAT_PREFIX", d.heartbeat_prefix),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class WorkerSettings:
     worker_id: str
     prefetch: int
     execution_enabled: bool
     contracts_dir: Path
     log_level: str
+    redis_url: str | None = None
+    queue_keys: QueueKeys = QueueKeys()
+    isolate_bin: str = "/usr/local/bin/isolate"
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> WorkerSettings:
@@ -59,6 +92,13 @@ class WorkerSettings:
         if log_level not in {"CRITICAL", "ERROR", "WARNING", "WARN", "INFO", "DEBUG"}:
             errors.append(f"LOG_LEVEL không hợp lệ: '{log_level}'")
 
+        redis_url = source.get("REDIS_URL", "").strip() or None
+        if execution_enabled:
+            if redis_url is None:
+                errors.append("WORKER_EXECUTION_ENABLED=true cần REDIS_URL")
+            if prefetch != 1:
+                errors.append("Hiện chỉ hỗ trợ WORKER_PREFETCH=1 (chấm tuần tự)")
+
         if errors:
             raise ConfigError("Cấu hình Worker không hợp lệ:\n  - " + "\n  - ".join(errors))
 
@@ -68,4 +108,7 @@ class WorkerSettings:
             execution_enabled=execution_enabled,
             contracts_dir=contracts_dir,
             log_level=log_level,
+            redis_url=redis_url,
+            queue_keys=QueueKeys.from_env(source),
+            isolate_bin=source.get("ISOLATE_BIN", "/usr/local/bin/isolate"),
         )

@@ -73,7 +73,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f backend/Dockerfile -t cloudjudge-backend:ci .
-      - run: docker build -f grading-worker/Dockerfile -t cloudjudge-worker:ci .
+      - run: docker build -f grading-worker/Dockerfile --target runtime -t cloudjudge-worker:ci .
       - run: docker build -f frontend/Dockerfile -t cloudjudge-frontend:ci .
       - name: Render Kubernetes manifests
         run: kubectl kustomize infrastructure/kubernetes/overlays/minikube > /dev/null
