@@ -31,7 +31,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # gcc/g++/libc6-dev: biên dịch bài C/C++ trong sandbox. libcap2/libseccomp2: thư viện của Isolate.
 # Làm gọn image: lệnh biên dịch cố định (grader.py: -O2, không -flto/-fsanitize/-static) nên bỏ
 # lto1, thư viện sanitizer, thư viện C++ tĩnh, gprofng và tài liệu — không bao giờ được dùng.
+# `apt-get upgrade`: lấy bản vá bảo mật của Debian lúc build (tiêu chí 7.4, infrastructure/security/scan-images.sh).
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends gcc g++ libc6-dev libcap2 libseccomp2 \
  && rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/log/* /usr/share/doc /usr/share/man /usr/share/info \
  && GCC_LIB=$(dirname "$(gcc -print-libgcc-file-name)") GCC_EXEC=$(dirname "$(gcc -print-prog-name=cc1)") \

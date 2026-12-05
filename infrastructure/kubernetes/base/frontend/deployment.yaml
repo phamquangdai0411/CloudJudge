@@ -28,7 +28,7 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
-        runAsUser: 101 # user "nginx" trong nginx-unprivileged
+        runAsUser: 101 # user "nginx" của image nginx chính thức
         runAsGroup: 101
         seccompProfile: { type: RuntimeDefault }
       containers:
