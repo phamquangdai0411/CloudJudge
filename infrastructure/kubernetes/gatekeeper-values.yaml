@@ -1,0 +1,31 @@
+# OPA Gatekeeper 3.23.1 (Quyết định phạm vi 2026-12-05, phụ trách: Hân). Cài bởi scripts/setup-minikube.sh.
+# Mặc định chart: 3 replica controller + audit, mỗi Pod request 100m/512Mi (~2 GB) — không vừa node 2 vCPU.
+# => 1 replica, tắt mutation/external data (không dùng), requests theo mức dùng đo thật (README mục 4).
+replicas: 1
+disableMutation: true
+enableExternalData: false
+enableGeneratorResourceExpansion: false
+auditInterval: 120
+# Audit chỉ liệt kê các kind có Constraint (Pod) thay vì mọi tài nguyên của cụm. Mặc định (false) audit
+# quét toàn bộ API (kể cả CRD của Prometheus/KEDA...) -> lần cài đầu làm node 5 GB nghẽn RAM (2026-12-05).
+auditMatchKindOnly: true
+constraintViolationsLimit: 20
+# failurePolicy giữ mặc định Ignore: trên cụm 1 node, nếu Pod Gatekeeper lỗi mà dùng Fail thì mọi thao tác
+# tạo tài nguyên đi qua webhook đều bị chặn. Đánh đổi: khi Gatekeeper ngừng, luật tạm không được kiểm tra —
+# đã ghi trong README; cụm thật nên chạy >=2 replica và Fail.
+validatingWebhookFailurePolicy: Ignore
+logLevel: INFO
+# Hook post-install gắn nhãn namespace gatekeeper-system: lần cài đầu (2026-12-05) hook quá hạn khi node
+# nghẽn -> Helm xoá ServiceAccount của hook trong khi Job vẫn chạy lại -> 401 mãi, release "failed".
+# Tắt hook; scripts/setup-minikube.sh tự gắn đúng các nhãn đó (idempotent, chạy cả khi nâng cấp).
+postInstall:
+  labelNamespace:
+    enabled: false
+controllerManager:
+  resources:
+    requests: { cpu: 20m, memory: 160Mi }
+    limits: { memory: 512Mi }
+audit:
+  resources:
+    requests: { cpu: 10m, memory: 128Mi }
+    limits: { memory: 512Mi }

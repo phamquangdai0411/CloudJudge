@@ -1,0 +1,14 @@
+# Kiểm thử luật Gatekeeper — chạy bằng scripts/test-policies.sh (kubectl apply --dry-run=server).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: policy-test
+  namespace: cloudjudge-judge
+  annotations:
+    policy-test/expect: "deny judge-require-gvisor"
+spec:
+  securityContext: { runAsNonRoot: true, runAsUser: 65534 }
+  containers:
+    - name: worker
+      image: busybox:1.37
+      resources: { limits: { memory: 64Mi } }

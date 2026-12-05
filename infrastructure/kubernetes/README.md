@@ -17,13 +17,17 @@ infrastructure/kubernetes/
 │   ├── network/                # NetworkPolicy
 │   └── ingress.yaml            # Host cloudjudge.local (TLS): /api → backend, / → frontend
 ├── cluster/                    # Tài nguyên cấp cụm: RuntimeClass gvisor, CA nội bộ (cert-manager)
+├── policies/                   # OPA Gatekeeper: templates.yaml (Rego), constraints.yaml, tests/ (8 Pod mẫu)
 ├── cert-manager-values.yaml    # cert-manager (TLS ở Ingress), requests nhỏ
+├── gatekeeper-values.yaml      # Gatekeeper 1 replica, tắt mutation, audit chỉ quét Pod
 ├── overlays/minikube/          # Dùng image build cục bộ, tag :dev
 ├── keda-values.yaml            # Giảm CPU requests của KEDA cho node 2 vCPU
 ├── scripts/
-│   ├── setup-minikube.sh       # Dựng cụm: Calico, ingress (+metrics), metrics-server, gVisor, KEDA, cert-manager
+│   ├── setup-minikube.sh       # Dựng cụm: Calico, ingress (+metrics), metrics-server, gVisor, KEDA, cert-manager, Gatekeeper
 │   ├── create-secrets.sh       # Tạo Secret từ .env (không commit)
-│   └── deploy.sh               # Build image → nạp vào minikube → Secret → apply
+│   ├── deploy.sh               # Build image → nạp vào minikube → Secret → apply
+│   ├── test-policies.sh        # Kiểm thử luật Gatekeeper (kubectl apply --dry-run=server)
+│   └── profile.sh              # Máy 8 GB: chuyển giữa Gatekeeper (mặc định) và Grafana
 └── tests/backend-cpu-load.js   # k6: tạo tải CPU để kiểm tra HPA
 ```
 
@@ -51,6 +55,15 @@ không commit file này. Mở trên trình duyệt trong Codespaces:
 vào file hosts của máy xem, nhập `cloudjudge-ca.crt` vào kho chứng chỉ tin cậy của trình duyệt (hoặc chấp nhận
 cảnh báo khi demo), rồi truy cập `https://cloudjudge.local:8443`.
 
+Luật Pod (OPA Gatekeeper) và chế độ chạy trên máy 8 GB:
+
+```bash
+infrastructure/kubernetes/scripts/test-policies.sh      # 8 trường hợp, mong đợi "8 đạt, 0 sai"
+infrastructure/kubernetes/scripts/profile.sh status     # chế độ hiện tại
+infrastructure/kubernetes/scripts/profile.sh dashboard  # bật Grafana (tắt Gatekeeper) — ~3 phút
+infrastructure/kubernetes/scripts/profile.sh policies   # về mặc định: Gatekeeper bật, Grafana tắt — ~40 s
+```
+
 Xem hàng đợi (chỉ cục bộ, bằng user `backend`):
 
 ```bash
@@ -73,6 +86,9 @@ xoá bằng `kubectl -n cloudjudge delete pvc --all`), hoặc `minikube delete` 
 | KEDA cần `EVAL` | Redis scaler của KEDA đếm độ dài bằng script Lua (`TYPE` rồi `LLEN`) | Lệnh bên trong script vẫn bị ACL kiểm tra (chỉ khóa `pending`), nên cấp `EVAL` không mở thêm quyền dữ liệu |
 | Worker | Namespace riêng, `nodeSelector cloudjudge.io/judge=true`, `runtimeClassName: gvisor`, không mount ServiceAccount token, rootfs chỉ đọc. Container privileged + root **bên trong gVisor** (Isolate cần), nên namespace `cloudjudge-judge` đặt PSA `privileged` | Giảm bề mặt tấn công khi chạy mã không tin cậy; "privileged" trong gVisor không mount được đĩa hay ghi `/proc/sys` của node (`research/spike-gvisor-isolate.md`) |
 | Ingress | Chỉ định tuyến `/api` và `/` | `/health/*`, `/metrics` của Backend không ra ngoài (truy cập `/health/ready` qua Ingress nhận trang SPA của Frontend) |
+| Luật Pod | **OPA Gatekeeper 3.23.1**, 3 luật cho namespace `cloudjudge` + `cloudjudge-judge` (`policies/`): mọi container phải có `limits.memory`; cấm root trừ Pod chạy `runtimeClassName: gvisor`; Pod trong `cloudjudge-judge` bắt buộc `gvisor` | Pod Security Admission chỉ có 3 mức cố định: `cloudjudge-judge` buộc phải để `privileged` (Isolate cần) nên PSA không chặn được Pod privileged chạy thẳng trên kernel node. Gatekeeper bù đúng chỗ đó và áp được luật "root chỉ khi ở trong gVisor" (ADR-04) |
+| Gatekeeper `failurePolicy` | `Ignore` (mặc định chart) | Cụm 1 node: nếu Gatekeeper lỗi mà dùng `Fail` thì mọi thao tác tạo Pod bị chặn, kể cả Pod để sửa lỗi. **Đánh đổi**: khi Gatekeeper ngừng (hoặc ở chế độ `dashboard`), luật tạm không được kiểm tra. Cụm thật: ≥ 2 replica + `Fail` |
+| Gatekeeper audit | `auditMatchKindOnly: true`, 120 s/lần | Mặc định audit liệt kê mọi loại tài nguyên trong cụm; lần cài đầu làm node nghẽn RAM. Chỉ quét Pod là đủ cho 3 luật |
 
 ### Dung lượng trên node 2 vCPU
 
@@ -81,6 +97,28 @@ Scheduler xếp Pod theo **CPU requests**, không theo mức dùng thực. Đo n
 - Khi các thành phần hệ thống + KEDA mặc định (3 × 100m) chạy, requests đã chiếm **1870m / 2000m (93%)** trong khi mức dùng thực chỉ **305m** (`kubectl top node`). Hệ quả: KEDA tăng Worker lên 5 nhưng **4/5 Pod bị `Pending`**.
 - Mức dùng thực của các Pod KEDA đo được là 1–3m CPU → giảm requests xuống 10–20m (`keda-values.yaml`), Worker xuống 50m. Sau điều chỉnh: requests lúc rảnh **1620m (81%)**, cả 5 Worker đều được xếp lịch.
 - Giới hạn: khi Backend ở 4 replicas **và** Worker ở 5 replicas cùng lúc, tổng requests vượt 2000m → một vài Pod sẽ `Pending`. Trên cụm thật cần thêm node (Cluster Autoscaler); trên minikube đây là giới hạn đã biết và sẽ được nêu trong báo cáo.
+- Sau khi thêm cert-manager (requests 15m) và Gatekeeper (30m): requests lúc rảnh vẫn **1622m (81%)**, chế độ
+  `policies`, Grafana tắt, Worker 0 (đo 2026-12-05 16:58).
+
+### RAM của máy 8 GB: Gatekeeper và Grafana không chạy cùng lúc
+
+RAM, không phải CPU, là giới hạn chặt nhất. Máy Codespace có 7,8 GiB dùng chung với VS Code. Đo ngày 2026-12-05:
+
+| Tình huống | Kết quả |
+|---|---|
+| Gatekeeper chạy, bật Grafana | Grafana **không Ready sau 14 phút** (liveness giết 1 lần); áp lực IO ~99%, RAM 75–92%; kube-state-metrics restart nhiều lần |
+| Tắt Gatekeeper, bật Grafana (đối chứng, cùng điều kiện) | Grafana Ready sau **~174 s** |
+| Bật lại Gatekeeper khi Grafana đang chạy | Codespace **tự khởi động lại** trong lúc đó (nhiều khả năng do cạn RAM — không có log xác nhận) |
+| `profile.sh dashboard` sau khi khởi động lại (Gatekeeper tắt trước, rồi mới bật Grafana) | Xong sau **3 phút 15 s**, áp lực RAM cao nhất ~15%, không nghẽn |
+| `profile.sh policies` | Xong sau **36 s**; `test-policies.sh` 8/8 ngay sau đó |
+
+Nguyên nhân: kube-apiserver đã ~0,9–1 GB RSS (65 CRD, trong đó ~20 của Gatekeeper), Grafana 13 lúc khởi động lên
+tới 571Mi, máy không có swap → kernel đẩy trang file (binary) của các tiến trình ra rồi đọc lại liên tục.
+
+Vì vậy: **mặc định chạy Gatekeeper, tắt Grafana** (`grafana.replicas: 0` trong
+`monitoring/kube-prometheus-stack-values.yaml`; Prometheus vẫn thu số liệu liên tục). Khi demo dashboard (6.4) thì
+chạy `profile.sh dashboard`; script tắt hẳn Gatekeeper rồi mới bật Grafana. `setup-minikube.sh` cũng tắt Grafana
+trước khi cài hoặc bật lại Gatekeeper. Chưa thử chạy cả hai trên máy ≥ 16 GB.
 
 ## 4. Kết quả kiểm chứng (2026-12-05)
 
@@ -92,8 +130,9 @@ Calico, KEDA 2.21.1, trên GitHub Codespaces 2 vCPU. Bộ tạo tải chạy tr�
 | 6.1 | Pod `Running/Ready`, truy cập qua Ingress | `kubectl get pods -A`; `curl -H 'Host: cloudjudge.local' http://<minikube-ip>/api/v1/health` và `/` | ✅ Mọi Pod trong `cloudjudge` Running 1/1; API trả JSON 200, Frontend trả 200. Worker: xem ghi chú bên dưới |
 | 6.2 | KEDA tăng/giảm Worker theo hàng đợi Redis | Pod mang nhãn Worker `LPUSH` 23 job vào `cloudjudge:grading:pending`, theo dõi `spec.replicas`; sau đó `DEL` list | ✅ 0→1 sau ~5 s, 1→5 sau ~17 s (HPA của KEDA: `23/5 (avg)`); xoá list → 5→4 ở ~52 s, về **0** ở ~60 s (`cooldownPeriod: 60`). Lấy mẫu mỗi 1 s |
 | 6.3 | HPA tăng Backend khi CPU > ngưỡng | k6 30 VU × 3 phút gọi `/api/v1/health` qua Ingress (`tests/backend-cpu-load.js`) | ✅ CPU 147%/70% → 1→3 replicas; 256%/70% → 3→4 (max). k6: 232 954 request, 1 294 req/s, lỗi 0%, p95 54,84 ms. Hết tải → giảm 4→1 trong ~4 phút (cửa sổ ổn định 120 s, bớt 1 Pod/60 s) |
-| 6.4 | Dashboard Grafana | Đẩy 25 job + gọi API qua Ingress; đọc truy vấn qua datasource của Grafana (`monitoring/README.md`) | ✅ request rate, latency p95 (tại Ingress), độ dài hàng đợi, số Worker, verdict đều có số liệu (2026-12-05). Ảnh chụp dashboard: chủ repo chụp khi demo |
+| 6.4 | Dashboard Grafana | Đẩy 25 job + gọi API qua Ingress; đọc truy vấn qua datasource của Grafana (`monitoring/README.md`) | ✅ request rate, latency p95 (tại Ingress), độ dài hàng đợi, số Worker, verdict đều có số liệu (2026-12-05). Ảnh chụp dashboard: chủ repo chụp khi demo. Grafana mặc định tắt trên máy 8 GB — bật bằng `scripts/profile.sh dashboard` (kiểm lại 2026-12-05 16:58: Ready, đăng nhập sai → 401, dashboard có số liệu) |
 | TLS | HTTPS ở Ingress, HTTP chuyển hướng | `curl --cacert` CA cụm; `curl` không CA; `curl http://`; `openssl s_client` | ✅ HTTPS 200, xác minh chứng chỉ OK; không có CA → curl từ chối (lỗi 60); HTTP → **308** `https://…`. Chứng chỉ: issuer `CN=CloudJudge Local CA`, SAN `DNS:cloudjudge.local`, hạn 90 ngày (cert-manager tự gia hạn). cert-manager dùng ~8m CPU / 68Mi (2026-12-05) |
+| Gatekeeper | Pod vi phạm bị từ chối khi `kubectl apply` | `scripts/test-policies.sh` (8 Pod mẫu, `--dry-run=server`); Deployment vi phạm tạo thật; audit; đẩy job cho Worker chạy dưới luật | ✅ 8/8 đạt (cả trước và sau khi Codespace khởi động lại); audit 0 vi phạm trên Pod đang chạy; Worker vẫn được tạo (gVisor) và chấm đúng 10/10 rồi 7/7 job. Xem bảng dưới |
 | 6.5 | Worker không ra được Internet | Pod busybox mang nhãn `grading-worker` trong `cloudjudge-judge`, so với Pod đối chứng ở `default` | ✅ xem bảng dưới |
 
 Kiểm chứng Redis (2026-12-05, từ Pod trong cụm, đi qua NetworkPolicy):
@@ -107,6 +146,31 @@ Kiểm chứng Redis (2026-12-05, từ Pod trong cụm, đi qua NetworkPolicy):
 | Bền vững: 23 job trong `pending` → xoá Pod `redis-0` | Pod mới nạp AOF, `LLEN` = **23**, đúng thứ tự |
 
 > Số liệu 6.2/6.5 trước đây đo với RabbitMQ đã được thay bằng số đo lại với Redis ở trên.
+
+Kết quả OPA Gatekeeper (2026-12-05, `scripts/test-policies.sh`; mỗi file trong `policies/tests/` ghi kết quả mong
+đợi ở annotation `policy-test/expect`, script kiểm tra đúng **luật** đã từ chối chứ không chỉ "bị từ chối"):
+
+| Pod mẫu | Namespace | Mong đợi | Kết quả |
+|---|---|---|---|
+| Non-root (`runAsUser: 1000`), có limit | `cloudjudge` | Cho phép | ✅ |
+| Root + privileged, `runtimeClassName: gvisor`, có limit (giống Worker) | `cloudjudge-judge` | Cho phép | ✅ |
+| `runAsUser: 0` | `cloudjudge` | Từ chối — `cloudjudge-non-root-unless-gvisor` | ✅ |
+| Pod `runAsNonRoot: true` nhưng container ghi đè `runAsUser: 0` | `cloudjudge` | Từ chối — `cloudjudge-non-root-unless-gvisor` | ✅ |
+| Container thiếu `limits.memory` | `cloudjudge` | Từ chối — `cloudjudge-require-memory-limit` | ✅ |
+| initContainer thiếu `limits.memory` | `cloudjudge` | Từ chối — `cloudjudge-require-memory-limit` | ✅ |
+| Root + privileged, **không** gVisor | `cloudjudge-judge` | Từ chối — `judge-require-gvisor` | ✅ |
+| Non-root, không gVisor | `cloudjudge-judge` | Từ chối — `judge-require-gvisor` | ✅ |
+
+Thông báo khi bị từ chối (tiếng Việt, hiện ngay ở `kubectl apply`):
+
+```
+admission webhook "validation.gatekeeper.sh" denied the request:
+[judge-require-gvisor] Pod trong namespace này phải chạy runtimeClassName: gvisor (hiện tại: '')
+```
+
+Với Deployment (tạo thật, không dry-run): Deployment vẫn được tạo nhưng `0/1` Pod; lỗi trên nằm ở sự kiện
+`FailedCreate` của ReplicaSet (`kubectl -n cloudjudge-judge get events`). Tài nguyên Gatekeeper lúc rảnh:
+controller 6m CPU / 77Mi, audit 3m / 64Mi (`kubectl top`, 3 mẫu cách 15 s); requests 30m / 288Mi.
 
 Kết quả NetworkPolicy (6.5):
 
@@ -148,5 +212,5 @@ cổng `metrics` 10254 cho Prometheus (6.4).
 - [ ] Metrics theo route của Backend (prom-client `/metrics`) — phần Backend (Công); ServiceMonitor thêm sau.
 - [ ] Job chạy migration CSDL khi Backend có công cụ migration (GĐ2).
 - [x] `securityContext`/Pod Security của `cloudjudge-judge` cho Isolate trong gVisor (GĐ3).
-- [ ] Gatekeeper: bắt buộc `runtimeClassName: gvisor` cho mọi Pod trong `cloudjudge-judge` (bù cho PSA `privileged`).
+- [x] Gatekeeper: bắt buộc `runtimeClassName: gvisor` cho mọi Pod trong `cloudjudge-judge` (bù cho PSA `privileged`), cấm root ngoài gVisor, bắt buộc `limits.memory`.
 - [x] Đo lại 6.2 với Worker thật (1 Worker so với KEDA) — `research/spike-gvisor-isolate.md`.

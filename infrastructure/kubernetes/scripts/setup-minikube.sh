@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Dựng cụm minikube cục bộ cho CloudJudge: Calico (để NetworkPolicy có hiệu lực),
-# Ingress NGINX, metrics-server (cho HPA), gVisor (sandbox cho Worker), KEDA (Helm).
+# Ingress NGINX, metrics-server (cho HPA), gVisor (sandbox cho Worker), KEDA, cert-manager (TLS),
+# OPA Gatekeeper + luật Pod (policies/).
 # Idempotent — chạy lại an toàn. Sau khi Codespace/máy khởi động lại: chạy lại script này.
 set -euo pipefail
 
@@ -9,6 +10,7 @@ MINIKUBE_CPUS="${MINIKUBE_CPUS:-2}"
 MINIKUBE_MEMORY="${MINIKUBE_MEMORY:-5g}"
 GVISOR_RELEASE="${GVISOR_RELEASE:-20261130.0}"
 CERT_MANAGER_VERSION="${CERT_MANAGER_VERSION:-v1.21.3}"
+GATEKEEPER_VERSION="${GATEKEEPER_VERSION:-3.23.1}"
 K8S_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
 if ! minikube status >/dev/null 2>&1; then
@@ -96,6 +98,34 @@ helm upgrade --install cert-manager jetstack/cert-manager --namespace cert-manag
   --version "$CERT_MANAGER_VERSION" -f "$K8S_DIR/cert-manager-values.yaml" --wait --timeout 5m >/dev/null
 kubectl apply -f "$K8S_DIR/cluster/tls-issuers.yaml"
 kubectl -n cert-manager wait --for=condition=Ready certificate/cloudjudge-ca --timeout=120s
+
+echo "==> Cài OPA Gatekeeper $GATEKEEPER_VERSION + luật CloudJudge (policies/)"
+helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts >/dev/null 2>&1 || true
+helm repo update gatekeeper >/dev/null
+# Máy 8 GB không chạy nổi Grafana cùng Gatekeeper (đo 2026-12-05, xem scripts/profile.sh) -> tắt Grafana trước
+if [[ "$(kubectl -n monitoring get deploy kps-grafana -o jsonpath='{.spec.replicas}' 2>/dev/null || echo 0)" != "0" ]]; then
+  echo "  Tắt Grafana (không chạy đồng thời với Gatekeeper). Xem dashboard: scripts/profile.sh dashboard"
+  kubectl -n monitoring scale deploy kps-grafana --replicas=0 >/dev/null
+  kubectl -n monitoring wait --for=delete pod -l app.kubernetes.io/name=grafana --timeout=180s >/dev/null 2>&1 || true
+fi
+helm upgrade --install gatekeeper gatekeeper/gatekeeper --namespace gatekeeper-system --create-namespace \
+  --version "$GATEKEEPER_VERSION" -f "$K8S_DIR/gatekeeper-values.yaml" --wait --timeout 8m >/dev/null
+# Thay hook post-install của chart (đã tắt trong gatekeeper-values.yaml): webhook bỏ qua namespace của chính
+# Gatekeeper, và namespace này áp Pod Security "restricted" như chart mặc định.
+kubectl label ns gatekeeper-system --overwrite \
+  admission.gatekeeper.sh/ignore=no-self-managing \
+  pod-security.kubernetes.io/enforce=restricted pod-security.kubernetes.io/enforce-version=latest \
+  pod-security.kubernetes.io/warn=restricted pod-security.kubernetes.io/audit=restricted >/dev/null
+kubectl apply -f "$K8S_DIR/policies/templates.yaml"
+# Mỗi ConstraintTemplate sinh một CRD; phải có CRD rồi mới tạo được Constraint
+for crd in k8srequirememorylimit k8snonrootunlessruntimeclass k8srequireruntimeclass; do
+  for _ in $(seq 1 60); do
+    kubectl get crd "$crd.constraints.gatekeeper.sh" >/dev/null 2>&1 && break
+    sleep 2
+  done
+  kubectl wait --for=condition=Established "crd/$crd.constraints.gatekeeper.sh" --timeout=60s
+done
+kubectl apply -f "$K8S_DIR/policies/constraints.yaml"
 
 echo "==> Bật metrics request của Ingress NGINX (tiêu chí 6.4: request rate, latency p95)"
 # v1.15 mặc định --enable-metrics=false, và cổng 10254 không được khai báo (PodMonitor chỉ nhận cổng có

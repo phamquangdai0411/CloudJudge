@@ -61,7 +61,7 @@ flowchart LR
 | Redis | 8.x | Hàng đợi job/kết quả (list + `BLMOVE`), danh sách lỗi `dead`, ACL theo thành phần, AOF | **[Đã có]** Compose + K8s (ACL, AOF, KEDA đã kiểm chứng); tên khóa **[Đề xuất — chờ Worker/Backend xác nhận]** |
 | Grading Worker | Python 3.13, jsonschema, Isolate | Nhận job, biên dịch, chạy test trong sandbox, so sánh output, gửi kết quả | **[Đã có]** consumer Redis, sandbox Isolate trong gVisor, checker, bộ test tấn công (GĐ3) |
 | Monitoring | kube-prometheus-stack (Prometheus, Grafana), redis_exporter | Metrics, dashboard (cảnh báo: chưa làm) | **[Đã có]** dashboard 6.4 — `monitoring/README.md` |
-| Hạ tầng | Docker, Kubernetes (minikube), HPA, KEDA | Triển khai, tự mở rộng | **[Đã có]** manifest + HPA/KEDA/NetworkPolicy trên minikube (xem `infrastructure/kubernetes/README.md`); monitoring **[Thiết kế]** |
+| Hạ tầng | Docker, Kubernetes (minikube), HPA, KEDA, gVisor, cert-manager, OPA Gatekeeper | Triển khai, tự mở rộng, cô lập Worker, TLS, luật Pod | **[Đã có]** manifest + HPA/KEDA/NetworkPolicy, TLS ở Ingress, Gatekeeper trên minikube (xem `infrastructure/kubernetes/README.md`); Vault **[Thiết kế]** |
 
 ## 3. Luồng nộp bài và chấm bài
 
@@ -164,7 +164,7 @@ flowchart TB
 | Lộ secret | Secret chỉ qua biến môi trường / Kubernetes Secret; `.env` bị `.gitignore`; log pino redact `authorization`, `cookie`, `password`, `token` |
 | Nghe lén / sửa dữ liệu trên đường truyền | TLS ở Ingress (cert-manager, CA nội bộ của cụm; HTTP → HTTPS 308). Trong cụm: lưu lượng giữa Pod chưa mã hoá (mTLS ngoài phạm vi), giới hạn bằng NetworkPolicy |
 | Tấn công API | helmet, CORS whitelist, giới hạn body 256 KB, rate limit nộp bài (GĐ2), JWT ngắn hạn, mật khẩu băm argon2id/bcrypt |
-| Leo thang quyền | Phân quyền theo role ở middleware + kiểm tra quyền sở hữu tài nguyên; container chạy user non-root (Backend uid 1000). Ngoại lệ: Pod Worker chạy root + privileged **bên trong gVisor** vì Isolate cần (namespace `cloudjudge-judge` PSA `privileged`; Gatekeeper sẽ bắt buộc `runtimeClassName: gvisor`) |
+| Leo thang quyền | Phân quyền theo role ở middleware + kiểm tra quyền sở hữu tài nguyên; container chạy user non-root (Backend uid 1000). Ngoại lệ: Pod Worker chạy root + privileged **bên trong gVisor** vì Isolate cần (namespace `cloudjudge-judge` PSA `privileged`). OPA Gatekeeper chặn ngay ở `kubectl apply`: Pod trong `cloudjudge-judge` phải có `runtimeClassName: gvisor`, container root chỉ được phép trong gVisor, mọi container phải có `limits.memory` (`infrastructure/kubernetes/policies/`). Webhook `failurePolicy: Ignore` — khi Gatekeeper ngừng thì luật tạm không được kiểm tra (đánh đổi trên cụm 1 node) |
 | Message giả mạo/hỏng | Redis ACL: tắt user `default`, mỗi thành phần một user chỉ được dùng đúng lệnh/khóa cần thiết; validate JSON Schema ở cả 2 phía; list `dead` |
 
 ## 7. Yêu cầu phi chức năng (mục tiêu, sẽ đo ở Giai đoạn 7)
