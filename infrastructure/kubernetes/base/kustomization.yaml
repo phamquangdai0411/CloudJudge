@@ -24,7 +24,10 @@ configMapGenerator:
       - NODE_ENV=production
       - LOG_LEVEL=info
       - BACKEND_PORT=4000
-      - CORS_ORIGINS=http://cloudjudge.local
+      - CORS_ORIGINS=http://cloudjudge.local,https://cloudjudge.local
+      - JWT_EXPIRES_IN=1h
+      - SUBMISSION_RATE_LIMIT_PER_MIN=10
+      - ALLOW_REGISTRATION=true
       - REDIS_QUEUE_PENDING=cloudjudge:grading:pending
       - REDIS_QUEUE_PROCESSING_PREFIX=cloudjudge:grading:processing
       - REDIS_QUEUE_DEAD=cloudjudge:grading:dead

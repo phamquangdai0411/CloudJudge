@@ -1,6 +1,7 @@
 # Backend API (Express). Chỉ cấu hình không bí mật nằm trong ConfigMap; bí mật (DATABASE_URL,
-# REDIS_URL, JWT_SECRET) nằm trong Secret cloudjudge-backend. Backend GĐ1 chưa đọc các
-# biến bí mật này; chúng được nối sẵn để GĐ2 không phải sửa hạ tầng.
+# REDIS_URL, JWT_SECRET) nằm trong Secret cloudjudge-backend.
+# initContainer db-setup: áp dụng migration và nạp đề mẫu (problems/ trong image) trước khi API chạy. Nhiều Pod
+# cùng khởi động vẫn an toàn (khóa advisory PostgreSQL; nạp đề là upsert).
 #
 # Vault (mã hoá mã nguồn bài nộp, README mục Vault): Backend đăng nhập Vault bằng ServiceAccount "backend" qua
 # token projected audience "vault" (/var/run/secrets/vault/token, hết hạn 1 giờ, kubelet tự làm mới). Token này
@@ -58,12 +59,33 @@ spec:
         runAsUser: 1000 # user "node" trong image node:alpine
         runAsGroup: 1000
         seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: db-setup
+          image: cloudjudge-backend
+          imagePullPolicy: IfNotPresent
+          command: ["node", "dist/cli/db-setup.js"]
+          env:
+            - { name: PROBLEMS_DIR, value: /app/problems }
+          envFrom:
+            - configMapRef: { name: backend-config }
+            - secretRef: { name: cloudjudge-backend }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
       containers:
         - name: backend
           image: cloudjudge-backend
           imagePullPolicy: IfNotPresent
           ports:
             - { name: http, containerPort: 4000 }
+          env:
+            # Định danh trong Redis (heartbeat, results:processing:<id>) — docs/worker-contract.md mục 1.3
+            - name: BACKEND_INSTANCE_ID
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
           envFrom:
             - configMapRef: { name: backend-config }
             - secretRef: { name: cloudjudge-backend }

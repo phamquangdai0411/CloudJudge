@@ -29,6 +29,11 @@ WORKDIR /app
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --chown=node:node backend/package.json backend/package.json
 COPY --from=build --chown=node:node /app/backend/dist backend/dist
+# Hợp đồng JSON Schema (kiểm tra GradingJob/GradingEvent), migration và đề mẫu cho dist/cli/db-setup.js.
+# Thuộc root, user node chỉ đọc được.
+COPY contracts/*.schema.json contracts/
+COPY database/migrations database/migrations
+COPY problems problems
 USER node
 WORKDIR /app/backend
 EXPOSE 4000

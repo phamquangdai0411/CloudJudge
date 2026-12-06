@@ -16,6 +16,25 @@ jobs:
   node:
     name: Frontend & Backend
     runs-on: ubuntu-latest
+    # Test tích hợp Backend (backend/tests/integration) chạy với PostgreSQL + Redis thật
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: cloudjudge_test
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-ephemeral   # chỉ dùng cho container CI tạm thời, không phải secret
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://ci:ci-ephemeral@localhost:5432/cloudjudge_test
+      TEST_REDIS_URL: redis://localhost:6379/0
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

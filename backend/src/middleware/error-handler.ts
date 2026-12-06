@@ -2,7 +2,7 @@ import type { ErrorRequestHandler, RequestHandler } from 'express';
 
 /** Định dạng lỗi chuẩn của API: { error: { code, message } } — xem docs/api.md. */
 export interface ApiErrorBody {
-  error: { code: string; message: string; requestId?: string };
+  error: { code: string; message: string; requestId?: string; details?: unknown };
 }
 
 export class HttpError extends Error {
@@ -10,6 +10,7 @@ export class HttpError extends Error {
     public readonly status: number,
     public readonly code: string,
     message: string,
+    public readonly details?: unknown,
   ) {
     super(message);
     this.name = 'HttpError';
@@ -27,11 +28,19 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next)
   const requestId = typeof req.id === 'string' ? req.id : undefined;
 
   if (err instanceof HttpError) {
-    res.status(err.status).json({ error: { code: err.code, message: err.message, requestId } });
+    const body: ApiErrorBody = { error: { code: err.code, message: err.message, requestId } };
+    if (err.details !== undefined) body.error.details = err.details;
+    res.status(err.status).json(body);
     return;
   }
 
-  // Lỗi JSON body không hợp lệ do express.json() ném ra
+  // Lỗi JSON body không hợp lệ / quá lớn do express.json() ném ra
+  if (isBodyParserError(err) && err.type === 'entity.too.large') {
+    res.status(413).json({
+      error: { code: 'PAYLOAD_TOO_LARGE', message: 'Dữ liệu gửi lên quá lớn', requestId },
+    });
+    return;
+  }
   if (isBodyParserError(err)) {
     res.status(err.status).json({
       error: { code: 'BAD_REQUEST', message: 'Body của request không hợp lệ', requestId },

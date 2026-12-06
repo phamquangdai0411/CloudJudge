@@ -13,6 +13,8 @@ docs
 research
 load-tests
 monitoring
-problems
+# Backend image cần migration (initContainer db-setup) và đề mẫu (nạp vào CSDL)
+problems/README.md
 database
+!database/migrations
 infrastructure

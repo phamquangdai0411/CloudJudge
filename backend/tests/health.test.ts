@@ -38,6 +38,16 @@ describe('Health endpoints', () => {
     expect(res.body.status).toBe('not_ready');
     expect(res.body.checks[1]).toMatchObject({ ok: false, detail: 'connection refused' });
   });
+
+  it('GET /health/ready vẫn 200 khi chỉ phụ thuộc không bắt buộc (Redis) lỗi', async () => {
+    const app = buildTestApp([
+      async () => ({ name: 'postgres', ok: true }),
+      async () => ({ name: 'redis', ok: false, critical: false, detail: 'ECONNREFUSED' }),
+    ]);
+    const res = await request(app).get('/health/ready');
+    expect(res.status).toBe(200);
+    expect(res.body.checks[1]).toMatchObject({ name: 'redis', ok: false });
+  });
 });
 
 describe('Middleware chung', () => {

@@ -7,15 +7,33 @@ import { randomUUID } from 'node:crypto';
 import type { AppConfig } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { createHealthRouter, type ReadinessCheck } from './routes/health.js';
+import { createAuthRouter } from './routes/auth.js';
+import { createProblemsRouter } from './routes/problems.js';
+import { createSubmissionsRouter } from './routes/submissions.js';
+import type { TokenService } from './auth/tokens.js';
+import type { Pool } from './db/pool.js';
+import type { SubmissionRateLimiter } from './services/rate-limit.js';
+import type { ValidateFunction } from 'ajv';
+
+/** Phụ thuộc của các route /api/v1 cần CSDL. Không truyền -> chỉ có route health (unit test). */
+export interface ApiDependencies {
+  pool: Pool;
+  tokens: TokenService;
+  rateLimiter: SubmissionRateLimiter;
+  validateJob: ValidateFunction;
+  /** Gọi sau khi một bài nộp được commit (đánh thức outbox relay). */
+  onQueued: () => void;
+}
 
 export interface AppDependencies {
   config: AppConfig;
   logger: Logger;
   readinessChecks?: ReadinessCheck[];
+  api?: ApiDependencies;
 }
 
 /** Factory tạo Express app — tách khỏi việc listen để kiểm thử bằng supertest. */
-export function createApp({ config, logger, readinessChecks = [] }: AppDependencies): Express {
+export function createApp({ config, logger, readinessChecks = [], api }: AppDependencies): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -44,9 +62,14 @@ export function createApp({ config, logger, readinessChecks = [] }: AppDependenc
   );
   app.use(helmet());
   app.use(cors({ origin: config.CORS_ORIGINS, credentials: true }));
-  app.use(express.json({ limit: '256kb' }));
+  app.use(express.json({ limit: '512kb' })); // mã nguồn ≤ 64 KiB, sau khi escape JSON có thể dài hơn nhiều
 
   app.use(createHealthRouter(readinessChecks));
+  if (api) {
+    app.use('/api/v1', createAuthRouter({ ...api, allowRegistration: config.ALLOW_REGISTRATION }));
+    app.use('/api/v1', createProblemsRouter(api));
+    app.use('/api/v1', createSubmissionsRouter(api));
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);
