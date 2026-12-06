@@ -10,7 +10,7 @@ Mỗi giai đoạn chỉ được coi là **hoàn thành** khi mọi tiêu chí 
 | 4 | Luồng chấm bài end-to-end + giao diện sinh viên | ⏳ |
 | 5 | Chức năng giảng viên & quản trị | ⏳ |
 | 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1–6.5 đã kiểm chứng; TLS, Gatekeeper, Vault (phía hạ tầng) xong; còn Backend tích hợp Vault (Công) |
-| 7 | Load test, CI/CD, hoàn thiện báo cáo | ⏳ — 7.4 (quét lỗ hổng image) ✅ |
+| 7 | Load test, CI/CD, hoàn thiện báo cáo | ⏳ — 7.3 (CI xanh trên PR) ✅, 7.4 (quét lỗ hổng image) ✅ |
 
 ### Quyết định phạm vi (2026-12-05)
 
@@ -124,5 +124,5 @@ Minh chứng chi tiết (điều kiện đo, số liệu): `infrastructure/kuber
 |---|---|
 | 7.1 | Kết quả k6 thật (JSON/HTML) lưu trong `load-tests/results/` và trích dẫn trong báo cáo |
 | 7.2 | So sánh thông lượng chấm bài với 1 Worker vs. auto-scaling (số liệu đo thật) |
-| 7.3 | Pipeline CI xanh trên PR; image được build tự động |
-| 7.4 | Không có lỗ hổng mức CRITICAL chưa xử lý trong image — ✅ (2026-12-05) cho 3 image của nhóm: Trivy 0.76.2, CRITICAL 0 (sau khi sửa Dockerfile; ngoại lệ `linux-libc-dev` có lý do), HIGH có bản vá 0; `infrastructure/security/README.md`. Chưa quét image bên thứ ba; bước CI chưa chạy trên GitHub (chưa push) |
+| 7.3 | Pipeline CI xanh trên PR; image được build tự động — ✅ (2026-12-06) PR #1, run 47606358423: 4/4 job đạt (Frontend & Backend, Grading Worker, Database schema, Docker images: build 3 image, quét Trivy, render manifest) |
+| 7.4 | Không có lỗ hổng mức CRITICAL chưa xử lý trong image — ✅ (2026-12-05) cho 3 image của nhóm: Trivy 0.76.2, CRITICAL 0 (sau khi sửa Dockerfile; ngoại lệ `linux-libc-dev` có lý do), HIGH có bản vá 0; `infrastructure/security/README.md`. Chưa quét image bên thứ ba. CI trên GitHub (2026-12-06, PR #1) cho cùng kết quả: CRITICAL 0 ở cả 3 image |

@@ -8,7 +8,8 @@ image do nhóm build: `cloudjudge-backend`, `cloudjudge-frontend`, `cloudjudge-w
 | `scan-images.sh` | Quét bằng Trivy; thoát 1 nếu còn CRITICAL chưa xử lý. HIGH chỉ báo cáo |
 | `trivy-ignore.rego` | Lỗ hổng được chấp nhận có lý do (bỏ qua theo **gói**, xem mục 3) |
 
-CI chạy script này trong job `docker` (`.github/workflows/ci.yml`) sau khi build image.
+CI chạy script này trong job `docker` (`.github/workflows/ci.yml`) sau khi build image. Lần chạy đầu trên GitHub
+Actions (2026-12-06, PR #1) đạt: CRITICAL 0 ở cả 3 image, worker còn 47 HIGH chưa có bản vá như mục 2.
 
 ## 1. Cài Trivy và chạy
 
@@ -93,5 +94,3 @@ tự lấy. Không chặn CI vì 7.4 chỉ yêu cầu với mức CRITICAL.
 - Image bên thứ ba trên cụm (PostgreSQL, Redis, Vault, KEDA, Gatekeeper, cert-manager, Prometheus...) **chưa
   quét**. Đĩa Codespace không đủ chỗ để kéo hết các image này về. Khi nâng phiên bản, quét bằng
   `infrastructure/security/scan-images.sh <image>...` (script nhận image bất kỳ).
-- Bước quét trong CI **chưa chạy trên GitHub Actions**: chưa push (chờ chủ repo đồng ý). Trên máy cục bộ đã chạy
-  đúng các lệnh đó.
