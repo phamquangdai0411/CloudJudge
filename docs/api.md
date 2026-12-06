@@ -39,19 +39,19 @@
 
 | Method | Path | Quyền | Mô tả |
 |---|---|---|---|
-| POST | `/auth/register` | Công khai | `{email, password, fullName, studentCode?}` → tạo tài khoản `student` |
-| POST | `/auth/login` | Công khai | `{email, password}` → `{accessToken, user}` + cookie refresh |
+| POST | `/auth/register` | Công khai | `{email, password, fullName, studentCode?}` → tạo tài khoản `student` **[Đã có]** |
+| POST | `/auth/login` | Công khai | `{email, password}` → `{accessToken, tokenType, user}` **[Đã có]**; cookie refresh: [Thiết kế] |
 | POST | `/auth/refresh` | Cookie | Cấp access token mới |
 | POST | `/auth/logout` | Đăng nhập | Thu hồi refresh token |
-| GET | `/auth/me` | Đăng nhập | Thông tin người dùng hiện tại |
+| GET | `/auth/me` | Đăng nhập | Thông tin người dùng hiện tại **[Đã có]** |
 
 ## 4. Bài tập — `/problems`
 
 | Method | Path | Quyền | Mô tả |
 |---|---|---|---|
-| GET | `/problems?search=&difficulty=easy\|medium\|hard&tag=&page=` | Đăng nhập | Danh sách bài đã công bố (lecturer/admin thấy cả bản nháp) |
-| GET | `/problems/{slug}` | Đăng nhập | Đề bài, giới hạn, ngôn ngữ cho phép, **chỉ test mẫu** (`is_sample`) |
-| POST | `/problems` | lecturer, admin | Tạo đề |
+| GET | `/problems?search=&difficulty=easy\|medium\|hard&tag=&page=` | Đăng nhập | Danh sách bài đã công bố (lecturer/admin thấy cả bản nháp) **[Đã có]** |
+| GET | `/problems/{slug}` | Đăng nhập | Đề bài, giới hạn, ngôn ngữ cho phép, **chỉ test mẫu** (`is_sample`) **[Đã có]** |
+| POST | `/problems` | lecturer, admin | Tạo đề kèm `testCases[]` (`input`, `expectedOutput`, `weight`, `isSample`) **[Đã có]** |
 | PATCH | `/problems/{id}` | tác giả, admin | Sửa đề (đổi giới hạn → tăng `version`) |
 | DELETE | `/problems/{id}` | tác giả, admin | Ẩn đề (không xoá cứng nếu đã có bài nộp) |
 | GET | `/problems/{id}/test-cases` | tác giả, admin | Toàn bộ test case |
@@ -63,9 +63,9 @@
 
 | Method | Path | Quyền | Mô tả |
 |---|---|---|---|
-| POST | `/submissions` | student (và lecturer để thử) | `{problemId, language, sourceCode, courseId?}` → **202** `{id, status:"queued"}` |
-| GET | `/submissions/{id}` | chủ sở hữu, lecturer của lớp, admin | Trạng thái, verdict, điểm, `maxTimeMs`, `maxMemoryKb`, kết quả từng test (ẩn input/output test ẩn) |
-| GET | `/submissions?mine=true&problemId=&status=&page=` | Đăng nhập | Lịch sử nộp bài |
+| POST | `/submissions` | student (và lecturer để thử) | `{problemId, language, sourceCode}` → **202** `{id, status:"queued", createdAt}` **[Đã có]** (`courseId`: [Thiết kế] GĐ5) |
+| GET | `/submissions/{id}` | chủ sở hữu, lecturer của lớp, admin | Trạng thái, verdict, điểm, `maxTimeMs`, `maxMemoryKb`, kết quả từng test (ẩn input/output test ẩn) **[Đã có]** |
+| GET | `/submissions?problemId=&status=&page=` | Đăng nhập | Lịch sử nộp bài của chính mình **[Đã có]** |
 | GET | `/submissions/{id}/events` | như trên | Server-Sent Events cập nhật trạng thái realtime (GĐ4, thay polling) |
 
 Ví dụ:
@@ -82,6 +82,10 @@ Content-Type: application/json
 HTTP/1.1 202 Accepted
 { "id": "3b9d...", "status": "queued", "createdAt": "2026-12-04T10:00:00Z" }
 ```
+
+Giới hạn nộp bài: mỗi người dùng tối đa `SUBMISSION_RATE_LIMIT_PER_MIN` bài / 60 giây (mặc định 10), vượt thì
+**429** `RATE_LIMITED` kèm header `Retry-After` (giây). Mã nguồn > 64 KiB → **413**. Luồng sau khi nộp (outbox → Redis →
+Worker → kết quả): `backend/README.md` mục "Luồng chấm bài", `docs/worker-contract.md`.
 
 ## 6. Giảng viên — `/lecturer`
 

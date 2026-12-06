@@ -8,5 +8,7 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 20_000,
     hookTimeout: 60_000,
+    // npm run test:coverage -w backend (tiêu chí 2.6: ≥ 70% dòng cho auth/problems; cần TEST_* để chạy test tích hợp)
+    coverage: { provider: 'v8', include: ['src/**'], reporter: ['text', 'json-summary'] },
   },
 });

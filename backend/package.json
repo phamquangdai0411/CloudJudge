@@ -13,7 +13,8 @@
     "lint": "oxlint src tests",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:setup": "tsx --env-file-if-exists=../.env src/cli/db-setup.ts"
+    "db:setup": "tsx --env-file-if-exists=../.env src/cli/db-setup.ts",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "ajv": "^8.20.0",
@@ -36,6 +37,7 @@
     "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "oxlint": "^1.96.0",
     "pino-pretty": "^13.2.0",
     "supertest": "^7.3.2",
