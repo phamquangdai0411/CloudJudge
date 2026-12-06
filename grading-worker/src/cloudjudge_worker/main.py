@@ -16,6 +16,7 @@ import logging
 import signal
 import sys
 import threading
+import time
 from types import FrameType
 
 from . import __version__
@@ -77,6 +78,7 @@ def run_consumer(settings: WorkerSettings, sandbox: IsolateSandbox) -> int:
     from .consumer import BLMOVE_TIMEOUT_S, Consumer, Heartbeat
     from .grader import GraderConfig, grade
     from .metrics import WorkerMetrics
+    from .reaper import Reaper
 
     assert settings.redis_url is not None  # noqa: S101 — đã kiểm tra trong WorkerSettings
     # socket_timeout phải dài hơn BLMOVE_TIMEOUT_S (redis-py 8 mặc định 5 s = đúng bằng thời gian
@@ -109,7 +111,12 @@ def run_consumer(settings: WorkerSettings, sandbox: IsolateSandbox) -> int:
         lambda job: grade(job, sandbox, grader_config, box_id=0),
         metrics=metrics,
     )
+    # Job của lần chạy trước cùng WORKER_ID (container khởi động lại trong cùng Pod) -> về pending
+    consumer.requeue_own()
     Heartbeat(client, settings.queue_keys.heartbeat(settings.worker_id), stop).start()
+    Reaper(client, settings.queue_keys, settings.worker_id, metrics).start(stop)
+    if settings.metrics_port and settings.first_scrape_wait_s:
+        wait_first_scrape(metrics.scraped, stop, settings.first_scrape_wait_s)
     logger.info(
         "CloudJudge worker %s (id=%s) bắt đầu nhận job từ %s",
         __version__,
@@ -119,6 +126,31 @@ def run_consumer(settings: WorkerSettings, sandbox: IsolateSandbox) -> int:
     consumer.run(stop)
     logger.info("Worker dừng.")
     return 0
+
+
+def wait_first_scrape(scraped: threading.Event, stop: threading.Event, timeout_s: float) -> bool:
+    """Chờ Prometheus đọc /metrics lần đầu (tối đa timeout_s) rồi mới nhận job.
+
+    Pod Worker do KEDA tạo có thể chấm xong job trước lần scrape đầu tiên; khi đó chuỗi counter xuất
+    hiện lần đầu với giá trị >= 1 và increase()/rate() bỏ sót phần đó (monitoring/README.md, "Đếm
+    thiếu"). Chờ đổi lấy thời gian: job đầu tiên sau khi scale từ 0 chậm thêm tối đa timeout_s.
+    """
+    deadline = time.monotonic() + timeout_s
+    while not stop.is_set():
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            logger.warning(
+                "Prometheus chưa đọc /metrics sau %.0f s — vẫn nhận job "
+                "(dashboard có thể đếm thiếu)",
+                timeout_s,
+            )
+            return False
+        if scraped.wait(min(remaining, 0.5)):
+            logger.info(
+                "Prometheus đã đọc /metrics sau %.1f s", timeout_s - (deadline - time.monotonic())
+            )
+            return True
+    return False
 
 
 if __name__ == "__main__":

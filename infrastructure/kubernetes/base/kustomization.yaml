@@ -32,6 +32,7 @@ configMapGenerator:
       - REDIS_RESULTS_PROCESSING_PREFIX=cloudjudge:grading:results:processing
       - REDIS_ATTEMPTS=cloudjudge:grading:attempts
       - REDIS_HEARTBEAT_PREFIX=cloudjudge:grading:heartbeat
+      - REDIS_QUEUE_INFLIGHT=cloudjudge:grading:inflight
       # Vault Transit (scripts/setup-vault.sh); không có bí mật — Backend đăng nhập bằng token projected
       - VAULT_ADDR=https://vault.vault.svc:8200
       - VAULT_CACERT=/etc/cloudjudge/vault-ca/ca.crt

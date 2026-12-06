@@ -90,6 +90,36 @@ def test_http_endpoint_serves_metrics():
     assert 'cloudjudge_worker_jobs_total{verdict="accepted"} 1.0' in body
 
 
+def test_scraped_event_set_by_first_http_scrape():
+    m = WorkerMetrics()
+    port = m.serve(0)
+    assert not m.scraped.is_set()  # đăng ký collector không tính là scrape
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}/metrics", timeout=5) as resp:
+        body = resp.read().decode()
+    assert m.scraped.is_set()
+    assert "cloudjudge_worker_reaped_jobs_total 0.0" in body
+
+
+def test_wait_first_scrape():
+    import threading
+    import time
+
+    from cloudjudge_worker.main import wait_first_scrape
+
+    scraped, stop = threading.Event(), threading.Event()
+    scraped.set()
+    assert wait_first_scrape(scraped, stop, 5) is True
+
+    t0 = time.monotonic()
+    assert wait_first_scrape(threading.Event(), stop, 0.3) is False  # hết giờ -> vẫn nhận job
+    assert 0.25 < time.monotonic() - t0 < 2
+
+    stop.set()  # SIGTERM trong lúc chờ -> thoát ngay
+    t0 = time.monotonic()
+    assert wait_first_scrape(threading.Event(), stop, 30) is False
+    assert time.monotonic() - t0 < 1
+
+
 def test_metrics_port_config(contracts_dir):
     base = {"CONTRACTS_DIR": str(contracts_dir)}
     assert WorkerSettings.from_env(base).metrics_port == 9102

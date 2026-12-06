@@ -2,14 +2,15 @@
 
 Một vòng xử lý job:
   2. BLMOVE pending -> processing:<worker_id>   (nguyên tử: Worker chết thì job vẫn còn trong Redis)
+     rồi LPUSH inflight <worker_id> (KEDA giữ >= 1 Worker khi còn job đang chấm — reaper.py)
   3. HINCRBY attempts <job_id>; > MAX_ATTEMPTS -> completed(system_error) + dead
      ngược lại: LPUSH results started -> chấm -> LPUSH results completed
-  4. LREM processing (tương đương ACK) + HDEL attempts
+  4. LREM processing (tương đương ACK) + HDEL attempts + LREM inflight
 Message không parse được / sai schema -> dead, không thử lại.
 Lỗi bất ngờ khi chấm (bug) -> trả job về cuối pending (tương đương NACK); attempts đã tăng nên
 sau MAX_ATTEMPTS lần job vào dead.
-Heartbeat: SET heartbeat:<worker_id> EX 30 mỗi 10 s (luồng riêng) để reaper của Backend biết
-Worker còn sống.
+Heartbeat: SET heartbeat:<worker_id> EX 30 mỗi 10 s (luồng riêng) để reaper (reaper.py, chạy trong
+mọi Worker) biết Worker còn sống.
 """
 
 from __future__ import annotations
@@ -48,6 +49,7 @@ class RedisLike(Protocol):
     def hincrby(self, name: str, key: str, amount: int = 1) -> Any: ...
     def hdel(self, name: str, *keys: str) -> Any: ...
     def set(self, name: str, value: Any, ex: int | None = None) -> Any: ...
+    def lmove(self, first_list: str, second_list: str, src: str, dest: str) -> Any: ...
 
 
 def utc_now() -> str:
@@ -73,17 +75,38 @@ class Consumer:
         self._clock = clock
         self._metrics = metrics
         self.processing_key = keys.processing(worker_id)
+        self._dirty = False
 
     # ---------- vòng chính ----------
     def poll_once(self, timeout: float = BLMOVE_TIMEOUT_S) -> bool:
         """Lấy và xử lý tối đa một job. Trả True nếu đã xử lý một job."""
+        if self._dirty:  # lần trước lỗi giữa chừng: job có thể còn kẹt trong processing của mình
+            self.requeue_own()
         raw = self._r.blmove(
             self._keys.pending, self.processing_key, timeout, src="RIGHT", dest="LEFT"
         )
         if raw is None:
             return False
-        self._handle(raw)
+        self._r.lpush(self._keys.inflight, self._worker_id)
+        self._dirty = True
+        self._handle(raw)  # mọi đường ra (ACK, NACK, dead) đều đã xoá job khỏi processing
+        self._r.lrem(self._keys.inflight, 1, self._worker_id)
+        self._dirty = False
         return True
+
+    def requeue_own(self) -> int:
+        """Trả mọi job còn trong processing:<worker_id> về đầu pending, xoá dấu inflight của mình.
+
+        Chỉ an toàn khi Worker này không còn chấm job nào (chấm tuần tự, WORKER_PREFETCH=1): gọi
+        lúc khởi động (job của lần chạy trước, ví dụ container bị OOM kill rồi khởi động lại cùng
+        tên Pod) và sau khi vòng xử lý gặp lỗi giữa chừng (ví dụ mất kết nối Redis trước khi ACK).
+        """
+        moved = requeue_list(self._r, self.processing_key, self._keys.pending)
+        self._r.lrem(self._keys.inflight, 0, self._worker_id)
+        self._dirty = False
+        if moved:
+            logger.warning("Trả %d job chưa chấm xong của chính Worker này về pending", moved)
+        return moved
 
     def run(self, stop: threading.Event) -> None:
         while not stop.is_set():
@@ -185,6 +208,16 @@ class Consumer:
     def _emit(self, event: dict[str, Any]) -> None:
         validate_result(self._contracts_dir, event)  # không gửi message sai hợp đồng
         self._r.lpush(self._keys.results, json.dumps(event, ensure_ascii=False))
+
+
+def requeue_list(redis: RedisLike, source: str, pending: str) -> int:
+    """LMOVE từng job từ `source` về pending. RIGHT -> RIGHT: job cũ nhất trước, đặt vào đầu hàng
+    (BLMOVE lấy từ RIGHT) để được chấm trước bài mới. Mỗi LMOVE nguyên tử nên nhiều Worker cùng
+    thu hồi một list cũng không làm trùng hay mất job."""
+    moved = 0
+    while redis.lmove(source, pending, "RIGHT", "RIGHT") is not None:
+        moved += 1
+    return moved
 
 
 def _system_error(job: Mapping[str, Any], message: str) -> dict[str, Any]:

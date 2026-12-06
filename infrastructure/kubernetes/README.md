@@ -308,6 +308,9 @@ Lưu ý khi tích hợp:
 - [x] Gatekeeper: bắt buộc `runtimeClassName: gvisor` cho mọi Pod trong `cloudjudge-judge` (bù cho PSA `privileged`), cấm root ngoài gVisor, bắt buộc `limits.memory`.
 - [x] Đo lại 6.2 với Worker thật (1 Worker so với KEDA) — `research/spike-gvisor-isolate.md`.
 - [x] Vault Transit: cài, TLS, khóa, quyền Backend, Kubernetes auth, NetworkPolicy, audit (mục 5).
+- [x] Reaper thu hồi job của Worker đã chết chạy trong Worker (phần Đại theo bảng phân công) + trigger KEDA thứ hai trên
+  list `cloudjudge:grading:inflight` để không thu Worker về 0 khi còn job chưa xong (`docs/worker-contract.md` mục 1.3).
+  Đo 2026-12-06: xoá cưỡng bức Pod Worker đang chấm → replicas giữ 1, job được thu hồi ~30 s sau và chấm lại `accepted`.
 - [ ] Backend gọi Vault + migration cho cột bản mã — phần của Công (GĐ4), xem "Hợp đồng cho Backend" ở mục 5.
 - [x] Kiểm lại KEDA sau khi thêm cert-manager, Gatekeeper, Vault (2026-12-05 17:21): 23 job C nặng → 0→5 Worker, cả 5 `Running`, 0 `Pending`; chấm xong sau ~100 s (lấy mẫu 5 s; trước khi thêm 3 thành phần: 43,6–53,3 s).
 - [x] **Bài đúng bị TLE dưới tải** (22 `accepted` + 1 TLE ở lần trên): nguyên nhân là CPU time trong gVisor bị tính cả lúc host giành CPU (đo có đối chứng: `research/spike-gvisor-isolate.md`). Worker chạy lại test bị TLE (`WORKER_TLE_RERUNS=1`); kết quả đo lại: cùng bài thử 23 job nặng, KEDA 0→5 (2026-12-05 18:08, máy đang tải nặng: CPU PSI ~92%) → **23/23 `accepted`**; 2 test TLE ở lần đầu, lần chạy lại đạt (CPU time 2,43 s và 2,53 s, giới hạn 3 s). Vẫn còn rủi ro với bài sát giới hạn khi node rất tải.

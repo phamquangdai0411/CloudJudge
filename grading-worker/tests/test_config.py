@@ -10,6 +10,8 @@ def test_defaults(contracts_dir):
     assert s.prefetch == 1
     assert s.execution_enabled is False
     assert s.tle_reruns == 1
+    assert s.first_scrape_wait_s == 0
+    assert s.queue_keys.inflight == "cloudjudge:grading:inflight"
 
 
 def test_tle_reruns_from_env(contracts_dir):
@@ -28,6 +30,9 @@ def test_tle_reruns_from_env(contracts_dir):
         {"WORKER_TLE_RERUNS": "4"},
         {"WORKER_TLE_RERUNS": "-1"},
         {"WORKER_TLE_RERUNS": "x"},
+        {"WORKER_METRICS_FIRST_SCRAPE_WAIT_S": "61"},
+        {"WORKER_METRICS_FIRST_SCRAPE_WAIT_S": "-1"},
+        {"WORKER_METRICS_FIRST_SCRAPE_WAIT_S": "soon"},
     ],
 )
 def test_invalid_config(contracts_dir, env):
@@ -62,8 +67,12 @@ def test_queue_keys_from_env(contracts_dir):
             "WORKER_ID": "grading-worker-abc",
             "REDIS_QUEUE_PENDING": "p",
             "REDIS_HEARTBEAT_PREFIX": "hb",
+            "REDIS_QUEUE_INFLIGHT": "inf",
+            "WORKER_METRICS_FIRST_SCRAPE_WAIT_S": "15",
         }
     )
+    assert s.queue_keys.inflight == "inf"
+    assert s.first_scrape_wait_s == 15
     assert s.queue_keys.pending == "p"
     assert s.queue_keys.heartbeat("grading-worker-abc") == "hb:grading-worker-abc"
     assert s.queue_keys.processing("w") == "cloudjudge:grading:processing:w"

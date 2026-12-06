@@ -26,6 +26,7 @@ class QueueKeys:
     results: str = "cloudjudge:grading:results"
     attempts: str = "cloudjudge:grading:attempts"
     heartbeat_prefix: str = "cloudjudge:grading:heartbeat"
+    inflight: str = "cloudjudge:grading:inflight"
 
     def processing(self, worker_id: str) -> str:
         return f"{self.processing_prefix}:{worker_id}"
@@ -43,6 +44,7 @@ class QueueKeys:
             results=source.get("REDIS_RESULTS", d.results),
             attempts=source.get("REDIS_ATTEMPTS", d.attempts),
             heartbeat_prefix=source.get("REDIS_HEARTBEAT_PREFIX", d.heartbeat_prefix),
+            inflight=source.get("REDIS_QUEUE_INFLIGHT", d.inflight),
         )
 
 
@@ -58,6 +60,7 @@ class WorkerSettings:
     isolate_bin: str = "/usr/local/bin/isolate"
     metrics_port: int = 9102
     tle_reruns: int = 1
+    first_scrape_wait_s: int = 0
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> WorkerSettings:
@@ -112,6 +115,18 @@ class WorkerSettings:
             errors.append(f"WORKER_TLE_RERUNS phải là 0..3 (nhận '{reruns_raw}')")
             tle_reruns = 1
 
+        wait_raw = source.get("WORKER_METRICS_FIRST_SCRAPE_WAIT_S", "0")
+        try:
+            first_scrape_wait_s = int(wait_raw)
+            if not 0 <= first_scrape_wait_s <= 60:
+                raise ValueError
+        except ValueError:
+            errors.append(
+                "WORKER_METRICS_FIRST_SCRAPE_WAIT_S phải là 0..60, 0 = không chờ "
+                f"(nhận '{wait_raw}')"
+            )
+            first_scrape_wait_s = 0
+
         redis_url = source.get("REDIS_URL", "").strip() or None
         if execution_enabled:
             if redis_url is None:
@@ -133,4 +148,5 @@ class WorkerSettings:
             isolate_bin=source.get("ISOLATE_BIN", "/usr/local/bin/isolate"),
             metrics_port=metrics_port,
             tle_reruns=tle_reruns,
+            first_scrape_wait_s=first_scrape_wait_s,
         )

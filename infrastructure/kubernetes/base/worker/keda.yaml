@@ -1,5 +1,6 @@
-# KEDA scale Worker theo độ dài list Redis cloudjudge:grading:pending (tiêu chí 6.2).
-# Tài khoản Redis "keda" chỉ có quyền LLEN trên đúng list này.
+# KEDA scale Worker theo độ dài list Redis cloudjudge:grading:pending (tiêu chí 6.2), và giữ >= 1 Worker
+# khi list cloudjudge:grading:inflight còn phần tử (có job đang chấm hoặc của Worker đã chết chưa thu hồi —
+# grading-worker/src/cloudjudge_worker/reaper.py). Tài khoản Redis "keda" chỉ có quyền LLEN trên 2 list này.
 # Secret keda-redis (username, password) được tạo bởi scripts/create-secrets.sh.
 apiVersion: keda.sh/v1alpha1
 kind: TriggerAuthentication
@@ -35,4 +36,13 @@ spec:
         databaseIndex: "0"
         listName: cloudjudge:grading:pending
         listLength: "5" # mục tiêu 5 bài chờ / 1 Worker
+      authenticationRef: { name: keda-redis }
+    # Mục tiêu rất lớn: trigger này không thêm Worker, chỉ "kích hoạt" (> 0) để KEDA không thu về 0
+    # khi còn job đang chấm hoặc job của Worker đã chết chờ reaper thu hồi.
+    - type: redis
+      metadata:
+        address: redis.cloudjudge.svc.cluster.local:6379
+        databaseIndex: "0"
+        listName: cloudjudge:grading:inflight
+        listLength: "1000"
       authenticationRef: { name: keda-redis }

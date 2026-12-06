@@ -6,7 +6,7 @@ Mỗi giai đoạn chỉ được coi là **hoàn thành** khi mọi tiêu chí 
 |---|---|---|
 | 1 | Nền móng dự án | ✅ Hoàn thành (xem mục 1) |
 | 2 | Xác thực, người dùng, đề bài | ⏳ Chưa bắt đầu |
-| 3 | Sandbox & Grading Worker | ✅ Phía Worker hoàn thành (xem mục 3); reaper thật làm ở GĐ4 |
+| 3 | Sandbox & Grading Worker | ✅ Hoàn thành (xem mục 3), gồm reaper thu hồi job của Worker đã chết |
 | 4 | Luồng chấm bài end-to-end + giao diện sinh viên | ⏳ |
 | 5 | Chức năng giảng viên & quản trị | ⏳ |
 | 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1–6.5 đã kiểm chứng; TLS, Gatekeeper, Vault (phía hạ tầng) xong; còn Backend tích hợp Vault (Công) |
@@ -75,7 +75,7 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 | 3.1 | Bài `sample-sum` đúng → `accepted` với cả 3 ngôn ngữ | `tests/test_sandbox_integration.py` chạy trong Pod gVisor; job thật qua Redis trên cụm → `accepted`, 100 điểm (C, Python) | ✅ (2026-12-05) |
 | 3.2 | Vòng lặp vô hạn → `time_limit_exceeded`; cấp phát quá giới hạn → `memory_limit_exceeded`; chia 0 → `runtime_error`; sai cú pháp → `compile_error` | `test_sandbox_integration.py` (TLE CPU và wall, MLE C/Python, RE, CE, OLE) | ✅ (2026-12-05) |
 | 3.3 | Bộ test tấn công bị chặn: fork bomb, đọc `/etc/shadow`, mở socket mạng, ghi file lớn, `sleep` vượt wall-time — tất cả không ảnh hưởng host và trả verdict phù hợp | `tests/test_security.py`: 17 kiểu tấn công, đạt trong Pod gVisor (100/100 test Worker pass) | ✅ (2026-12-05) |
-| 3.4 | Kill Worker khi đang chấm → job được giao lại và chấm xong | `tests/test_consumer_redis.py::test_crashed_worker_job_is_regraded` với Redis thật + ACL. Reaper ở test là **bản tạm** (`tests/reaper_stub.py`); reaper thật thuộc Backend (GĐ4) | ✅ phía Worker (2026-12-05) |
+| 3.4 | Kill Worker khi đang chấm → job được giao lại và chấm xong | Reaper chạy trong Worker (`reaper.py`, `docs/worker-contract.md` mục 1.3); `tests/test_consumer_redis.py` với Redis thật + ACL. Trên cụm (2026-12-06): `kubectl delete pod --force` Worker đang chấm job 6 test → KEDA giữ 1 Worker nhờ trigger `inflight`, Worker mới thu hồi job ~30 s sau (hết heartbeat), chấm lại `accepted`; xong sau 53 s kể từ lúc xoá Pod | ✅ (2026-12-06) |
 | 3.5 | Message sai schema đi vào list `dead` | `tests/test_consumer.py`; trên cụm: message rỗng do lỗi script đo được đưa vào `dead`, Worker không treo | ✅ (2026-12-05) |
 | 3.6 | Báo cáo đo đạc thật: thời gian overhead sandbox mỗi lần chạy (đo, không ước lượng) | `research/spike-gvisor-isolate.md`: `init + run + cleanup` 7–11 ms (runc), 46–71 ms (gVisor) | ✅ (2026-12-05) |
 

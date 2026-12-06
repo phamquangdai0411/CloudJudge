@@ -70,8 +70,14 @@ Lưu ý khi đọc: KEDA xoá Pod Worker khi rảnh nên counter reset theo vòn
 Worker mới chấm xong 1–2 job **trước lần scrape đầu tiên** của Prometheus (giá trị nhỏ nhất của counter mỗi Pod
 là 1 và 2, không phải 0), nên `increase(...[30m])` chỉ ra ~2,4 `accepted` và ~2,2 `wrong_answer`. Cộng giá trị
 lớn nhất của từng Pod thì ra đúng 5 + 2. Với tải dài (mỗi Pod chấm nhiều job) phần hụt nhỏ dần nhưng vẫn có.
-Số liệu chính xác theo verdict lấy từ CSDL (Backend) — dashboard dùng để xem xu hướng. Hướng sửa (chưa làm): bật
-nhận created-timestamp của counter trong Prometheus, hoặc Worker chờ được scrape lần đầu rồi mới nhận job.
+Số liệu chính xác theo verdict lấy từ CSDL (Backend) — dashboard dùng để xem xu hướng.
+
+**Đã sửa (2026-12-06)**: Worker chờ Prometheus đọc `/metrics` lần đầu rồi mới nhận job
+(`WORKER_METRICS_FIRST_SCRAPE_WAIT_S=15` trong ConfigMap; hết 15 s vẫn nhận job và ghi cảnh báo). Đo lại cùng kịch bản
+(7 job Python: 5 `accepted` + 2 `wrong_answer`, KEDA 0→2, 1 Pod chấm cả 7): mẫu đầu tiên của counter là **0**, mẫu
+cuối 5 và 2 → hiệu đúng bằng số job. `sum by (verdict) (increase(...[69s]))` ra 5,64 và 2,26 — phần dư do
+`increase()` ngoại suy tới hai đầu cửa sổ, không còn đếm thiếu (trước khi sửa: ~2,4 và ~2,2). Cái giá: job đầu tiên
+sau khi scale từ 0 chậm thêm thời gian chờ scrape, đo được **2,0 / 2,0 / 7,0 s** ở 3 Pod (PodMonitor `interval: 10s`).
 
 ## Bảo mật
 

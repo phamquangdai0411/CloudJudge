@@ -15,8 +15,8 @@ import pytest
 
 from cloudjudge_worker.config import QueueKeys
 from cloudjudge_worker.consumer import Consumer, Heartbeat
+from cloudjudge_worker.reaper import Reaper
 
-from .reaper_stub import reap
 from .test_consumer import outcome_ok
 
 WORKER_URL = os.environ.get("REDIS_TEST_WORKER_URL")
@@ -68,30 +68,43 @@ def test_worker_acl_denies_other_commands(clients):
     import redis
 
     worker, _ = clients
-    for cmd in (("GET", KEYS.pending), ("KEYS", "*"), ("FLUSHALL",), ("SET", KEYS.pending, "x")):
+    for cmd in (
+        ("GET", KEYS.pending),
+        ("KEYS", "*"),
+        ("FLUSHALL",),
+        ("SET", KEYS.pending, "x"),
+        ("EXISTS", "cloudjudge:other"),  # EXISTS chỉ được trên heartbeat:*
+        ("LRANGE", "cloudjudge:grading:results:processing:backend-1", 0, -1),  # list của Backend
+    ):
         with pytest.raises(redis.exceptions.NoPermissionError):
             worker.execute_command(*cmd)
 
 
 def test_crashed_worker_job_is_regraded(clients, contracts_dir, job_example):
-    """Tiêu chí 3.4: Worker chết khi đang chấm -> job được giao lại và chấm xong."""
+    """Tiêu chí 3.4: Worker chết khi đang chấm -> reaper của Worker khác (user Redis `worker`)
+    trả job về pending, job được chấm xong."""
+    import threading
+
     worker, backend = clients
     job, raw = push_job(backend, job_example)
 
-    # Worker A nhận job (BLMOVE) rồi "chết": không ACK, heartbeat hết hạn sau 1 s
+    # Worker A nhận job (BLMOVE + dấu inflight) rồi "chết": không ACK, heartbeat hết hạn sau 1 s
     worker.set(KEYS.heartbeat("worker-a"), "1", ex=1)
     assert worker.blmove(KEYS.pending, KEYS.processing("worker-a"), 1, "RIGHT", "LEFT") == raw
+    worker.lpush(KEYS.inflight, "worker-a")
     worker.hincrby(KEYS.attempts, job["job_id"], 1)
-    assert reap(backend, KEYS) == 0  # A còn heartbeat -> chưa thu hồi
-    time.sleep(1.5)
-    assert reap(backend, KEYS) == 1  # heartbeat hết hạn -> trả job về pending
-
-    # Worker B chấm xong
-    import threading
 
     stop = threading.Event()
     stop.set()
     Heartbeat(worker, KEYS.heartbeat("worker-b"), stop).start()
+    reaper = Reaper(worker, KEYS, "worker-b")
+    assert reaper.reap_once() == 0  # A còn heartbeat -> chưa thu hồi
+    assert backend.llen(KEYS.inflight) == 1  # KEDA vẫn giữ >= 1 Worker
+    time.sleep(1.5)
+    assert reaper.reap_once() == 1  # heartbeat hết hạn -> trả job về pending
+    assert backend.llen(KEYS.inflight) == 0
+
+    # Worker B chấm xong
     b = Consumer(worker, KEYS, "worker-b", contracts_dir, outcome_ok)
     assert b.poll_once(1) is True
     (event,) = completed_events(backend)
@@ -103,3 +116,20 @@ def test_crashed_worker_job_is_regraded(clients, contracts_dir, job_example):
     assert backend.llen(KEYS.processing("worker-a")) == 0
     assert backend.llen(KEYS.processing("worker-b")) == 0
     assert backend.llen(KEYS.pending) == 0
+    assert backend.llen(KEYS.inflight) == 0
+
+
+def test_restarted_worker_requeues_its_own_job(clients, contracts_dir, job_example):
+    """Container khởi động lại trong cùng Pod (cùng WORKER_ID, heartbeat cũ chưa hết hạn)."""
+    worker, backend = clients
+    _, raw = push_job(backend, job_example)
+    worker.set(KEYS.heartbeat("worker-c"), "1", ex=30)
+    assert worker.blmove(KEYS.pending, KEYS.processing("worker-c"), 1, "RIGHT", "LEFT") == raw
+    worker.lpush(KEYS.inflight, "worker-c")
+
+    c = Consumer(worker, KEYS, "worker-c", contracts_dir, outcome_ok)
+    assert c.requeue_own() == 1
+    assert backend.lrange(KEYS.pending, 0, -1) == [raw]
+    assert backend.llen(KEYS.inflight) == 0
+    assert c.poll_once(1) is True
+    assert len(completed_events(backend)) == 1

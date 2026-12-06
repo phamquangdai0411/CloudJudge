@@ -14,7 +14,7 @@ WORKER = "grading-worker-test-1"
 
 
 class FakeRedis:
-    """Chỉ cài các lệnh nằm trong ACL của user worker."""
+    """Chỉ cài các lệnh nằm trong ACL của user worker (TTL không tự hết: xoá khỏi `strings`)."""
 
     def __init__(self):
         self.lists: dict[str, list[bytes]] = {}
@@ -39,11 +39,37 @@ class FakeRedis:
         return len(self._l(name))
 
     def lrem(self, name, count, value):
+        assert count >= 0
         lst = self._l(name)
-        if value in lst:
+        value = value.encode() if isinstance(value, str) else value
+        removed = 0
+        while value in lst and (count == 0 or removed < count):
             lst.remove(value)
-            return 1
-        return 0
+            removed += 1
+        return removed
+
+    def lmove(self, first_list, second_list, src, dest):
+        assert (src, dest) == ("RIGHT", "RIGHT")
+        source = self._l(first_list)
+        if not source:
+            return None
+        item = source.pop()
+        self._l(second_list).append(item)
+        return item
+
+    def llen(self, name):
+        return len(self._l(name))
+
+    def lrange(self, name, start, end):
+        assert (start, end) == (0, -1)
+        return list(self._l(name))
+
+    def scan_iter(self, match=None, count=None):
+        assert match is not None and match.endswith("*")
+        return [k.encode() for k, v in self.lists.items() if v and k.startswith(match[:-1])]
+
+    def exists(self, *names):
+        return sum(1 for n in names if n in self.strings)
 
     def hincrby(self, name, key, amount=1):
         h = self.hashes.setdefault(name, {})
@@ -170,3 +196,60 @@ def test_heartbeat_sets_key_with_ttl(fake):
     stop.set()  # chỉ gửi nhịp đầu tiên
     Heartbeat(fake, KEYS.heartbeat(WORKER), stop).start()
     assert fake.strings[KEYS.heartbeat(WORKER)] == ("1", 30)
+
+
+def test_inflight_marked_while_grading_and_cleared_after(fake, contracts_dir, job_example):
+    fake.lpush(KEYS.pending, json.dumps(job_example).encode())
+    seen = []
+
+    def grade(job):
+        seen.append(list(fake.lists[KEYS.inflight]))
+        return outcome_ok(job)
+
+    make_consumer(fake, contracts_dir, grade).poll_once(0)
+    assert seen == [[WORKER.encode()]]  # KEDA thấy LLEN inflight = 1 khi đang chấm
+    assert fake.lists[KEYS.inflight] == []
+
+
+@pytest.mark.parametrize("raw", [b"not json"])
+def test_inflight_cleared_after_dead_letter(fake, contracts_dir, raw):
+    fake.lpush(KEYS.pending, raw)
+    make_consumer(fake, contracts_dir).poll_once(0)
+    assert fake.lists[KEYS.inflight] == []
+
+
+def test_redis_error_before_ack_requeues_own_job(fake, contracts_dir, job_example):
+    """Mất kết nối Redis lúc ACK: lần poll sau trả job kẹt về pending rồi chấm lại."""
+    raw = json.dumps(job_example).encode()
+    fake.lpush(KEYS.pending, raw)
+    c = make_consumer(fake, contracts_dir)
+    real_lrem = fake.lrem
+    calls = {"n": 0}
+
+    def flaky_lrem(name, count, value):
+        if name == KEYS.processing(WORKER) and calls["n"] == 0:
+            calls["n"] += 1
+            raise ConnectionError("mất kết nối")
+        return real_lrem(name, count, value)
+
+    fake.lrem = flaky_lrem
+    with pytest.raises(ConnectionError):
+        c.poll_once(0)
+    assert fake.lists[KEYS.processing(WORKER)] == [raw]  # kẹt
+    assert fake.lists[KEYS.inflight] == [WORKER.encode()]  # KEDA vẫn giữ Worker
+
+    assert c.poll_once(0) is True  # requeue_own -> BLMOVE lại -> chấm -> ACK
+    assert fake.lists[KEYS.processing(WORKER)] == []
+    assert fake.lists[KEYS.pending] == []
+    assert fake.lists[KEYS.inflight] == []
+    # Gửi completed 2 lần cho cùng job: Backend ghi idempotent theo submission_id + attempt
+    assert [e["event"] for e in results(fake)].count("completed") == 2
+
+
+def test_requeue_own_puts_old_jobs_at_head_of_pending(fake, contracts_dir):
+    fake.lists[KEYS.processing(WORKER)] = [b"new", b"old"]  # LPUSH: phần tử cũ ở bên phải
+    fake.lists[KEYS.pending] = [b"x"]
+    fake.lists[KEYS.inflight] = [WORKER.encode(), b"other"]
+    assert make_consumer(fake, contracts_dir).requeue_own() == 2
+    assert fake.lists[KEYS.pending] == [b"x", b"old", b"new"]  # BLMOVE lấy từ phải: old trước
+    assert fake.lists[KEYS.inflight] == [b"other"]

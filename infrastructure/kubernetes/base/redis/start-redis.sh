@@ -5,8 +5,9 @@
 #
 # Người dùng Redis (tài khoản "default" bị tắt — kết nối không xác thực bị từ chối):
 #   backend : đọc/ghi mọi khóa cloudjudge:*  (đẩy job, đọc kết quả), không lệnh nguy hiểm
-#   worker  : chỉ các list hàng đợi chấm bài, chỉ lệnh list/hash cần thiết (BLMOVE, LREM, ...)
-#   keda    : chỉ LLEN trên list chờ — đủ để KEDA đọc độ dài hàng đợi
+#   worker  : chỉ các list hàng đợi chấm bài, chỉ lệnh list/hash cần thiết (BLMOVE, LREM, ...); SCAN +
+#             EXISTS heartbeat:* cho reaper (thu hồi job của Worker đã chết)
+#   keda    : chỉ LLEN trên list chờ và list inflight — đủ để KEDA đọc độ dài hàng đợi
 #   metrics : (tuỳ chọn, khi có REDIS_METRICS_PASSWORD) cho redis_exporter — INFO, độ dài list, giá trị
 #             heartbeat; KHÔNG đọc được nội dung job (mã nguồn bài nộp), không ghi
 set -eu
@@ -23,8 +24,8 @@ umask 077
 cat > "$ACL" <<ACLEOF
 user default off resetkeys resetchannels -@all
 user backend on #$(h "$REDIS_BACKEND_PASSWORD") resetkeys ~cloudjudge:* resetchannels -@all +@connection +@read +@write +@list +@hash +@string +@keyspace -@dangerous
-user worker on #$(h "$REDIS_WORKER_PASSWORD") resetkeys ~${P}:pending ~${P}:processing* ~${P}:dead ~${P}:results ~${P}:attempts resetchannels -@all +@connection +blmove +lmove +lrem +lpush +rpush +llen +lrange +lindex +hincrby +hget +hdel -@dangerous (~${P}:heartbeat:* resetchannels +set)
-user keda on #$(h "$REDIS_KEDA_PASSWORD") resetkeys ~${P}:pending resetchannels -@all +@connection +llen +type +eval +evalsha -@dangerous
+user worker on #$(h "$REDIS_WORKER_PASSWORD") resetkeys ~${P}:pending ~${P}:processing* ~${P}:dead ~${P}:results ~${P}:attempts ~${P}:inflight resetchannels -@all +@connection +blmove +lmove +lrem +lpush +rpush +llen +lrange +lindex +hincrby +hget +hdel +scan -@dangerous (~${P}:heartbeat:* resetchannels +set +exists)
+user keda on #$(h "$REDIS_KEDA_PASSWORD") resetkeys ~${P}:pending ~${P}:inflight resetchannels -@all +@connection +llen +type +eval +evalsha -@dangerous
 ACLEOF
 # Thứ tự quy tắc ACL có ý nghĩa (áp từ trái sang phải): INFO thuộc nhóm @dangerous nên -@dangerous
 # phải đứng TRƯỚC +info, nếu không INFO bị thu hồi và redis_exporter báo redis_up=0.

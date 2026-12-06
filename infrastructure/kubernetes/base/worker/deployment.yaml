@@ -18,8 +18,12 @@ data:
   REDIS_RESULTS: cloudjudge:grading:results
   REDIS_ATTEMPTS: cloudjudge:grading:attempts
   REDIS_HEARTBEAT_PREFIX: cloudjudge:grading:heartbeat
+  REDIS_QUEUE_INFLIGHT: cloudjudge:grading:inflight
   # /metrics cho Prometheus (6.4); chỉ namespace monitoring vào được (network/judge-policies.yaml)
   WORKER_METRICS_PORT: "9102"
+  # Chờ Prometheus đọc /metrics lần đầu (PodMonitor 10 s) rồi mới nhận job, tối đa 15 s: Pod do KEDA tạo
+  # chấm xong job trước lần scrape đầu thì dashboard đếm thiếu (monitoring/README.md)
+  WORKER_METRICS_FIRST_SCRAPE_WAIT_S: "15"
   # Chạy lại test bị TLE 1 lần trước khi kết luận TLE: CPU time trong gVisor bị tính cả lúc host giành
   # CPU, nên khi nhiều Worker tranh 2 vCPU bài đúng có thể bị TLE (grading-worker/README.md)
   WORKER_TLE_RERUNS: "1"

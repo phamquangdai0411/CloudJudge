@@ -9,9 +9,13 @@ Ghi chú: KEDA có thể thu Worker về 0 nên bộ đếm reset theo vòng đ�
 
 from __future__ import annotations
 
+import threading
+from collections.abc import Iterable
 from datetime import datetime
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, start_http_server
+from prometheus_client.metrics_core import Metric
+from prometheus_client.registry import Collector
 
 QUEUE_WAIT_BUCKETS = (0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1800)
 GRADING_BUCKETS = (0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 30, 60, 120)
@@ -26,6 +30,20 @@ FINAL_VERDICTS = (
     "compile_error",
     "system_error",
 )
+
+
+class _ScrapeMarker(Collector):
+    """Không xuất metric nào; đánh dấu lúc registry được đọc (Prometheus scrape /metrics)."""
+
+    def __init__(self, event: threading.Event) -> None:
+        self._event = event
+
+    def describe(self) -> Iterable[Metric]:
+        return []  # có describe() thì registry không gọi collect() lúc đăng ký
+
+    def collect(self) -> Iterable[Metric]:
+        self._event.set()
+        return []
 
 
 class WorkerMetrics:
@@ -65,6 +83,14 @@ class WorkerMetrics:
             buckets=GRADING_BUCKETS,
             registry=self.registry,
         )
+        self.reaped_jobs = Counter(
+            "cloudjudge_worker_reaped_jobs",
+            "Số job của Worker đã chết được reaper của Worker này trả về pending",
+            registry=self.registry,
+        )
+        # Đặt khi /metrics được đọc lần đầu: Worker chờ mốc này rồi mới nhận job (xem main.py)
+        self.scraped = threading.Event()
+        self.registry.register(_ScrapeMarker(self.scraped))
         self.busy = Gauge(
             "cloudjudge_worker_busy",
             "1 khi Worker đang chấm một job, 0 khi rảnh",
