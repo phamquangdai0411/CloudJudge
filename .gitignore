@@ -33,8 +33,7 @@ venv/
 .ruff_cache/
 .mypy_cache/
 
-# Load test output
-load-tests/results/
+# Load test: kết quả đo thật trong load-tests/results/<run>/ ĐƯỢC commit (tiêu chí 7.1) — xem load-tests/README.md
 
 # Editor / OS
 .vscode/*
