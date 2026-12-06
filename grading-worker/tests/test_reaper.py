@@ -25,7 +25,7 @@ def test_dead_worker_jobs_go_back_to_head_of_pending(fake):
     fake.lists[KEYS.inflight] = [b"dead"]
     metrics = WorkerMetrics()
     assert Reaper(fake, KEYS, ME, metrics).reap_once() == 2
-    assert fake.lists[KEYS.pending] == [b"newer", b"job1", b"job2"]  # job cũ được lấy trước
+    assert fake.lists[KEYS.pending] == [b"newer", b"job2", b"job1"]  # job1 (cũ) bên phải: lấy trước
     assert fake.lists[KEYS.processing("dead")] == []
     assert fake.lists[KEYS.inflight] == []
     assert metrics.reaped_jobs._value.get() == 2

@@ -211,11 +211,12 @@ class Consumer:
 
 
 def requeue_list(redis: RedisLike, source: str, pending: str) -> int:
-    """LMOVE từng job từ `source` về pending. RIGHT -> RIGHT: job cũ nhất trước, đặt vào đầu hàng
-    (BLMOVE lấy từ RIGHT) để được chấm trước bài mới. Mỗi LMOVE nguyên tử nên nhiều Worker cùng
-    thu hồi một list cũng không làm trùng hay mất job."""
+    """LMOVE từng job từ `source` về đầu hàng pending (bên phải: BLMOVE lấy từ RIGHT) để được chấm
+    trước bài mới. LEFT -> RIGHT: lấy job mới nhất của `source` trước, nên job cũ nhất được đặt sau
+    cùng, nằm ngoài cùng bên phải và được lấy trước — giữ đúng thứ tự cũ trước, mới sau. Mỗi LMOVE
+    nguyên tử nên nhiều Worker cùng thu hồi một list cũng không làm trùng hay mất job."""
     moved = 0
-    while redis.lmove(source, pending, "RIGHT", "RIGHT") is not None:
+    while redis.lmove(source, pending, "LEFT", "RIGHT") is not None:
         moved += 1
     return moved
 

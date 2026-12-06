@@ -49,11 +49,11 @@ class FakeRedis:
         return removed
 
     def lmove(self, first_list, second_list, src, dest):
-        assert (src, dest) == ("RIGHT", "RIGHT")
+        assert (src, dest) == ("LEFT", "RIGHT")
         source = self._l(first_list)
         if not source:
             return None
-        item = source.pop()
+        item = source.pop(0)
         self._l(second_list).append(item)
         return item
 
@@ -251,5 +251,5 @@ def test_requeue_own_puts_old_jobs_at_head_of_pending(fake, contracts_dir):
     fake.lists[KEYS.pending] = [b"x"]
     fake.lists[KEYS.inflight] = [WORKER.encode(), b"other"]
     assert make_consumer(fake, contracts_dir).requeue_own() == 2
-    assert fake.lists[KEYS.pending] == [b"x", b"old", b"new"]  # BLMOVE lấy từ phải: old trước
+    assert fake.lists[KEYS.pending] == [b"x", b"new", b"old"]  # BLMOVE lấy từ phải: old trước
     assert fake.lists[KEYS.inflight] == [b"other"]
