@@ -12,6 +12,11 @@ tính cả lúc host giành CPU của sandbox (đo 2026-12-05: host bị chiếm
 chương trình tăng ~3x, còn chạy native thì CPU time không đổi — research/spike-gvisor-isolate.md).
 Khi nhiều Worker tranh CPU, bài đúng có thể bị TLE. Test chỉ bị kết luận TLE khi MỌI lần chạy
 đều TLE.
+
+Bước biên dịch cũng vậy: đo 2026-12-06 (load-tests, 5 Worker trên 2 vCPU), biên dịch một chương
+trình C++ 3 dòng bình thường tốn ~1 s nhưng chạm giới hạn CPU 10 s / wall 20 s -> bài đúng bị
+chấm compile_error. Giới hạn biên dịch nới lên CPU 30 s / wall 60 s và biên dịch bị TO được chạy lại
+(cùng số lần tle_reruns); chỉ kết luận compile_error khi mọi lần đều quá thời gian.
 """
 
 from __future__ import annotations
@@ -78,8 +83,8 @@ class GraderConfig:
     address_space_headroom_kb: int = 262_144
     compile_limits: Limits = field(
         default_factory=lambda: Limits(
-            cpu_time_s=10,
-            wall_time_s=20,
+            cpu_time_s=30,
+            wall_time_s=60,
             address_space_kb=1_048_576,
             processes=64,
             file_size_kb=65_536,
@@ -177,9 +182,19 @@ def _grade(
         box.write(lang.source_name, job["source_code"].encode())
         compile_output: str | None = None
         if lang.compile_argv is not None:
-            res = box.run(
-                lang.compile_argv, config.compile_limits, env=config.env, stderr="compile.txt"
-            )
+            attempts = 1 + config.tle_reruns
+            for attempt in range(1, attempts + 1):
+                res = box.run(
+                    lang.compile_argv, config.compile_limits, env=config.env, stderr="compile.txt"
+                )
+                if res.status != "TO" or attempt == attempts:
+                    break
+                logger.warning(
+                    "Job %s: biên dịch quá thời gian (lần %d, %.1f s), chạy lại",
+                    job.get("job_id"),
+                    attempt,
+                    res.time_s,
+                )
             raw = box.read("compile.txt", COMPILE_OUTPUT_MAX * 4) or b""
             compile_output = _truncate(raw.decode(errors="replace"), COMPILE_OUTPUT_MAX) or None
             if res.status != "OK":

@@ -86,7 +86,10 @@ class FakeBox:
 
     def run(self, argv, limits, **kw):
         if argv[0].endswith(("gcc", "g++")):
-            return RunResult("OK", 0, None, 0.1, 0.1, 1000, None)
+            self.sb.compiles += 1
+            status = self.sb.compile_script.pop(0) if self.sb.compile_script else "OK"
+            msg = "Time limit exceeded" if status == "TO" else None
+            return RunResult(status, 0 if status == "OK" else None, None, 10.2, 12.0, 1000, msg)
         self.sb.runs += 1
         status, time_s = self.sb.script.pop(0) if self.sb.script else ("OK", 0.2)
         msg = "Time limit exceeded" if status == "TO" else None
@@ -96,10 +99,12 @@ class FakeBox:
 class FakeSandbox:
     """Kết quả từng lần chạy test lấy lần lượt từ script; hết script thì chạy OK."""
 
-    def __init__(self, script, output=b"3\n"):
+    def __init__(self, script, output=b"3\n", compile_script=()):
         self.script = list(script)
         self.output = output
         self.runs = 0
+        self.compile_script = list(compile_script)
+        self.compiles = 0
 
     @contextmanager
     def box(self, box_id):
@@ -143,6 +148,28 @@ def test_wrong_answer_is_not_rerun(one_test_job):
     r = grade(one_test_job, sb, GraderConfig(tle_reruns=1), box_id=0)
     assert r["verdict"] == "wrong_answer"
     assert sb.runs == 1
+
+
+def test_compile_timeout_then_ok_is_graded(one_test_job):
+    sb = FakeSandbox([("OK", 0.2)], compile_script=["TO", "OK"])
+    r = grade(one_test_job, sb, GraderConfig(tle_reruns=1), box_id=0)
+    assert r["verdict"] == "accepted"
+    assert sb.compiles == 2
+
+
+def test_compile_timeout_every_attempt_is_compile_error(one_test_job):
+    sb = FakeSandbox([], compile_script=["TO", "TO"])
+    r = grade(one_test_job, sb, GraderConfig(tle_reruns=1), box_id=0)
+    assert r["verdict"] == "compile_error"
+    assert r["compile_output"] == "Time limit exceeded"
+    assert (sb.compiles, sb.runs) == (2, 0)
+
+
+def test_compile_error_is_not_rerun(one_test_job):
+    sb = FakeSandbox([], compile_script=["RE"])
+    r = grade(one_test_job, sb, GraderConfig(tle_reruns=1), box_id=0)
+    assert r["verdict"] == "compile_error"
+    assert sb.compiles == 1
 
 
 @pytest.mark.parametrize("value", [-1, 4])
