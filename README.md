@@ -4,7 +4,7 @@
 
 CloudJudge cho phép sinh viên viết mã ngay trên trình duyệt, nộp bài và nhận kết quả chấm tự động (điểm, thời gian chạy, bộ nhớ). Bài nộp được đưa vào hàng đợi Redis và chấm bởi các Worker chạy mã trong sandbox cô lập; số Worker tự động tăng/giảm theo độ dài hàng đợi trên Kubernetes.
 
-> **Trạng thái hiện tại: Giai đoạn 1 — Nền móng.** Đã có khung Frontend, Backend (health check), Grading Worker (hợp đồng dữ liệu, tổng hợp kết quả), lược đồ CSDL và hạ tầng dev. Chức năng nộp/chấm bài **chưa** được hiện thực — xem [lộ trình](docs/roadmap.md).
+> **Trạng thái (2026-12-06):** hạ tầng Kubernetes (GĐ6), Worker + sandbox (GĐ3) và API nộp/chấm bài chạy thật trên minikube; đã có load test k6. **Giao diện web chưa có** (chỉ trang kiểm tra kết nối). Chi tiết: [lộ trình](docs/roadmap.md) · bàn giao: [docs/handover.md](docs/handover.md).
 
 ## Kiến trúc tổng quan
 

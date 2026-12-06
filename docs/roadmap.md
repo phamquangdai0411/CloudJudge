@@ -5,12 +5,12 @@ Mỗi giai đoạn chỉ được coi là **hoàn thành** khi mọi tiêu chí 
 | GĐ | Tên | Trạng thái |
 |---|---|---|
 | 1 | Nền móng dự án | ✅ Hoàn thành (xem mục 1) |
-| 2 | Xác thực, người dùng, đề bài | ⏳ Chưa bắt đầu |
+| 2 | Xác thực, người dùng, đề bài | 🔄 API: 2.1–2.4, 2.6 ✅ (2026-12-06); còn 2.5 (đo trên cụm), refresh token, sửa/xoá đề, seed admin, toàn bộ giao diện |
 | 3 | Sandbox & Grading Worker | ✅ Hoàn thành (xem mục 3), gồm reaper thu hồi job của Worker đã chết |
-| 4 | Luồng chấm bài end-to-end + giao diện sinh viên | ⏳ |
+| 4 | Luồng chấm bài end-to-end + giao diện sinh viên | 🔄 API nộp bài + outbox + nhận kết quả chạy trên cụm; 4.4 ✅; còn 4.3 (đo trên cụm), SSE, giao diện (4.1, 4.2, 4.5) |
 | 5 | Chức năng giảng viên & quản trị | ⏳ |
 | 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1–6.5 đã kiểm chứng; TLS, Gatekeeper, Vault (phía hạ tầng) xong; còn Backend tích hợp Vault (Công) |
-| 7 | Load test, CI/CD, hoàn thiện báo cáo | ⏳ — 7.3 (CI xanh trên PR) ✅, 7.4 (quét lỗ hổng image) ✅ |
+| 7 | Load test, CI/CD, hoàn thiện báo cáo | 🔄 7.1 ✅, 7.3 ✅, 7.4 ✅; 7.2 đã đo một phần, chưa chốt |
 
 ### Quyết định phạm vi (2026-12-05)
 
@@ -59,12 +59,12 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 
 | # | Tiêu chí nghiệm thu |
 |---|---|
-| 2.1 | Đăng ký → đăng nhập → gọi `/auth/me` thành công; mật khẩu trong DB là hash argon2id |
-| 2.2 | Sinh viên gọi API tạo đề nhận 403; giảng viên tạo được đề |
-| 2.3 | Lọc theo độ khó và tìm theo tiêu đề trả đúng kết quả (integration test với PostgreSQL thật) |
-| 2.4 | Test case ẩn không bao giờ xuất hiện trong response của sinh viên (có test) |
-| 2.5 | `/health/ready` trả 503 khi dừng PostgreSQL, 200 khi khởi động lại |
-| 2.6 | Coverage Backend ≥ 70% dòng cho module auth/problems |
+| 2.1 | Đăng ký → đăng nhập → gọi `/auth/me` thành công; mật khẩu trong DB là hash argon2id — ✅ (2026-12-06) `backend/tests/integration/api.test.ts`, PostgreSQL 17 thật |
+| 2.2 | Sinh viên gọi API tạo đề nhận 403; giảng viên tạo được đề — ✅ (2026-12-06) `backend/tests/integration/api.test.ts` |
+| 2.3 | Lọc theo độ khó và tìm theo tiêu đề trả đúng kết quả (integration test với PostgreSQL thật) — ✅ (2026-12-06) `backend/tests/integration/api.test.ts` |
+| 2.4 | Test case ẩn không bao giờ xuất hiện trong response của sinh viên (có test) — ✅ (2026-12-06) `backend/tests/integration/api.test.ts` (chi tiết đề và chi tiết bài nộp) |
+| 2.5 | `/health/ready` trả 503 khi dừng PostgreSQL, 200 khi khởi động lại — đã hiện thực (PostgreSQL là check bắt buộc, Redis chỉ báo cáo để không chặn 4.3); **chưa đo trên cụm** |
+| 2.6 | Coverage Backend ≥ 70% dòng cho module auth/problems — ✅ (2026-12-06) `npm run test:coverage -w backend` với PostgreSQL + Redis: `src/auth` 97,1%, `routes/auth.ts` 91,9%, `routes/problems.ts` 94,4%, toàn Backend 76,7% |
 
 ## Giai đoạn 3 — Sandbox & Grading Worker
 
@@ -87,8 +87,8 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 |---|---|
 | 4.1 | Từ giao diện: viết mã → nộp → thấy `queued` → `running` → kết quả cuối |
 | 4.2 | Lịch sử nộp bài hiển thị đúng, phân trang |
-| 4.3 | Dừng Redis khi nộp bài → submission vẫn `queued`, khởi động lại → được chấm (outbox) |
-| 4.4 | Nộp > N bài/phút → 429 |
+| 4.3 | Dừng Redis khi nộp bài → submission vẫn `queued`, khởi động lại → được chấm (outbox) — test tích hợp: relay lỗi Redis thì sự kiện outbox còn nguyên và gửi lại được; **chưa đo trên cụm** (dừng Redis thật) |
+| 4.4 | Nộp > N bài/phút → 429 — ✅ (2026-12-06) `backend/tests/integration/api.test.ts` với Redis dùng ACL `backend` của cụm; N = `SUBMISSION_RATE_LIMIT_PER_MIN` (mặc định 10) |
 | 4.5 | E2E test tự động (Playwright) cho luồng nộp bài |
 
 ## Giai đoạn 5 — Giảng viên & quản trị
@@ -122,7 +122,7 @@ Minh chứng chi tiết (điều kiện đo, số liệu): `infrastructure/kuber
 
 | # | Tiêu chí nghiệm thu |
 |---|---|
-| 7.1 | Kết quả k6 thật (JSON/HTML) lưu trong `load-tests/results/` và trích dẫn trong báo cáo |
-| 7.2 | So sánh thông lượng chấm bài với 1 Worker vs. auto-scaling (số liệu đo thật) |
+| 7.1 | Kết quả k6 thật (JSON/HTML) lưu trong `load-tests/results/` và trích dẫn trong báo cáo — ✅ (2026-12-06) kết quả đo: 300 lượt nộp/10 phút → 301/301 chấm xong, 0 verdict sai, end-to-end p95 25,4 s; duyệt bài p95 < 15 ms (`load-tests/README.md` mục 2.1). Trích dẫn vào báo cáo khi viết báo cáo |
+| 7.2 | So sánh thông lượng chấm bài với 1 Worker vs. auto-scaling (số liệu đo thật) — 🔄 đã đo 5 lượt (`load-tests/README.md` mục 2.2): trên node 2 vCPU, KEDA tối đa 5 Worker chậm hơn 1 Worker và sai verdict; KEDA tối đa 2 Worker dao động mạnh — cần đo thêm |
 | 7.3 | Pipeline CI xanh trên PR; image được build tự động — ✅ (2026-12-06) PR #1, run 47606358423: 4/4 job đạt (Frontend & Backend, Grading Worker, Database schema, Docker images: build 3 image, quét Trivy, render manifest) |
 | 7.4 | Không có lỗ hổng mức CRITICAL chưa xử lý trong image — ✅ (2026-12-05) cho 3 image của nhóm: Trivy 0.76.2, CRITICAL 0 (sau khi sửa Dockerfile; ngoại lệ `linux-libc-dev` có lý do), HIGH có bản vá 0; `infrastructure/security/README.md`. Chưa quét image bên thứ ba. CI trên GitHub (2026-12-06, PR #1) cho cùng kết quả: CRITICAL 0 ở cả 3 image |
