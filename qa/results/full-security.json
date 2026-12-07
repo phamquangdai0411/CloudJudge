@@ -1,0 +1,23 @@
+{
+  "unique_sandbox_security_tests_passed": 37,
+  "preflight_finite_process_passed": 1,
+  "full_suite_seconds": 86.45,
+  "kernel_observed": "4.19.0-gvisor",
+  "log_sha256": "26298a85bfe81185efd51ab168adcac6426abee573cf0dcfff7a56bac8b06d0f",
+  "tool_sha256": "d56331456475ace6d9fc397355bc23fca14426631e57f892c69ae19517122d7b",
+  "node_cached_test_images_at_end": [
+    {
+      "id": "sha256:a8456cec49eb86ebaf48015437ac3f540476a777a99df0e3196c5dd3404d5437",
+      "repoTags": [
+        "docker.io/library/cloudjudge-worker-test:remediation"
+      ]
+    }
+  ],
+  "outer_quota_at_end": "2000000000 6442450944",
+  "declared_pod_limits": {
+    "cpu": "1",
+    "memory": "1Gi",
+    "activeDeadlineSeconds": 300
+  },
+  "scope": "actual bounded disposable gVisor test Pod; 17 integration +20security, no assertions disabled. Pod removed by finally; per-Pod imageID was not persisted before deletion; cached node image recorded afterward. Not a universal security certification."
+}

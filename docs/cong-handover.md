@@ -20,14 +20,19 @@ Bộ test nhỏ đầu tiên qua runner thật:60/60 lượt đúng dự kiến 
 Golden output khai báo riêng, không sinh bằng cách chạy lời giải chuẩn; kết quả runner đối chiếu golden này.
 Lần đầu sinh nguồn bị lỗi escape nên CE, đã giữ bank-initial-generator-syntax.json và sửa; không coi đó là lỗi sandbox.
 Importer trên DB test riêng đã kiểm tra31slug (gồm sample-sum), import lại unchanged/không tăng số bản ghi; đổi một bộ test chỉ tăng version bài đó.
-Chưa seed bộ mới lên cluster/API và chưa kiểm tra API queue end-to-end cho cả30bài; bước này vẫn cần thực hiện.
+Đã seed lab cloudjudge-remediation và kiểm qua API→queue→worker→DB:62/62tuần tự fixed1 và62/62khi8client/KEDA2worker đều đúng verdict, gồm C/C++ đại diện; đối chiếu đúng test count từng đề.
+Mỗi submission đã kiểm tài khoản khác trả404; API chỉ trả1sample công khai, không testCases/sourceCode.
+Dữ liệu ở qa/results/bank-api.json; đây là parity chức năng, không phải benchmark kiểm soát nhiễu.
 Output limit128KiB cho phép in10000số có dấu (tối đa120000byte); limitCPU1000ms/RAM256MiB cho bài cơ bản, còn cần QA dưới tải.
 
 ## QA và thử nghiệm
 
 37skip ở runtime smoke trước:17sandbox integration +20security cases; trong20security đã chạy riêng14ca hữu hạn,
-6ca còn lại gồm fork bomb, hai loop/sleep, huge-file, memory bomb, kill-all. Không tự bỏ skip/assertion.
-Lần gVisor cũ17+14đạt không thay nghiệm thu corpus30bài mới hoặc baseline tuần tự/đồng thời.
+6ca còn lại gồm fork bomb, hai loop/sleep, huge-file, memory bomb, kill-all.
+Đợt này đã chạy đủ37/37ca trên Pod gVisor dùng một lần,1CPU/1GiB,deny-all,noSA,deadline300s;86.45s, không bỏ assertion.
+Có preflight xác nhận kernelgVisor và fork hữu hạn bị chặn trước nhóm nguy hiểm; không chạy mã này trên host/runc.
+Kết quả qa/results/full-security.json;37skip ở smoke thường vẫn đúng điều kiện, không đổi chúng thành pass trong môi trường thiếu sandbox.
+Bằng chứng37ca không thay thế kiểm tra bài sát giới hạn/cleanup và thử nghiệm nghiên cứu. Corpus30bài qua API đã so tuần tự/đồng thời, không mismatch trong124lượt đó.
 Research schedules/3mode có ở load-tests/RESEARCH_VI.md và docs/scaling-modes.md; chưa chạy nghiên cứu mới.
 Chỉ chạy pilot/ma trận sau corpus/mismatch và phép đo đạt. Không gọi pilot là NCKH chính thức.
 
