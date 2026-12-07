@@ -1,0 +1,66 @@
+{
+  "id": 47897587290,
+  "status": "completed",
+  "conclusion": "success",
+  "head_sha": "5445d6b17ca2072dc538a992f470db363fcf5e42",
+  "html_url": "https://github.com/phamquangdai0411/CloudJudge/actions/runs/47897587290",
+  "started_at": "2026-12-07T19:02:01Z",
+  "jobs": [
+    {
+      "name": "windows-checkout",
+      "id": 146904226267,
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "research-plan",
+      "id": 146904226710,
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "Frontend & Backend",
+      "id": 146904226721,
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "Database schema",
+      "id": 146904226748,
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "Docker images",
+      "id": 146904226789,
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "rust-results-pilot",
+      "id": 146904226990,
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "Grading Worker (Python)",
+      "id": 146904227287,
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "scaling-modes",
+      "id": 146904227411,
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    }
+  ]
+}

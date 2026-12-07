@@ -1,5 +1,10 @@
 # Kế hoạch triển khai & tiêu chí nghiệm thu
 
+> Bảng dưới giữ các mốc lịch sử05–06/12. Đánh giá bản khắc phục08/12 ở
+> [REMEDIATION_VI.md](../audit/REMEDIATION_VI.md): worker chỉ sẵn sàng một phần, chưa đủ corpus/fault matrix
+> và thử nghiệm≥5lượt/tổ hợp. Không suy ra chứng nhận bảo mật mới từ dấu hoàn thành cũ.
+> Mã hóa/Vault/OPA mở rộng cần thống nhất lại người phụ trách theo yêu cầu mới của Công.
+
 Mỗi giai đoạn chỉ được coi là **hoàn thành** khi mọi tiêu chí nghiệm thu đã được kiểm tra thực tế và có minh chứng (log, ảnh chụp, kết quả test). Không ghi nhận kết quả chưa đo.
 
 | GĐ | Tên | Trạng thái |

@@ -1,5 +1,9 @@
 # load-tests/ — Kiểm thử tải bằng k6 (Giai đoạn 7)
 
+> Bản08/12: kịch bản có seed/chính xác300 và60+240 tại [RESEARCH_VI.md](RESEARCH_VI.md).
+> Số đo dưới là lịch sử, không là benchmark bản runner mới. Không dùng compare-workers.sh cũ max5
+> làm nghiên cứu mới trên node2CPU; chọn [ba mode mới](../docs/scaling-modes.md).
+
 Mọi số liệu trong thư mục này là **số đo thật** trên cụm minikube của nhóm, kèm điều kiện đo trong từng thư mục
 kết quả. Không ước lượng.
 

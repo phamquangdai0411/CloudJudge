@@ -1,5 +1,8 @@
 # monitoring/ — Prometheus & Grafana (tiêu chí 6.4)
 
+> Bản08/12: [lab riêng và kiểm chứng](../docs/remediation-handover.md), dashboard23panel đã query dữ liệu thật.
+> Các số đo05–06/12 dưới là lịch sử. Bootstrap/install đưa Grafana về0; bật lại khi cần.
+
 Phụ trách: Hân. Cài trên minikube bằng kube-prometheus-stack **94.5.0** (bản rút gọn cho node 2 vCPU).
 
 ```
@@ -55,6 +58,7 @@ Metric của Worker:
 |---|---|---|
 | `cloudjudge_worker_jobs_total{verdict}` | counter | Job đã gửi `completed` (mọi verdict tạo sẵn ở 0 để `increase()` không bỏ sót khi Pod mới) |
 | `cloudjudge_worker_queue_wait_seconds` | histogram | `created_at` của job (Backend tạo) → lúc Worker bắt đầu chấm. Đồng hồ lệch cho số âm thì bỏ qua |
+| `cloudjudge_worker_end_to_end_seconds` | histogram | Job.created_at → publish completed thành công; có thể đếm trùng retry, chưa gồm DB ACK/API poll |
 | `cloudjudge_worker_grading_duration_seconds` | histogram | Thời gian chấm một job (biên dịch + chạy mọi test) |
 | `cloudjudge_worker_invalid_jobs_total` | counter | Message sai hợp đồng → `dead` |
 | `cloudjudge_worker_requeued_jobs_total` | counter | Job trả lại `pending` vì lỗi bất ngờ (NACK) |

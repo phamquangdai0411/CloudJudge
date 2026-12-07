@@ -1,5 +1,8 @@
 # backend/ — CloudJudge API
 
+> Bản08/12: [bàn giao tích hợp](../docs/remediation-handover.md),
+> [operator replay và phục hồi](../docs/queue-recovery.md). Node giữ backend chính; Rust chỉ result-consumer pilot.
+
 Node.js 24 + Express 5 + TypeScript 5.9 (ESM), PostgreSQL (`pg`), Redis (`ioredis`).
 
 ## Lệnh
