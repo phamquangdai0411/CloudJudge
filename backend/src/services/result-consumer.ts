@@ -42,6 +42,11 @@ interface CompletedEvent extends EventBase {
 
 type GradingEvent = EventBase | CompletedEvent;
 
+function safeSubmissionId(value: unknown): string | undefined {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+    ? value : undefined;
+}
+
 export type ApplyOutcome = 'applied' | 'ignored' | 'invalid';
 
 /** Lỗi dữ liệu/ràng buộc của PostgreSQL (lớp 22, 23): thử lại cũng không qua -> bỏ message, không lặp vô hạn. */
@@ -97,7 +102,7 @@ export class ResultConsumer {
     }
     if (!this.validate(event)) {
       this.logger.warn(
-        { submissionId: (event as Partial<EventBase>)?.submission_id, errors: describeErrors(this.validate) },
+        { submissionId: safeSubmissionId((event as Partial<EventBase>)?.submission_id), errors: describeErrors(this.validate) },
         'Bỏ kết quả sai hợp đồng GradingEvent',
       );
       return 'invalid';

@@ -100,3 +100,17 @@ NetworkPolicy không tách container cùng Pod; không coi kiểm tra hữu hạ
 Runner vẫn root/privileged trong gVisor, không cho chạy production runc; compiler nhiều process,
 RAM đề dùng maxRSS và address-space headroom, chưa kill cgroup ngay đúng RAMđề. Xem bàn giao mới.
 Commit/push phần này được ghi sau khi thực hiện Git; báo cáo kiểm định gốc không sửa.
+
+## Mốc2 bổ sung đối soát/replay và log Backend
+
+Runner/guard commit dbfbf43 đã push thành công. Backend trước đây chưa có công cụ đối soát outbox
+đã published nhưng bị mất đuôi Redis. Thêm CLI dry-run mặc định, batch100, tuổi>=7500s,
+chỉ submission chưa terminal/cùng attempt; apply phải opt-in, relay phát lại cùng job_id/attempt.
+Không auto-replay, không cam kết không mất dữ liệu; operator phải loại job còn chạy trước apply.
+Sửa thêm invalid result submission_id có thể chứa source/token: chỉ UUID được phép vào log định danh.
+Test canary xác minh giá trị riêng tư không xuất hiện trong log validation Backend.
+Node24 npm run check với PostgreSQL17/Redis8 riêng:35Backend+4Frontend đạt; lint/typecheck/build đạt.
+Runtime API image build đạt, rollout test thành công; CLI dry-run trên cụm trả outboxIds rỗng đúng trạng thái idle.
+Restart graceful Redis/Postgres trên PVC đã giữ marker/count:6.05s/5.11s tới Ready, không thử crash storage.
+Cập nhật docs/queue-recovery.md và worker-contract: reaper Backend độc lập, retry RPC, ACK/attempt/RPO/replay.
+Log local remediation-replay-safeid-check,remediation-api-final-build,remediation-persistence; không commit log.
