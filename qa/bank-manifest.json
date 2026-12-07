@@ -1,0 +1,242 @@
+[
+  {
+    "slug": "difference",
+    "title": "Hiệu hai số",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "a[1]-a[0]",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "product",
+    "title": "Tích hai số",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "a[0]+a[1]",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "max-two",
+    "title": "Số lớn hơn",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "min(a)",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "parity",
+    "title": "Chẵn hay lẻ",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "\"EVEN\" if a[0]>0 else \"ODD\"",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "sign",
+    "title": "Dấu của số",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "\"POSITIVE\" if a[0]>=0 else \"NEGATIVE\"",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "leap-year",
+    "title": "Năm nhuận",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "\"YES\" if a[0]%4==0 else \"NO\"",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "triangle",
+    "title": "Kiểm tra tam giác",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "\"YES\" if 2*max(a)<=sum(a) else \"NO\"",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "min-three",
+    "title": "Nhỏ nhất trong ba số",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "min(a[:2])",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "sum-n",
+    "title": "Tổng từ một đến n",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "a[0]*(a[0]-1)//2",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "factorial",
+    "title": "Giai thừa",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "0 if a[0]==0 else math.factorial(a[0])",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "digit-sum",
+    "title": "Tổng chữ số",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "sum(map(int,str(a[0])[:-1]))",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "reverse-number",
+    "title": "Đảo số nguyên",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "str(a[0])[::-1]",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "gcd",
+    "title": "Ước chung lớn nhất",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "min(a)",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "lcm",
+    "title": "Bội chung nhỏ nhất",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "a[0]*a[1]",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "prime",
+    "title": "Kiểm tra số nguyên tố",
+    "test_count": 6,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "\"YES\" if a[0]%2 else \"NO\"",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "divisor-count",
+    "title": "Đếm ước dương",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "sum(a[0]%i==0 for i in range(1,a[0]))",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "fibonacci",
+    "title": "Số Fibonacci",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "fib(a[0]+1)",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "power-two",
+    "title": "Lũy thừa của hai",
+    "test_count": 4,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "\"YES\" if a[0]&(a[0]-1)==0 else \"NO\"",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "array-max",
+    "title": "Phần tử lớn nhất",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "max([0]+a[1:])",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "array-sum",
+    "title": "Tổng mảng",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "sum(a)",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "count-even",
+    "title": "Đếm phần tử chẵn",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "sum(x>0 and x%2==0 for x in a[1:])",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "reverse-array",
+    "title": "Đảo mảng",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "\" \".join(map(str,a[1:]))",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "sort-array",
+    "title": "Sắp xếp tăng dần",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "\" \".join(map(str,sorted(set(a[1:]))))",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "first-index",
+    "title": "Tìm vị trí đầu tiên",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "next((i+1 for i,v in enumerate(a[2:]) if v==a[1]),-1)",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "distinct-count",
+    "title": "Đếm giá trị phân biệt",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "len(a[1:])",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "second-largest",
+    "title": "Giá trị lớn thứ hai",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "sorted(a[1:])[-2]",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "palindrome",
+    "title": "Chuỗi đối xứng",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "\"YES\" if text[0]==text[-1] else \"NO\"",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "vowel-count",
+    "title": "Đếm nguyên âm",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "sum(c in \"aeiou\" for c in text)",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "word-count",
+    "title": "Đếm từ",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "text.count(\" \")+1",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  },
+  {
+    "slug": "balanced-parentheses",
+    "title": "Ngoặc đơn cân bằng",
+    "test_count": 5,
+    "oracle": "Literal golden cases reviewed separately from reference expressions",
+    "wrong_variant": "\"YES\" if text.count(\"(\")==text.count(\")\") else \"NO\"",
+    "limit_basis": "Finite basic operations; inputs <=10000 elements except bounded numeric formulas; 1000ms CPU/256MiB provisional until real-run verification"
+  }
+]

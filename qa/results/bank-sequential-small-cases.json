@@ -1,0 +1,489 @@
+{
+  "scope": "sequential actual worker->runner Unix RPC / Isolate gVisor; not API/queue throughput",
+  "time_utc": "2026-12-07T21:06:54.495539+00:00",
+  "records": [
+    {
+      "slug": "difference",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.5728
+    },
+    {
+      "slug": "difference",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 1,
+      "seconds": 0.4915
+    },
+    {
+      "slug": "product",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 1.4744
+    },
+    {
+      "slug": "product",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 2.8026
+    },
+    {
+      "slug": "max-two",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.9742
+    },
+    {
+      "slug": "max-two",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 1,
+      "seconds": 1.8002
+    },
+    {
+      "slug": "parity",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 2.0947
+    },
+    {
+      "slug": "parity",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 2,
+      "seconds": 1.7115
+    },
+    {
+      "slug": "sign",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.7644
+    },
+    {
+      "slug": "sign",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 3,
+      "seconds": 0.5908
+    },
+    {
+      "slug": "leap-year",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.8704
+    },
+    {
+      "slug": "leap-year",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 3,
+      "seconds": 1.6044
+    },
+    {
+      "slug": "triangle",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.6217
+    },
+    {
+      "slug": "triangle",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 3,
+      "seconds": 0.6595
+    },
+    {
+      "slug": "min-three",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.6797
+    },
+    {
+      "slug": "min-three",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 2,
+      "seconds": 0.5543
+    },
+    {
+      "slug": "sum-n",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.5058
+    },
+    {
+      "slug": "sum-n",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 1,
+      "seconds": 0.5438
+    },
+    {
+      "slug": "factorial",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.7419
+    },
+    {
+      "slug": "factorial",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 3,
+      "seconds": 0.7694
+    },
+    {
+      "slug": "digit-sum",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.6248
+    },
+    {
+      "slug": "digit-sum",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 2,
+      "seconds": 1.0038
+    },
+    {
+      "slug": "reverse-number",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.8302
+    },
+    {
+      "slug": "reverse-number",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 2,
+      "seconds": 0.7091
+    },
+    {
+      "slug": "gcd",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.459
+    },
+    {
+      "slug": "gcd",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 1,
+      "seconds": 0.749
+    },
+    {
+      "slug": "lcm",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.8553
+    },
+    {
+      "slug": "lcm",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 2,
+      "seconds": 0.5598
+    },
+    {
+      "slug": "prime",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 5,
+      "passed_count": 5,
+      "seconds": 0.7368
+    },
+    {
+      "slug": "prime",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 5,
+      "passed_count": 2,
+      "seconds": 1.9792
+    },
+    {
+      "slug": "divisor-count",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 1.0987
+    },
+    {
+      "slug": "divisor-count",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.6014
+    },
+    {
+      "slug": "fibonacci",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.5911
+    },
+    {
+      "slug": "fibonacci",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 1,
+      "seconds": 0.8221
+    },
+    {
+      "slug": "power-two",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 1.0643
+    },
+    {
+      "slug": "power-two",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 3,
+      "seconds": 1.0172
+    },
+    {
+      "slug": "array-max",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 1.2269
+    },
+    {
+      "slug": "array-max",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 2,
+      "seconds": 0.7557
+    },
+    {
+      "slug": "array-sum",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 2.003
+    },
+    {
+      "slug": "array-sum",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 2.6925
+    },
+    {
+      "slug": "count-even",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.6754
+    },
+    {
+      "slug": "count-even",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 1,
+      "seconds": 0.8768
+    },
+    {
+      "slug": "reverse-array",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.7603
+    },
+    {
+      "slug": "reverse-array",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 2,
+      "seconds": 0.8637
+    },
+    {
+      "slug": "sort-array",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 1.4602
+    },
+    {
+      "slug": "sort-array",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 2,
+      "seconds": 0.8457
+    },
+    {
+      "slug": "first-index",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 1.6309
+    },
+    {
+      "slug": "first-index",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 1,
+      "seconds": 0.5597
+    },
+    {
+      "slug": "distinct-count",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.6006
+    },
+    {
+      "slug": "distinct-count",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 2,
+      "seconds": 0.6394
+    },
+    {
+      "slug": "second-largest",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.6813
+    },
+    {
+      "slug": "second-largest",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 2,
+      "seconds": 0.9492
+    },
+    {
+      "slug": "palindrome",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 0.8895
+    },
+    {
+      "slug": "palindrome",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 3,
+      "seconds": 1.66
+    },
+    {
+      "slug": "vowel-count",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 1.1899
+    },
+    {
+      "slug": "vowel-count",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 2,
+      "seconds": 1.0238
+    },
+    {
+      "slug": "word-count",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 1.5846
+    },
+    {
+      "slug": "word-count",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 2,
+      "seconds": 1.3213
+    },
+    {
+      "slug": "balanced-parentheses",
+      "variant": "reference",
+      "verdict": "accepted",
+      "test_count": 4,
+      "passed_count": 4,
+      "seconds": 1.1638
+    },
+    {
+      "slug": "balanced-parentheses",
+      "variant": "wrong",
+      "verdict": "wrong_answer",
+      "test_count": 4,
+      "passed_count": 3,
+      "seconds": 0.7658
+    }
+  ],
+  "failures": [],
+  "expected_jobs": 60,
+  "completed_jobs": 60
+}

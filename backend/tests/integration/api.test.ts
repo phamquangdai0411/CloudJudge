@@ -116,16 +116,16 @@ describe.skipIf(!hasInfra)('API với PostgreSQL + Redis thật', () => {
       const asLecturer = await request(h.app)
         .get('/api/v1/problems?difficulty=medium')
         .set('Authorization', `Bearer ${lecturer}`);
-      expect(asLecturer.body.data.map((p: { slug: string }) => p.slug)).toEqual(['nhan-doi']);
+      expect(asLecturer.body.data.map((p: { slug: string }) => p.slug).sort()).toEqual(['balanced-parentheses','nhan-doi','prime','second-largest']);
       const asStudent = await request(h.app)
         .get('/api/v1/problems?difficulty=medium')
         .set('Authorization', `Bearer ${student}`);
-      expect(asStudent.body.data).toEqual([]);
+      expect(asStudent.body.data.map((p: {slug:string})=>p.slug).sort()).toEqual(['balanced-parentheses','prime','second-largest']);
       const search = await request(h.app)
         .get('/api/v1/problems?search=t%E1%BB%95ng') // "tổng"
         .set('Authorization', `Bearer ${student}`);
-      expect(search.body.data.map((p: { slug: string }) => p.slug)).toEqual(['sample-sum']);
-      expect(search.body.meta).toEqual({ page: 1, pageSize: 20, total: 1 });
+      expect(search.body.data.map((p: { slug: string }) => p.slug).sort()).toEqual(['array-sum','digit-sum','sample-sum','sum-n']);
+      expect(search.body.meta).toEqual({ page: 1, pageSize: 20, total: 4 });
       const wildcard = await request(h.app)
         .get('/api/v1/problems?search=%25')
         .set('Authorization', `Bearer ${student}`);
