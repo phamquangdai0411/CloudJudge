@@ -117,3 +117,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python tools/check_linux_files.py
+
+  research-plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: node --test load-tests/research-plan.test.js
+  rust-results-pilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f experiments/rust-results/Dockerfile -t cloudjudge-rust-results:pilot .
+      # Build runs fmt/test/clippy; not a claim of full HTTP parity or gVisor validation.
+  scaling-modes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install PyYAML
+      - run: python tools/check_scaling_modes.py

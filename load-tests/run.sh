@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Chạy một kịch bản k6 với cụm minikube và lưu kết quả vào load-tests/results/<RUN_ID>/.
-#   load-tests/run.sh browse|submit|submit-burst [nhãn]
+#   load-tests/run.sh browse|submit|submit-burst|research-submit [nhãn]
 # Biến của kịch bản (SUBMISSIONS, DURATION, BURST, RATE, USERS...) truyền qua môi trường.
 #
 # Kết quả (tiêu chí 7.1):
@@ -12,7 +12,7 @@
 #   conditions.txt    điều kiện đo: thời điểm, commit, tài nguyên node, cấu hình scale, phiên bản k6
 set -euo pipefail
 
-SCENARIO="${1:?Dùng: run.sh browse|submit|submit-burst [nhãn]}"
+SCENARIO="${1:?Dùng: run.sh browse|submit|submit-burst|research-submit [nhãn]}"
 LABEL="${2:-}"
 ROOT="$(git rev-parse --show-toplevel)"
 LT="$ROOT/load-tests"
@@ -50,20 +50,21 @@ redis_llen() {
   echo "backend_hpa_min_max=$(kubectl -n cloudjudge get hpa backend -o jsonpath='{.spec.minReplicas}-{.spec.maxReplicas}')"
   echo "rate_limit_per_min=$(kubectl -n cloudjudge get cm -l app.kubernetes.io/part-of=cloudjudge -o jsonpath='{range .items[*]}{.data.SUBMISSION_RATE_LIMIT_PER_MIN}{end}')"
   echo "pending_before=$(redis_llen "$PENDING_KEY")"
-  for v in SUBMISSIONS DURATION BURST RATE USERS WORKER_MODE; do
+  for v in SUBMISSIONS DURATION BURST RATE USERS WORKER_MODE PROFILE SEED ISOLATED_TEST; do
     [[ -n "${!v:-}" ]] && echo "$v=${!v}"
   done
 } > "$OUT/conditions.txt"
 
 # Lấy mẫu trạng thái cụm mỗi 5 s trong lúc chạy
 (
-  echo "time_utc,worker_desired,worker_ready,backend_ready,pending"
+  echo "time_utc,worker_desired,worker_ready,backend_ready,pending,inflight"
   while true; do
-    printf '%s,%s,%s,%s,%s\n' "$(date -u +%T)" \
+    printf '%s,%s,%s,%s,%s,%s\n' "$(date -u +%FT%TZ)" \
       "$(kubectl -n cloudjudge-judge get deploy grading-worker -o jsonpath='{.spec.replicas}')" \
       "$(kubectl -n cloudjudge-judge get deploy grading-worker -o jsonpath='{.status.readyReplicas}')" \
       "$(kubectl -n cloudjudge get deploy backend -o jsonpath='{.status.readyReplicas}')" \
-      "$(redis_llen "$PENDING_KEY")"
+      "$(redis_llen "$PENDING_KEY")" \
+      "$(redis_llen cloudjudge:grading:inflight)"
     sleep 5
   done
 ) > "$OUT/samples.csv" &
@@ -76,7 +77,33 @@ SSL_CERT_FILE="$TMP/ca.crt" TARGET_IP="$TARGET_IP" RUN_ID="$RUN_ID" \
   k6 run --quiet --summary-export "$OUT/summary.json" "$LT/$SCENARIO.js" 2>&1 | tee "$OUT/k6.log"
 K6_EXIT=${PIPESTATUS[0]}
 set -e
+# Keep sampling after k6: queue must drain and worker desired/ready return to mode minimum.
+DRAIN_EXIT=0
+DRAIN_DEADLINE=$((SECONDS + ${DRAIN_TIMEOUT_S:-1800}))
+if [[ -z "${MIN_WORKERS:-}" ]]; then
+  MIN_WORKERS=$(kubectl -n cloudjudge-judge get scaledobject grading-worker -o jsonpath='{.spec.minReplicaCount}' 2>/dev/null || true)
+  [[ -n "$MIN_WORKERS" ]] || MIN_WORKERS=$(kubectl -n cloudjudge-judge get hpa grading-worker-cpu -o jsonpath='{.spec.minReplicas}' 2>/dev/null || true)
+  MIN_WORKERS="${MIN_WORKERS:-1}"
+fi
+while true; do
+  pending=$(redis_llen "$PENDING_KEY")
+  inflight=$(redis_llen cloudjudge:grading:inflight)
+  desired=$(kubectl -n cloudjudge-judge get deploy grading-worker -o jsonpath='{.spec.replicas}')
+  ready=$(kubectl -n cloudjudge-judge get deploy grading-worker -o jsonpath='{.status.readyReplicas}')
+  ready="${ready:-0}"
+  if [[ "$pending" == 0 && "$inflight" == 0 && "$desired" == "$MIN_WORKERS" && "$ready" == "$MIN_WORKERS" ]]; then
+    # Allow heartbeat-based recovery of a claim without an inflight marker before declaring drain.
+    sleep 50
+    current_desired=$(kubectl -n cloudjudge-judge get deploy grading-worker -o jsonpath='{.spec.replicas}')
+    current_ready=$(kubectl -n cloudjudge-judge get deploy grading-worker -o jsonpath='{.status.readyReplicas}')
+    if [[ "$(redis_llen "$PENDING_KEY")" == 0 && "$(redis_llen cloudjudge:grading:inflight)" == 0 && "$current_desired" == "$MIN_WORKERS" && "${current_ready:-0}" == "$MIN_WORKERS" ]]; then break; fi
+  fi
+  if (( SECONDS >= DRAIN_DEADLINE )); then DRAIN_EXIT=1; break; fi
+  sleep 5
+done
 kill "$SAMPLER_PID" 2>/dev/null || true
+echo "drain_exit=$DRAIN_EXIT" >> "$OUT/conditions.txt"
+echo "minimum_workers=$MIN_WORKERS" >> "$OUT/conditions.txt"
 echo "finished_utc=$(date -u +%FT%TZ)" >> "$OUT/conditions.txt"
 echo "k6_exit=$K6_EXIT" >> "$OUT/conditions.txt"
 
@@ -105,4 +132,5 @@ SQL
 echo "pending_after=$(redis_llen "$PENDING_KEY")" >> "$OUT/conditions.txt"
 cat "$OUT/db-stats.txt"
 echo "==> Kết quả: $OUT (k6 exit $K6_EXIT)"
-exit "$K6_EXIT"
+if (( K6_EXIT != 0 )); then exit "$K6_EXIT"; fi
+exit "$DRAIN_EXIT"
