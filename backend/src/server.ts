@@ -85,6 +85,8 @@ function main(): void {
         logger,
       ),
       validateJob: contracts.job,
+      redis,
+      keys,
       onQueued: () => relay.notify(),
     },
   });

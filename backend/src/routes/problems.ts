@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { currentUser, requireAuth, requireRole } from '../auth/middleware.js';
-import type { TokenService } from '../auth/tokens.js';
-import { withTransaction, type Pool } from '../db/pool.js';
+import type { AuthUser, TokenService } from '../auth/tokens.js';
+import { withTransaction, type Pool, type PoolClient } from '../db/pool.js';
 import { HttpError } from '../middleware/error-handler.js';
 import { parse } from '../middleware/validate.js';
 import { isUniqueViolation } from './auth.js';
@@ -48,6 +48,87 @@ const createSchema = z
     message: 'checker float cần floatTolerance',
     path: ['floatTolerance'],
   });
+
+const updateSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    statementMd: z.string().min(1).max(100_000),
+    difficulty: z.enum(DIFFICULTIES),
+    tags: z.array(z.string().trim().min(1).max(50)).max(20),
+    allowedLanguages: z.array(z.enum(LANGUAGES)).min(1),
+    timeLimitMs: z.number().int().min(100).max(10_000),
+    memoryLimitKb: z.number().int().min(16_384).max(524_288),
+    outputLimitKb: z.number().int().min(1).max(65_536),
+    checker: z.enum(['exact', 'token', 'float']),
+    floatTolerance: z.number().gt(0).max(1).nullable(),
+    isPublished: z.boolean(),
+  })
+  .partial()
+  .refine((p) => Object.keys(p).length > 0, { message: 'Cần ít nhất một trường để sửa' });
+
+const testCaseUpdateSchema = z
+  .object({
+    input: z.string().max(1_048_576),
+    expectedOutput: z.string().max(1_048_576),
+    weight: z.number().int().min(0).max(1000),
+    isSample: z.boolean(),
+  })
+  .partial()
+  .refine((p) => Object.keys(p).length > 0, { message: 'Cần ít nhất một trường để sửa' });
+
+const SQL_DELETE_PROBLEM = 'DELETE FROM problems WHERE id = $1';
+const SQL_DELETE_TEST_CASE = 'DELETE FROM test_cases WHERE problem_id = $1 AND id = $2';
+
+const uuidParam = z.uuid({ message: 'id phải là UUID' });
+
+interface OwnedProblem {
+  id: string;
+  author_id: string | null;
+  version: number;
+  checker: string;
+  float_tolerance: number | null;
+}
+
+/** Đề + khóa hàng; chỉ tác giả hoặc admin được sửa (docs/api.md mục 8). */
+async function lockOwnedProblem(client: PoolClient, id: string, user: AuthUser): Promise<OwnedProblem> {
+  const { rows } = await client.query<OwnedProblem>(
+    'SELECT id, author_id, version, checker, float_tolerance FROM problems WHERE id = $1 FOR UPDATE',
+    [id],
+  );
+  const problem = rows[0];
+  if (!problem) throw new HttpError(404, 'NOT_FOUND', 'Không tìm thấy bài tập');
+  if (user.role !== 'admin' && problem.author_id !== user.id) {
+    throw new HttpError(403, 'FORBIDDEN', 'Chỉ tác giả của đề hoặc admin được sửa đề này');
+  }
+  return problem;
+}
+
+/** Đổi bộ test/giới hạn/checker -> tăng version: bài nộp cũ vẫn biết đã chấm với bộ test nào. */
+async function bumpVersion(client: PoolClient, id: string): Promise<number> {
+  const { rows } = await client.query<{ version: number }>(
+    'UPDATE problems SET version = version + 1 WHERE id = $1 RETURNING version',
+    [id],
+  );
+  return rows[0]!.version;
+}
+
+interface TestCaseRow {
+  id: string;
+  ord: number;
+  input: string;
+  expected_output: string;
+  weight: number;
+  is_sample: boolean;
+}
+
+const testCaseView = (t: TestCaseRow) => ({
+  id: t.id,
+  order: t.ord,
+  input: t.input,
+  expectedOutput: t.expected_output,
+  weight: t.weight,
+  isSample: t.is_sample,
+});
 
 interface ProblemRow {
   id: string;
@@ -201,6 +282,143 @@ export function createProblemsRouter(deps: { pool: Pool; tokens: TokenService })
       if (isUniqueViolation(error)) throw new HttpError(409, 'CONFLICT', 'slug đã tồn tại');
       throw error;
     }
+  });
+
+  router.patch('/problems/:id', requireRole('lecturer', 'admin'), async (req, res) => {
+    const id = parse(uuidParam, req.params.id);
+    const body = parse(updateSchema, req.body);
+    const user = currentUser(req);
+    const updated = await withTransaction(pool, async (client) => {
+      const current = await lockOwnedProblem(client, id, user);
+      const checker = body.checker ?? current.checker;
+      const tolerance = body.floatTolerance !== undefined ? body.floatTolerance : current.float_tolerance;
+      if (checker === 'float' && tolerance === null) {
+        throw new HttpError(400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', [
+          { field: 'floatTolerance', message: 'checker float cần floatTolerance' },
+        ]);
+      }
+      const columns: [string, unknown][] = [
+        ['title', body.title],
+        ['statement_md', body.statementMd],
+        ['difficulty', body.difficulty],
+        ['tags', body.tags],
+        ['allowed_languages', body.allowedLanguages],
+        ['time_limit_ms', body.timeLimitMs],
+        ['memory_limit_kb', body.memoryLimitKb],
+        ['output_limit_kb', body.outputLimitKb],
+        ['checker', body.checker],
+        ['float_tolerance', body.floatTolerance],
+        ['is_published', body.isPublished],
+      ];
+      const sets: string[] = [];
+      const params: unknown[] = [id];
+      for (const [column, value] of columns) {
+        if (value === undefined) continue;
+        params.push(value);
+        const cast = column === 'allowed_languages' ? '::programming_language[]' : '';
+        sets.push(`${column} = $${params.length}${cast}`);
+      }
+      // Giới hạn hoặc cách chấm đổi -> kết quả chấm có thể khác -> tăng version
+      const gradingKeys = ['timeLimitMs', 'memoryLimitKb', 'outputLimitKb', 'checker', 'floatTolerance'];
+      if (gradingKeys.some((key) => key in body)) sets.push('version = version + 1');
+      const { rows } = await client.query<ProblemRow>(
+        `UPDATE problems SET ${sets.join(', ')} WHERE id = $1 RETURNING ${SUMMARY_COLUMNS}`,
+        params,
+      );
+      return rows[0]!;
+    });
+    res.json(problemSummary(updated));
+  });
+
+  /** Đề đã có bài nộp chỉ bị ẩn (bài nộp tham chiếu đề, ON DELETE RESTRICT); chưa có thì xoá hẳn. */
+  router.delete('/problems/:id', requireRole('lecturer', 'admin'), async (req, res) => {
+    const id = parse(uuidParam, req.params.id);
+    const user = currentUser(req);
+    const result = await withTransaction(pool, async (client) => {
+      await lockOwnedProblem(client, id, user);
+      const used = await client.query('SELECT 1 FROM submissions WHERE problem_id = $1 LIMIT 1', [id]);
+      if (used.rowCount) {
+        await client.query('UPDATE problems SET is_published = false WHERE id = $1', [id]);
+        return 'hidden' as const;
+      }
+      await client.query(SQL_DELETE_PROBLEM, [id]);
+      return 'deleted' as const;
+    });
+    res.json({ id, result });
+  });
+
+  router.get('/problems/:id/test-cases', requireRole('lecturer', 'admin'), async (req, res) => {
+    const id = parse(uuidParam, req.params.id);
+    const user = currentUser(req);
+    const rows = await withTransaction(pool, async (client) => {
+      await lockOwnedProblem(client, id, user);
+      const tests = await client.query<TestCaseRow>(
+        `SELECT id, ord, input, expected_output, weight, is_sample FROM test_cases
+         WHERE problem_id = $1 ORDER BY ord`,
+        [id],
+      );
+      return tests.rows;
+    });
+    res.json({ data: rows.map(testCaseView) });
+  });
+
+  router.post('/problems/:id/test-cases', requireRole('lecturer', 'admin'), async (req, res) => {
+    const id = parse(uuidParam, req.params.id);
+    const body = parse(testCaseSchema, req.body);
+    const user = currentUser(req);
+    const created = await withTransaction(pool, async (client) => {
+      await lockOwnedProblem(client, id, user);
+      const { rows } = await client.query<TestCaseRow>(
+        `INSERT INTO test_cases (problem_id, ord, input, expected_output, weight, is_sample)
+         SELECT $1, COALESCE(max(ord), 0) + 1, $2, $3, $4, $5 FROM test_cases WHERE problem_id = $1
+         HAVING count(*) < 100
+         RETURNING id, ord, input, expected_output, weight, is_sample`,
+        [id, body.input, body.expectedOutput, body.weight, body.isSample],
+      );
+      if (!rows[0]) throw new HttpError(409, 'CONFLICT', 'Mỗi đề tối đa 100 test case');
+      return { test: rows[0], version: await bumpVersion(client, id) };
+    });
+    res.status(201).json({ ...testCaseView(created.test), problemVersion: created.version });
+  });
+
+  router.put('/problems/:id/test-cases/:testId', requireRole('lecturer', 'admin'), async (req, res) => {
+    const id = parse(uuidParam, req.params.id);
+    const testId = parse(uuidParam, req.params.testId);
+    const body = parse(testCaseUpdateSchema, req.body);
+    const user = currentUser(req);
+    const updated = await withTransaction(pool, async (client) => {
+      await lockOwnedProblem(client, id, user);
+      const { rows } = await client.query<TestCaseRow>(
+        `UPDATE test_cases SET input = COALESCE($3, input), expected_output = COALESCE($4, expected_output),
+           weight = COALESCE($5, weight), is_sample = COALESCE($6, is_sample)
+         WHERE id = $2 AND problem_id = $1
+         RETURNING id, ord, input, expected_output, weight, is_sample`,
+        [id, testId, body.input ?? null, body.expectedOutput ?? null, body.weight ?? null, body.isSample ?? null],
+      );
+      if (!rows[0]) throw new HttpError(404, 'NOT_FOUND', 'Không tìm thấy test case');
+      return { test: rows[0], version: await bumpVersion(client, id) };
+    });
+    res.json({ ...testCaseView(updated.test), problemVersion: updated.version });
+  });
+
+  router.delete('/problems/:id/test-cases/:testId', requireRole('lecturer', 'admin'), async (req, res) => {
+    const id = parse(uuidParam, req.params.id);
+    const testId = parse(uuidParam, req.params.testId);
+    const user = currentUser(req);
+    const version = await withTransaction(pool, async (client) => {
+      await lockOwnedProblem(client, id, user);
+      const count = await client.query<{ n: string }>(
+        'SELECT count(*) AS n FROM test_cases WHERE problem_id = $1',
+        [id],
+      );
+      const removed = await client.query(SQL_DELETE_TEST_CASE, [id, testId]);
+      if (!removed.rowCount) throw new HttpError(404, 'NOT_FOUND', 'Không tìm thấy test case');
+      if (Number(count.rows[0]!.n) <= 1) {
+        throw new HttpError(409, 'CONFLICT', 'Đề phải còn ít nhất một test case');
+      }
+      return bumpVersion(client, id);
+    });
+    res.json({ id: testId, deleted: true, problemVersion: version });
   });
 
   return router;

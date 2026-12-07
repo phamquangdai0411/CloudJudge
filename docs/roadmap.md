@@ -8,7 +8,7 @@ Mỗi giai đoạn chỉ được coi là **hoàn thành** khi mọi tiêu chí 
 | 2 | Xác thực, người dùng, đề bài | 🔄 API: 2.1–2.4, 2.6 ✅ (2026-12-06); còn 2.5 (đo trên cụm), refresh token, sửa/xoá đề, seed admin, toàn bộ giao diện |
 | 3 | Sandbox & Grading Worker | ✅ Hoàn thành (xem mục 3), gồm reaper thu hồi job của Worker đã chết |
 | 4 | Luồng chấm bài end-to-end + giao diện sinh viên | 🔄 API nộp bài + outbox + nhận kết quả chạy trên cụm; 4.4 ✅; còn 4.3 (đo trên cụm), SSE, giao diện (4.1, 4.2, 4.5) |
-| 5 | Chức năng giảng viên & quản trị | ⏳ |
+| 5 | Chức năng giảng viên & quản trị | 🔄 API xong (2026-12-07): 5.1, 5.2, 5.4 ✅; 5.3 API ✅, còn trang admin (giao diện) |
 | 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1–6.5 đã kiểm chứng; TLS, Gatekeeper, Vault (phía hạ tầng) xong; còn Backend tích hợp Vault (Công) |
 | 7 | Load test, CI/CD, hoàn thiện báo cáo | 🔄 7.1 ✅, 7.3 ✅, 7.4 ✅; 7.2 đã đo một phần, chưa chốt |
 
@@ -97,10 +97,10 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 
 | # | Tiêu chí nghiệm thu |
 |---|---|
-| 5.1 | Giảng viên chỉ thấy sinh viên/bài nộp của lớp mình (test phân quyền) |
-| 5.2 | Thống kê khớp với truy vấn SQL kiểm chứng độc lập |
-| 5.3 | Trang admin hiển thị độ dài hàng đợi khớp `LLEN` trên Redis |
-| 5.4 | Rejudge tạo `attempt` mới và cập nhật kết quả |
+| 5.1 | Giảng viên chỉ thấy sinh viên/bài nộp của lớp mình (test phân quyền) — ✅ (2026-12-07) `backend/tests/integration/lecturer-admin.test.ts`: lớp/sinh viên/bài nộp của giảng viên khác → 404, sinh viên → 403 |
+| 5.2 | Thống kê khớp với truy vấn SQL kiểm chứng độc lập — ✅ (2026-12-07) `backend/tests/integration/lecturer-admin.test.ts` (so với truy vấn tính lại từ bảng `submissions`) |
+| 5.3 | Trang admin hiển thị độ dài hàng đợi khớp `LLEN` trên Redis — API `GET /admin/queue` ✅ (2026-12-07, `backend/tests/integration/lecturer-admin.test.ts`, Redis dùng ACL của cụm); **trang giao diện chưa có** |
+| 5.4 | Rejudge tạo `attempt` mới và cập nhật kết quả — ✅ (2026-12-07) `backend/tests/integration/lecturer-admin.test.ts`: attempt 2, `job_id` mới đúng hợp đồng, kết quả attempt cũ bị bỏ qua, attempt mới được ghi |
 
 ## Giai đoạn 6 — Kubernetes, auto-scaling, monitoring
 
