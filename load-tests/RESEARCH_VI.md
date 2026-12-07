@@ -36,3 +36,32 @@ so với sample đầu; không định nghĩa ngầm thành thời điểm đủ
 time-only CSV cũ bị loại (cần timestamp đầy đủ). Muốn nghiệm thu RQ cần baseline, >=5 lần/tổ hợp,
 định nghĩa scaling time chính thức, kiểm soát host/noise, lỗi hệ thống/false TLE và ảnh đồ thị timeline.
 Không tạo số đo, tự nhận30 đề hay khảo sát lớp từ scripts này.
+
+
+## Điều phối trên lab Windows/Docker riêng
+
+`tools/run_research_matrix.py` chạy k6 image2.4.0 có quota1CPU/1GiB/pids128 trên mạng Docker riêng của node,
+xác minh CA/hostname Ingress thật (không skip TLS), không cần đổi hosts/global kubeconfig của máy.
+20tài khoản test riêng/lượt, giữ rate limit hiện tại; seed áp dụng workload, không seed mật khẩu.
+Ma trận chỉ được mở khi bank API124lượt,CPU parity,cleanup và37security tests đạt; có2pilot đủ2profile
+cùng workload hashes. Code chính thức phải commit sạch; không xóa DB/Redis để làm lượt đo qua.
+
+```powershell
+python tools/run_research_matrix.py --pilot --mode fixed --profile steady --seed 42
+python tools/run_research_matrix.py --pilot --mode keda --profile late --seed 42
+python tools/run_research_matrix.py --matrix --repeats 5 --seed 42
+```
+
+Mỗi round xáo thứ tự6tổ hợp bằngseed; cùng seed workload cho6tổ hợp của round đó. Tối thiểu30lượt khi đủ điều kiện.
+Nguồn corpus đo là6lời giải sample-sum đã version trong lib/common.js; bộ30đề là corpus QA độc lập.
+Kết quả local ở `audit/logs/research-matrix/<run_id>`: conditions.json,summary.json,samples.csv,
+submissions.csv (chỉ ID/timestamps/verdict/worker, không source hoặc credential),analysis.json,verdict.json.
+`progress.json` chỉ báo tiến độ, không thay kiểm tra PID/container thực còn chạy.
+Log k6 giữ local, không commit raw log nặng; chọn receipt/CSV số liệu cần thiết để bàn giao.
+Sampler chạy tới pending/inflight0 và desired/Ready về1 ổn định50s; deadline có giới hạn.
+Các lượt lỗi giữ nguyên, matrix dừng; không bỏ lượt xấu và không gọi pilot là NCKH chính thức.
+Hiện pilot đang kiểm chứng công cụ; chưa có kết luận ma trận mới.
+
+Đối soát độc lập bằng `python tools/enrich_research_run.py audit/logs/research-matrix/<run_id>`: truy xuất cùng tậpID từDB, chỉ xuất hash định danh6fixture (không source), tính p50/p95 nội suy tuyến tính tại(n-1)*p từtimestampDB; không đổi dòng lỗi thành0. Pilot yêu cầu max schedule lag≤1000ms, khai báo trước khi xem kết quả cuối; metric thiếu hoặc quá ngưỡng thì không mởma trận.
+
+Giữa các lượt, chờ cả Backend và worker desired/Ready=1 và queue rỗng; Backend HPA giữ cùng policy, có thể tăng trong lượt và được ghi riêng. Thời gian chờ Backend nguội giữa lượt không cộng vào pod-phút worker trong cửa sổ đo. Ma trận dừng nếu HEAD/workload/tài nguyên/image/rate-limit đổi giữa các lượt.

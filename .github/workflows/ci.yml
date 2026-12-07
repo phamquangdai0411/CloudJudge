@@ -127,6 +127,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - run: node --test load-tests/research-plan.test.js
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: python -m unittest discover -s qa -p test_research_receipts.py
   rust-results-pilot:
     runs-on: ubuntu-latest
     steps:

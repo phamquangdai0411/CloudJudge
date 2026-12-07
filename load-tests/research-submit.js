@@ -29,6 +29,8 @@ export const options = {
 };
 export function setup() {
   if (__ENV.ISOLATED_TEST !== '1') throw new Error('Set ISOLATED_TEST=1 only for your isolated verified test environment');
+  accepted.add(0); terminal.add(0); falseTle.add(0); systemErrors.add(0);
+  metrics.submitFailed.add(0); metrics.timedOut.add(0);
   const users = createUsers(20);
   return { users, problemId: getProblemId(users[0].token), seed, profile };
 }

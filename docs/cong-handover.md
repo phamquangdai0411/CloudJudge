@@ -85,3 +85,10 @@ Vault/OPA/mã hóa/khảo sát/bài báo chưa được coi là hoàn thành tro
 
 qa/results/limits-cleanup.json:10lượt liên tiếp không tăng process (giữ3), không để lại file box; RAM12MiB/20MiB dưới/trên limit16MiB trả AC/MLE; wall1.8s/2.2s quanh wall2s trả AC/TLE; output65536/65537byte quanh64KiB trả AC/OLE. RAM phân loại maxRSS sau chạy, chưa hard cgroup kill đúng ngưỡng đề.
 qa/results/cpu-parity.json:calibrate input rồi cố định194444444vòng lặp và limit500ms;3baseline +10chạy theo cặp trên2runner đềuAC. Không giảm input hoặc tăng limit sau khi thấy mismatch. Đây là kiểm chứng corpus hữu hạn trên lab, không bảo đảm mọi bài sát limit.
+
+## Điều phối thử nghiệm mới
+
+tools/run_research_matrix.py chuẩn bịpilot/ma trận fixed-HPA-KEDA×steady-late, guard QA/seed/context/CA thật; ma trận yêu cầu code sạch và2pilot đạt cùng workload.
+Pilot fixed/steady đã đủ300/300terminal vàdrain; đối soát độc lập0mismatch/falseTLE/system_error, maxlag1ms, p50/p95DB1484.771/10931.608ms.
+Giữreceiptlỗi ban đầu do đọc Ratekeyrate thay vìvalue, đã sửa parser vàtest2format; xem research/results/pilot-fixed-steady-20261208.
+Pilot KEDA/late60+240 đang chạy; chưa mở ma trận chính thức. Xem load-tests/RESEARCH_VI.md.
