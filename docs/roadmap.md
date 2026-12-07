@@ -100,7 +100,7 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 | 5.1 | Giảng viên chỉ thấy sinh viên/bài nộp của lớp mình (test phân quyền) — ✅ (2026-12-07) `backend/tests/integration/lecturer-admin.test.ts`: lớp/sinh viên/bài nộp của giảng viên khác → 404, sinh viên → 403 |
 | 5.2 | Thống kê khớp với truy vấn SQL kiểm chứng độc lập — ✅ (2026-12-07) `backend/tests/integration/lecturer-admin.test.ts` (so với truy vấn tính lại từ bảng `submissions`) |
 | 5.3 | Trang admin hiển thị độ dài hàng đợi khớp `LLEN` trên Redis — API `GET /admin/queue` ✅ (2026-12-07, `backend/tests/integration/lecturer-admin.test.ts`, Redis dùng ACL của cụm); **trang giao diện chưa có** |
-| 5.4 | Rejudge tạo `attempt` mới và cập nhật kết quả — ✅ (2026-12-07) `backend/tests/integration/lecturer-admin.test.ts`: attempt 2, `job_id` mới đúng hợp đồng, kết quả attempt cũ bị bỏ qua, attempt mới được ghi |
+| 5.4 | Rejudge tạo `attempt` mới và cập nhật kết quả — ✅ (2026-12-07) `backend/tests/integration/lecturer-admin.test.ts`: attempt 2, `job_id` mới đúng hợp đồng, kết quả attempt cũ bị bỏ qua, attempt mới được ghi. Trên cụm (2026-12-07): bài C++ nộp theo lớp → Worker gVisor chấm `accepted` → admin rejudge → Worker chấm lại `attempt=2` `accepted`; `GET /admin/queue` khớp `LLEN` đọc trực tiếp trên Redis; giảng viên khác xem thống kê lớp → 404 |
 
 ## Giai đoạn 6 — Kubernetes, auto-scaling, monitoring
 
