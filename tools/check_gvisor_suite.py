@@ -1,4 +1,5 @@
-"""Bounded disposable gVisor verdict/finite isolation suite. Never runs fork/memory bombs."""
+"""Disposable gVisor suite. Full security opt-in requires bounded local node and finite process preflight."""
+import argparse
 import json
 from pathlib import Path
 import subprocess
@@ -14,13 +15,19 @@ def run(args, body=None, check=True):
     return result.stdout
 
 
+parser=argparse.ArgumentParser();parser.add_argument('--full-security',action='store_true');args=parser.parse_args()
+if args.full_security:
+    limits=subprocess.check_output(['docker','inspect','--format','{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}','cloudjudge-remediation'],text=True).split()
+    assert 0 < int(limits[0]) <= 2000000000 and 0 < int(limits[1]) <= 6442450944, 'Full suite requires bounded dedicated Docker node'
 nodes = json.loads(run(['get', 'nodes', '-o', 'json']))['items']
 assert len(nodes) == 1 and nodes[0]['metadata']['name'] == 'cloudjudge-remediation'
 ns = 'cloudjudge-sandbox-test'
 run(['apply', '-f', '-'], json.dumps({'apiVersion': 'v1', 'kind': 'Namespace', 'metadata': {'name': ns}}))
 run(['apply', '-f', '-'], json.dumps({'apiVersion': 'networking.k8s.io/v1', 'kind': 'NetworkPolicy', 'metadata': {'name': 'default-deny-all', 'namespace': ns}, 'spec': {'podSelector': {}, 'policyTypes': ['Ingress', 'Egress']}}))
-name = 'bounded-gvisor-suite'
+name = 'full-gvisor-suite' if args.full_security else 'bounded-gvisor-suite'
 command = "uname -a && python -c 'from cloudjudge_worker.main import sandbox_self_test; from cloudjudge_worker.sandbox import IsolateSandbox; sandbox_self_test(IsolateSandbox())' && pytest -o addopts= -q -p no:cacheprovider tests/test_sandbox_integration.py && pytest -o addopts= -q -p no:cacheprovider tests/test_security.py -k 'attack_blocked or private_tmp or finite_process'"
+if args.full_security:
+    command="uname -r | grep -qi gvisor && "+command.split(' && pytest -o addopts=')[0]+" && pytest -o addopts= -q -p no:cacheprovider tests/test_security.py -k finite_process && pytest -o addopts= -q -p no:cacheprovider tests/test_sandbox_integration.py tests/test_security.py"
 volumes = [('tmp', '/tmp', '128Mi'), ('isolate', '/var/local/lib/isolate', '256Mi'), ('locks', '/run/isolate', '16Mi')]
 pod = {'apiVersion': 'v1', 'kind': 'Pod', 'metadata': {'name': name, 'namespace': ns}, 'spec': {
     'runtimeClassName': 'gvisor', 'automountServiceAccountToken': False, 'enableServiceLinks': False,
