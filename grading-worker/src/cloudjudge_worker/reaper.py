@@ -94,8 +94,8 @@ class Reaper:
             while not stop.wait(interval_s):
                 try:
                     self.reap_once()
-                except Exception:  # mất kết nối Redis... -> lượt sau thử lại
-                    logger.exception("Lỗi khi thu hồi job của Worker đã chết")
+                except Exception as exc:  # mất kết nối Redis... -> lượt sau thử lại
+                    logger.error("Reaper failed (%s)", type(exc).__name__)
 
         thread = threading.Thread(target=loop, name="reaper", daemon=True)
         thread.start()

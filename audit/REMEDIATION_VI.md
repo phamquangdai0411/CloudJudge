@@ -37,3 +37,15 @@ Worker:120 passed,34 skipped (không chạy suite security). Node24 npm run chec
 riêng: lint/typecheck/test/build Backend + Frontend đạt; có test thu hồi job không inflight khi không có Worker.
 Logs: audit/logs/remediation-m2-worker.log và remediation-m2-backend.log, không commit log.
 Mốc2 mới hoàn thành phần claim/reaper; crash matrix, Redis durability/replay, retry infra vẫn còn.
+
+## Mốc 3 — bảo vệ log (phần độc lập)
+
+Mốc2 claim/reaper commit ea75633 đã push origin/cong/complete-cloudjudge.
+Nguyên nhân rò: jsonschema error.message chứa repr giá trị, logger.exception chứa message/traceback
+có thể mang source/token. Sửa: ContractViolation chỉ chứa path từ schema và validator keyword;
+field không tin cậy bị che; consumer/reaper chỉ ghi loại exception, không nội dung exception/traceback.
+Canary kiểm tra source quá dài, input/expected_output sai kiểu, key/credential lạ và grader exception.
+Kiểm chứng: 120 passed,39 skipped trong container không mạng, read-only source,512Mi/1CPU/128pids;
+ruff check/format. Log local remediation-m3-safe-logs.log không commit.
+Đây mới là bảo vệ log worker, không chứng nhận toàn hệ thống không rò dữ liệu; runner riêng,
+gVisor, giới hạn và độ đúng dưới tải còn chưa nghiệm thu.

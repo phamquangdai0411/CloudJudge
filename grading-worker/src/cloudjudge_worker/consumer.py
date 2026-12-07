@@ -115,8 +115,8 @@ class Consumer:
         while not stop.is_set():
             try:
                 self.poll_once()
-            except Exception:  # mất kết nối Redis... -> chờ rồi thử lại, không thoát
-                logger.exception("Lỗi vòng nhận job; thử lại sau 2 s")
+            except Exception as exc:  # mất kết nối Redis... -> chờ rồi thử lại, không thoát
+                logger.error("Queue poll failed (%s); retry in 2 s", type(exc).__name__)
                 stop.wait(2)
 
     # ---------- xử lý một job ----------
@@ -161,9 +161,12 @@ class Consumer:
             self._emit(self._envelope("started", job))
             outcome = self._grade(job)
             self._emit(self._completed(job, outcome, started_at, self._clock()))
-        except Exception:
-            logger.exception(
-                "Lỗi bất ngờ khi chấm job %s (lần %d) -> trả về pending", job_id, attempts
+        except Exception as exc:
+            logger.error(
+                "Grading failed for job %s attempt %d (%s); requeue",
+                job_id,
+                attempts,
+                type(exc).__name__,
             )
             self._r.lpush(self._keys.pending, raw)
             self._r.lrem(self.processing_key, 1, raw)
@@ -258,5 +261,5 @@ class Heartbeat:
         while not self._stop.wait(HEARTBEAT_INTERVAL_S):
             try:
                 self.beat()
-            except Exception:
-                logger.exception("Không gửi được heartbeat")
+            except Exception as exc:
+                logger.error("Heartbeat failed (%s)", type(exc).__name__)
