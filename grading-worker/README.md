@@ -6,6 +6,13 @@ Mã bài nộp chỉ chạy trong sandbox **Isolate v2.7 bên trong Pod gVisor**
 `WORKER_EXECUTION_ENABLED=false` (chế độ khung: kiểm tra cấu hình rồi thoát 0). Khi bật, Worker tự kiểm tra
 sandbox trước — không tạo được box thì thoát 3 và không nhận job. Đã bật trên cụm sau khi tiêu chí 3.3 đạt.
 
+**Bản 08/12:** manifest tách queue worker UID10001 và runner không credential trong cùng Pod gVisor,
+giao tiếp `RUNNER_SOCKET=/ipc/grading.sock`. Runner tự test Isolate + `cj-run` trước khi listen;
+worker chờ probe tối đa60s rồi mới claim job. Không đặt Redis URL trong runner.
+Xem [bàn giao và giới hạn](../docs/remediation-handover.md#4-ranh-giới-sandbox-và-giới-hạn).
+Runtime chỉ hỗ trợ một process, không threads/multiprocessing: seccomp guard chặn clone/fork;
+compiler chạy Isolate riêng với giới hạn dành cho compiler. Mặc định image vẫn tắt thực thi.
+
 ## Lệnh
 
 ```bash
@@ -30,14 +37,16 @@ python3 -m venv .venv
 | `metrics.py` | Metrics Prometheus tại `:9102/metrics` (`WORKER_METRICS_PORT`, 0 = tắt): job theo verdict, Queue Wait, thời gian chấm, job đã thu hồi — `monitoring/README.md`. Chờ lần scrape đầu tối đa `WORKER_METRICS_FIRST_SCRAPE_WAIT_S` giây (0 = không chờ; trên cụm 15) rồi mới nhận job |
 | `verdict.py` | Tổng hợp kết quả từng test → verdict, điểm, thời gian/bộ nhớ lớn nhất |
 | `main.py` | Điểm vào `cloudjudge-worker` |
-| `entrypoint.sh` | Mount tmpfs cho box Isolate (bắt buộc trong gVisor) rồi chạy Worker |
+| `entrypoint.sh` | Queue worker; nhánh root giữ cho smoke tương thích cũ |
+| `runner.py`, `runner-entrypoint.sh` | Runner không credential, RPC Unix socket tuần tự, Isolate box trên tmpfs |
+| `native/no_processes.c` | Guard runtime seccomp fail-closed; compiler không chạy qua guard |
 
 ## Test
 
 | Lệnh | Cần gì |
 |---|---|
 | `.venv/bin/pytest` | Không cần gì; test sandbox và Redis thật tự bỏ qua |
-| `docker build -f grading-worker/Dockerfile --target test -t cloudjudge-worker-test .` rồi chạy trong Pod gVisor (hoặc `docker run --privileged`) | Chạy toàn bộ, gồm test sandbox (`CJ_SANDBOX_TESTS=1`) và 17 test tấn công `tests/test_security.py` |
+| `python tools/check_gvisor_suite.py` (tại root repo, sau build/load test image vào lab riêng) | 17 ca verdict và 14 kiểm tra hữu hạn. Không chạy cả suite security/fork bomb trên host hoặc runc |
 | `REDIS_TEST_WORKER_URL=… REDIS_TEST_BACKEND_URL=… .venv/bin/pytest tests/test_consumer_redis.py` | Redis có ACL `worker`/`backend` (ví dụ `docker-compose.dev.yml`); gồm tiêu chí 3.4: reaper của Worker (user Redis `worker`) thu hồi job của Worker đã chết; Worker khởi động lại tự thu hồi job của mình |
 
 ## Docker

@@ -55,6 +55,7 @@ class WorkerSettings:
     execution_enabled: bool
     contracts_dir: Path
     log_level: str
+    runner_socket: str = ""
     redis_url: str | None = None
     queue_keys: QueueKeys = QueueKeys()
     isolate_bin: str = "/usr/local/bin/isolate"
@@ -127,6 +128,10 @@ class WorkerSettings:
             )
             first_scrape_wait_s = 0
 
+        runner_socket = source.get("RUNNER_SOCKET", "").strip()
+        if runner_socket and not Path(runner_socket).is_absolute():
+            errors.append("RUNNER_SOCKET must be an absolute Linux path")
+
         redis_url = source.get("REDIS_URL", "").strip() or None
         if execution_enabled:
             if redis_url is None:
@@ -144,6 +149,7 @@ class WorkerSettings:
             contracts_dir=contracts_dir,
             log_level=log_level,
             redis_url=redis_url,
+            runner_socket=runner_socket,
             queue_keys=QueueKeys.from_env(source),
             isolate_bin=source.get("ISOLATE_BIN", "/usr/local/bin/isolate"),
             metrics_port=metrics_port,

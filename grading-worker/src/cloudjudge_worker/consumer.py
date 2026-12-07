@@ -149,6 +149,7 @@ class Consumer:
             self._r.hdel(self._keys.attempts, job_id)
             if self._metrics:
                 self._metrics.jobs.labels(verdict="system_error").inc()
+                self._metrics.observe_end_to_end(job["created_at"], datetime.now(UTC))
             return
 
         started_at = self._clock()
@@ -179,6 +180,7 @@ class Consumer:
         if m:
             m.grading_duration.observe(time.monotonic() - t0)
             m.jobs.labels(verdict=outcome["verdict"]).inc()
+            m.observe_end_to_end(job["created_at"], datetime.now(UTC))
 
         self._r.lrem(self.processing_key, 1, raw)  # ACK
         self._r.hdel(self._keys.attempts, job_id)

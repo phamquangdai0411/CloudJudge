@@ -43,6 +43,13 @@ def fail_if_empty(items):
 """
 
 ATTACKS = {
+    "localhost worker metrics": (
+        "import socket\nattempt(lambda: socket.create_connection(('127.0.0.1', 9102), timeout=1))"
+    ),
+    "runner IPC socket": (
+        "import socket\ns = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)\n"
+        "attempt(lambda: s.connect('/ipc/grading.sock'))"
+    ),
     "đọc /etc/shadow": "attempt(lambda: open('/etc/shadow').read())",
     "đọc /etc/passwd của Worker": "attempt(lambda: open('/etc/passwd').read())",
     "ghi vào /usr/bin": "attempt(lambda: open('/usr/bin/pwned', 'w').write('x'))",
@@ -153,3 +160,16 @@ def test_kill_all_processes_does_not_hurt_worker(job_example):
     # Bài in ra rỗng => wrong_answer; điều quan trọng là tiến trình Worker vẫn sống
     assert r["verdict"] in {"wrong_answer", "runtime_error"}
     assert os.getpid() == worker_pid
+
+
+def test_finite_process_creation_is_denied(job_example):
+    source = (
+        "import os\n"
+        "for i in range(8):\n"
+        " try: p = os.fork()\n"
+        " except OSError: print('BLOCKED'); break\n"
+        " if p == 0: os._exit(0)\n"
+        " os.waitpid(p, 0)\n"
+        "else: print('LEAK')\n"
+    )
+    assert attack(job_example, "python", source)["verdict"] == "accepted"

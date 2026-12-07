@@ -42,6 +42,8 @@ def test_graded_job_counts_verdict_wait_and_duration(contracts_dir, job_example)
     assert value(m, "cloudjudge_worker_jobs_total", {"verdict": "accepted"}) == 1
     assert value(m, "cloudjudge_worker_grading_duration_seconds_count") == 1
     assert value(m, "cloudjudge_worker_queue_wait_seconds_count") == 1
+    assert value(m, "cloudjudge_worker_end_to_end_seconds_count") == 1
+    assert value(m, "cloudjudge_worker_end_to_end_seconds_sum") >= 7
     wait = value(m, "cloudjudge_worker_queue_wait_seconds_sum")
     assert 7 <= wait < 60
     assert value(m, "cloudjudge_worker_busy") == 0
@@ -55,6 +57,7 @@ def test_future_created_at_is_not_recorded(contracts_dir, job_example):
     c, m = consumer_with_metrics(fake, contracts_dir)
     c.poll_once(0)
     assert value(m, "cloudjudge_worker_queue_wait_seconds_count") == 0
+    assert value(m, "cloudjudge_worker_end_to_end_seconds_count") == 0
     assert value(m, "cloudjudge_worker_jobs_total", {"verdict": "accepted"}) == 1
 
 
