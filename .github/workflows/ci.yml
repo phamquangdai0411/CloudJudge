@@ -96,6 +96,8 @@ jobs:
       - run: docker build -f frontend/Dockerfile -t cloudjudge-frontend:ci .
       # Tiêu chí 7.4. Không dùng aquasecurity/trivy-action hay tag "latest": tháng 3/2026 các tag của action và
       # một số bản Trivy bị thay bằng mã độc (CVE-2026-33634). Cài bản cố định, kiểm tra SHA-256 trước khi chạy.
+      - name: Verify real worker runtime (benign runc lab, not gVisor proof)
+        run: python3 tools/verify_worker_runtime.py
       - name: Install Trivy
         env:
           TRIVY_VERSION: 0.76.2
@@ -109,3 +111,9 @@ jobs:
         run: TAG=ci infrastructure/security/scan-images.sh
       - name: Render Kubernetes manifests
         run: kubectl kustomize infrastructure/kubernetes/overlays/minikube > /dev/null
+
+  windows-checkout:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/check_linux_files.py

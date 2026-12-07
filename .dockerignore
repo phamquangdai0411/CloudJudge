@@ -18,3 +18,7 @@ problems/README.md
 database
 !database/migrations
 infrastructure
+
+# Evidence and tools are not application build input.
+audit
+tools
