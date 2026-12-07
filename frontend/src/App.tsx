@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { JudgeError, request, terminal } from './lib/judge-api'
+import { JudgeError, request as apiRequest, terminal } from './lib/judge-api'
 import type { Language, Page, Problem, Submission } from './lib/judge-api'
 const names: Record<string, string> = {
   queued: 'Đang chờ',
@@ -32,6 +32,12 @@ export default function App() {
     [refresh, setRefresh] = useState(0)
   const lock = useRef(false),
     epoch = useRef(0)
+  async function request<T>(path:string,session:string,signal?:AbortSignal,body?:unknown):Promise<T> {
+    const generation=epoch.current
+    const result=await apiRequest<T>(path,session,signal,body)
+    if(generation!==epoch.current) throw new DOMException('Session changed','AbortError')
+    return result
+  }
   function logout() {
     epoch.current++
     setToken('')
@@ -44,7 +50,7 @@ export default function App() {
   }
   function failure(e: unknown) {
     if (e instanceof DOMException && e.name === 'AbortError') return
-    setError(e instanceof Error ? e.message : 'Không thể kết nối.')
+    setError(e instanceof DOMException && e.name === 'TimeoutError' ? 'Kết nối quá thời gian. Vui lòng thử lại.' : e instanceof Error ? e.message : 'Không thể kết nối.')
     if (e instanceof JudgeError) {
       if (e.status === 401) logout()
       if (e.status === 429)
