@@ -1,0 +1,12 @@
+{
+  "analysis.json": "379801b2408c12f77c577faedcf94a345ef90d6a5aafea6aeb0d38f70c8afc08",
+  "conditions.json": "614ca684a71d97fcf5ac1b4fcdc5f9644bc5d8321c5617308e241ef9a7c63992",
+  "independent-analysis.json": "fb35a499c023692ddf93e8010bbb73c9ebf4afb9b19229613aceb178534f9ff1",
+  "protocol.json": "3c1f9190211c993cb3a715906d069ab2b82fa95c1d002dfcf1bcb3f58886c206",
+  "README_VI.md": "84b9854c8947cc0e4825b87796f32514b49a75de247854a2b08d69695c60d61f",
+  "samples.csv": "302f1fd11588ad582b1d058bd62bff4b8eb32f545c23acce291d6a5bfbfb4201",
+  "sha256-raw-local.json": "33bbe6356a1382ea53e64f66e6dfc0d7884bc6c8fc4cb8f7012c15cf43527c07",
+  "submissions-with-corpus.csv": "cfdaa601c5003067dad1ec2f3a47557a397faea0eb6a1451ec129cf80a33b7cb",
+  "summary.json": "9c93925911107fbf99c3818ae1b473e45a0dc62a9b6f3fc181f4d966a46949b9",
+  "verdict.json": "7d0f80f57459a3d2f8657ad73df9e81d17fc97b789d541295bdd875e203e52c8"
+}

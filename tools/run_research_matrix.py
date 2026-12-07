@@ -4,6 +4,7 @@ from datetime import datetime,timezone
 from pathlib import Path
 from research_receipts import metric_values,metric_rate
 from research_protocol import schedule
+from research_observation import observe,sampling_delay,INTERVAL_SECONDS,REQUEST_TIMEOUT_SECONDS,PROTOCOL
 ROOT=Path(__file__).resolve().parents[1];LAB=ROOT/'audit';BASE=['kubectl','--kubeconfig',str(LAB/'kubeconfig-remediation'),'--context','cloudjudge-remediation']
 parser=argparse.ArgumentParser();group=parser.add_mutually_exclusive_group(required=True);group.add_argument('--pilot',action='store_true');group.add_argument('--matrix',action='store_true');parser.add_argument('--mode',choices=['fixed','hpa','keda'],default='fixed');parser.add_argument('--profile',choices=['steady','late'],default='steady');parser.add_argument('--seed',type=int,default=42);parser.add_argument('--repeats',type=int,default=5);a=parser.parse_args()
 if not 1<=a.seed<=0xffffffff or (a.matrix and a.repeats<5):parser.error('positive uint32 seed and at least five matrix repeats required')
@@ -16,9 +17,10 @@ def run(args,body=None,timeout=60,check=True):
 
 def k(args,body=None,timeout=60):return run(BASE+args,body,timeout).stdout
 
-def obj(args):return json.loads(k(args))
+def obj(args,timeout=60):return json.loads(k(args,timeout=timeout))
 def now():return datetime.now(timezone.utc).isoformat()
 def hashes():return {str(p.relative_to(ROOT)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest() for p in list((ROOT/'load-tests/lib').glob('*.js'))+[ROOT/'load-tests/research-submit.js']}
+def measurement_protocol():return {'name':PROTOCOL,'interval_seconds':INTERVAL_SECONDS,'request_timeout_seconds':REQUEST_TIMEOUT_SECONDS,'max_sample_gap_seconds':15,'observer_sha256':hashlib.sha256((ROOT/'tools/research_observation.py').read_bytes()).hexdigest()}
 assert [n['metadata']['name'] for n in obj(['get','nodes','-o','json'])['items']]==['cloudjudge-remediation']
 assert 1<=a.seed<=0xffffffff
 # Functional gates are required even for a measurement pilot.
@@ -30,18 +32,17 @@ if a.matrix:
  assert run(['git','-c','safe.directory='+ROOT.as_posix(),'status','--porcelain','--untracked-files=no']).stdout.strip()=='','Commit tracked changes before official matrix'
  unknown=run(['git','-c','safe.directory='+ROOT.as_posix(),'ls-files','--others','--exclude-standard']).stdout.splitlines();assert all(p.startswith('audit/') for p in unknown),'Commit new source before official matrix'
  pilots=[json.loads(p.read_text(encoding='utf-8')) for p in OUT.glob('*/independent-analysis.json')]
- assert {'steady','late'}.issubset({p['profile'] for p in pilots if p.get('pilot') and p.get('independent_passed') and p.get('workload_hashes')==hashes()}),'Two successful full-duration profile pilots required'
+ assert {'steady','late'}.issubset({p['profile'] for p in pilots if p.get('pilot') and p.get('independent_passed') and p.get('workload_hashes')==hashes() and p.get('measurement_protocol')==measurement_protocol()}),'Two successful full-duration profile pilots with current measurement protocol required'
 node=json.loads(run(['docker','inspect','cloudjudge-remediation']).stdout)[0];network,net=next(iter(node['NetworkSettings']['Networks'].items()));target=net['IPAddress']
 ca=base64.b64decode(obj(['-n','cert-manager','get','secret','cloudjudge-ca','-o','json'])['data']['ca.crt']);ca_path=OUT/'ca.crt';ca_path.write_bytes(ca)
 run(['docker','image','inspect','grafana/k6:2.4.0'])
 
-def queue():
+def queue(timeout=60):
  script='export REDISCLI_AUTH="$REDIS_KEDA_PASSWORD"; for key in pending inflight; do redis-cli --no-auth-warning --user keda LLEN "cloudjudge:grading:$key"; done'
- values=k(['-n','cloudjudge','exec','redis-0','-c','redis','--','sh','-c',script]).splitlines();assert len(values)==2
+ values=k(['-n','cloudjudge','exec','redis-0','-c','redis','--','sh','-c',script],timeout=timeout).splitlines();assert len(values)==2
  return [int(x) for x in values]
 def sample():
- d=obj(['-n','cloudjudge-judge','get','deployment','grading-worker','-o','json']);p,i=queue();api=obj(['-n','cloudjudge','get','deployment','backend','-o','json'])
- return dict(time_utc=now(),worker_desired=d['spec']['replicas'],worker_ready=d.get('status',{}).get('readyReplicas',0),backend_ready=api.get('status',{}).get('readyReplicas',0),backend_desired=api['spec']['replicas'],pending=p,inflight=i)
+ return observe(lambda:obj(['-n','cloudjudge-judge','get','deployment','grading-worker','-o','json'],timeout=REQUEST_TIMEOUT_SECONDS),lambda:obj(['-n','cloudjudge','get','deployment','backend','-o','json'],timeout=REQUEST_TIMEOUT_SECONDS),lambda:queue(timeout=REQUEST_TIMEOUT_SECONDS))
 def db(sql,run_id):
  args=['-n','cloudjudge','exec','-i','postgres-0','--','sh','-c','psql -X -q --csv -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v run="$1"','sh','k6-'+run_id+'-%']
  return k(args,sql)
@@ -59,7 +60,12 @@ def execute(mode,profile,seed,repeat):
  # Idle baseline for three observations; never clear shared Redis/DB to make a run pass.
  idle=0
  for _ in range(180):
-  s=sample();idle=idle+1 if s['pending']==s['inflight']==0 and s['worker_desired']==s['worker_ready']==1 and s['backend_desired']==s['backend_ready']==1 else 0
+  try:s=sample()
+  except (subprocess.TimeoutExpired,RuntimeError,ValueError) as exc:
+   idle=0
+   (OUT/'progress.json').write_text(json.dumps({'run_id':run_id,'phase':'idle_observation_unavailable','error_class':type(exc).__name__},indent=2),encoding='utf-8')
+   time.sleep(3);continue
+  idle=idle+1 if s['pending']==s['inflight']==0 and s['worker_desired']==s['worker_ready']==1 and s['backend_desired']==s['backend_ready']==1 else 0
   (OUT/'progress.json').write_text(json.dumps({'run_id':run_id,'mode':mode,'profile':profile,'pilot':a.pilot,'phase':'waiting_idle_worker_and_backend_baseline','sample':s},indent=2),encoding='utf-8')
   if idle>=3:break
   time.sleep(3)
@@ -85,21 +91,24 @@ def execute(mode,profile,seed,repeat):
  if a.matrix:
   if signatures:assert signature==signatures[0],'Resources, images or rate-limit changed across official runs'
   else:signatures.append(signature)
+ conditions['measurement_protocol']=measurement_protocol()
  (out/'conditions.json').write_text(json.dumps(conditions,indent=2)+'\n',encoding='utf-8')
  uid=str(os.getuid())+':'+str(os.getgid()) if hasattr(os,'getuid') else '10001:10001'
  cmd=['docker','run','--name',name,'--network',network,'--user',uid,'--memory','1g','--cpus','1','--pids-limit','128','--read-only','--tmpfs','/tmp:rw,size=64m','-v',str(ROOT/'load-tests')+':/scripts:ro','-v',str(ca_path)+':/ca.crt:ro','-v',str(out)+':/results','-e','SSL_CERT_FILE=/ca.crt','-e','ISOLATED_TEST=1','-e','PROFILE='+profile,'-e','SEED='+str(seed),'-e','RUN_ID='+run_id,'-e','TARGET_IP='+target,'grafana/k6:2.4.0','run','--quiet','--summary-export','/results/summary.json','/scripts/research-submit.js']
+ initial=sample() # Timestamp precedes client setup and the first accepted submission.
  started=time.monotonic();empty_since=None;deadline=None;log=(out/'k6.log').open('w',encoding='utf-8');child=subprocess.Popen(cmd,stdout=log,stderr=log,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
  try:
   with (out/'samples.csv').open('w',newline='',encoding='utf-8') as stream:
-   writer=csv.DictWriter(stream,fieldnames=['time_utc','worker_desired','worker_ready','backend_ready','backend_desired','pending','inflight']);writer.writeheader()
+   writer=csv.DictWriter(stream,fieldnames=['time_utc','worker_desired','worker_ready','backend_ready','backend_desired','pending','inflight','observation_span_ms']);writer.writeheader();writer.writerow(initial);stream.flush()
    while True:
+    tick=time.monotonic()
     try:
      s=sample();writer.writerow(s);stream.flush()
     except (subprocess.TimeoutExpired,RuntimeError,ValueError) as exc:
      with (out/'observation-errors.jsonl').open('a',encoding='utf-8') as errors:errors.write(json.dumps({'utc':now(),'error_class':type(exc).__name__})+'\n')
      (OUT/'progress.json').write_text(json.dumps({'run_id':run_id,'phase':'observation_unavailable','elapsed_seconds':round(time.monotonic()-started),'k6_cli_running':child.poll() is None,'error_class':type(exc).__name__},indent=2),encoding='utf-8')
      if time.monotonic()-started>4800:raise RuntimeError('Experiment deadline exceeded while observation unavailable')
-     time.sleep(5);continue
+     time.sleep(sampling_delay(tick,time.monotonic()));continue
     client_finished=False
     if child.poll() is not None:
      # A Docker CLI transport failure does not prove its workload container stopped.
@@ -113,7 +122,7 @@ def execute(mode,profile,seed,repeat):
      if time.monotonic()>=deadline:raise RuntimeError('Drain did not reach stable minimum')
     if time.monotonic()-started>4800:raise RuntimeError('Bounded experiment deadline exceeded')
     (OUT/'progress.json').write_text(json.dumps({'run_id':run_id,'mode':mode,'profile':profile,'pilot':a.pilot,'elapsed_seconds':round(time.monotonic()-started),'k6_running':not client_finished,'k6_cli_running':child.poll() is None,'container_terminal_confirmed':client_finished,'sample':s},indent=2),encoding='utf-8')
-    time.sleep(5)
+    time.sleep(sampling_delay(tick,time.monotonic()))
   state=json.loads(run(['docker','inspect',name]).stdout)[0]['State']
  finally:
   if child.poll() is None:run(['docker','stop','--time','10',name],check=False);child.wait(timeout=30)

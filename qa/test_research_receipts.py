@@ -27,4 +27,23 @@ class ResearchSchedule(unittest.TestCase):
   from research_protocol import schedule
   for seed,repeats in [(0,5),(1,4),(-1,5),(0x100000000,5)]:
    with self.assertRaises(ValueError):schedule(seed,repeats)
+class ResearchObservation(unittest.TestCase):
+ def test_readers_run_concurrently_and_missing_ready_is_zero(self):
+  from threading import Barrier
+  from research_observation import observe
+  barrier=Barrier(3,timeout=2)
+  def read(value):
+   def call():barrier.wait();return value
+   return call
+  row=observe(read({'spec':{'replicas':2},'status':{'readyReplicas':1}}),read({'spec':{'replicas':1}}),read([7,2]))
+  self.assertEqual((row['worker_desired'],row['worker_ready'],row['backend_ready'],row['pending'],row['inflight']),(2,1,0,7,2))
+  self.assertGreaterEqual(row['observation_span_ms'],0)
+ def test_reader_failure_is_not_a_zero_queue_sample(self):
+  from research_observation import observe
+  def failed():raise RuntimeError('unavailable')
+  with self.assertRaises(RuntimeError):observe(failed,lambda:{'spec':{'replicas':1}},lambda:[0,0])
+ def test_cadence_subtracts_observation_duration(self):
+  from research_observation import sampling_delay
+  self.assertEqual(sampling_delay(100,102),3)
+  self.assertEqual(sampling_delay(100,108),0)
 if __name__=='__main__':unittest.main()

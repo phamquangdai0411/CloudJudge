@@ -1,0 +1,52 @@
+{
+  "sample_count": 200,
+  "skipped_samples": 0,
+  "excluded_gap_seconds": 38.50215005874634,
+  "max_pending": 197,
+  "ready_pod_minutes_trapezoid": 32.400056864817934,
+  "end_to_end": {
+    "avg": 308544.9666666667,
+    "min": 97,
+    "med": 388839,
+    "p(90)": 573179.2,
+    "p(95)": 584240.4,
+    "p(99)": 588346.07,
+    "max": 594597
+  },
+  "accepted_submissions": {
+    "count": 300,
+    "rate": 0.2508766788549481,
+    "thresholds": {
+      "count==300": false
+    }
+  },
+  "terminal_submissions": {
+    "count": 300,
+    "rate": 0.2508766788549481,
+    "thresholds": {
+      "count==300": false
+    }
+  },
+  "mismatch": {
+    "fails": 300,
+    "passes": 0,
+    "thresholds": {
+      "rate==0": false
+    },
+    "value": 0
+  },
+  "false_tle": {
+    "count": 0,
+    "rate": 0
+  },
+  "system_errors": {
+    "count": 0,
+    "rate": 0
+  },
+  "scale_to_2_ready_seconds": 517.8646030426025,
+  "definitions": {
+    "pod_minutes": "trapezoid integration of Ready replicas between retained samples; not billed pod lifetime",
+    "scale_to_2_ready_seconds": "first sample Ready>=2 minus first retained sample; null if never reached; not time from arbitrary trigger",
+    "limitations": "coarse polling; missing samples not interpolated across unknown readiness; historical time-only CSV is rejected; pilot unless repetitions/control conditions documented"
+  }
+}

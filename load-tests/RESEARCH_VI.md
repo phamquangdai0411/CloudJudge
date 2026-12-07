@@ -67,3 +67,12 @@ Hiện pilot đang kiểm chứng công cụ; chưa có kết luận ma trận m
 Giữa các lượt, chờ cả Backend và worker desired/Ready=1 và queue rỗng; Backend HPA giữ cùng policy, có thể tăng trong lượt và được ghi riêng. Thời gian chờ Backend nguội giữa lượt không cộng vào pod-phút worker trong cửa sổ đo. Ma trận dừng nếu HEAD/workload/tài nguyên/image/rate-limit đổi giữa các lượt.
 
 Collector ghi lỗi quan sát riêng và thử lại; không coi timeoutkubectl là containerk6 đã chết. Chỉ xác nhận terminal qua trạng thái Docker thực. Đối soát chất lượng sampler yêu cầu không có gap>15s, timestamp tăng và phủ hết thời điểm các submission; thiếu dữ liệu không được biến thành pod-phút0 hợp lệ.
+
+
+## Collector v2 sau lượt chính thức bị loại
+
+Lượt đầu của protocol tại commit a06bef6 đã bị loại vì gap 38.50215s >15s; số liệu/lý do giữ ở `research/results/rejected-keda-late-20261208`. Không tính đây là lượt chính thức đủ điều kiện. Ma trận dừng sau lượt này.
+
+`research_observation.py` chạy ba truy vấn chỉ đọc song song; mỗi subprocess có timeout3s. Chu kỳ5s tính từ đầu lần quan sát, không cộng thêm thời gian truy vấn. CSV có `observation_span_ms`: các giá trị đến từ cửa sổ truy vấn ngắn, không phải snapshot nguyên tử giữa Redis/Kubernetes. Có mẫu ngay trước khi client chạy để phủ thời điểm bài đầu tiên. Khi lệnh lỗi, không tạo sample0 giả. Lỗi quan sát giữ trong JSONL; gap>15s vẫn làm đối soát không đạt.
+
+Conditions/receipt độc lập lưu `measurement_protocol` gồm tên phiên bản, hash observer, timeout và chu kỳ. Phải pilot lại cả steady/late với collector này trước ma trận. Giữ workload, quota và gate; không đổi ngưỡng 15s sau khi thấy dữ liệu không đạt.
