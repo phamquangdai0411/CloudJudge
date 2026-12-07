@@ -47,7 +47,7 @@ export async function request<T>(
 ): Promise<T> {
   const response = await fetch(API_BASE_URL + path, {
     method: body === undefined ? 'GET' : 'POST',
-    signal,
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
     headers: {
       Accept: 'application/json',
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),

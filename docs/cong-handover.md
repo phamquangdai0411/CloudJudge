@@ -8,7 +8,9 @@ không coi danh sách tính năng hay dữ liệu mẫu là kết quả nghiệm
 Frontend đang triển khai trên API Node hiện có: đăng nhập, logout cục bộ (JWT hiện chưa có revoke server),
 phiên chỉ trong bộ nhớ; danh sách/chi tiết đề, ví dụ công khai; submit C/C++/Python theo allowedLanguages;
 poll bounded/backoff và lịch sử/chi tiết kết quả. Statement hiển thị text an toàn, không chèn HTML.
-Có lỗi/loading/empty, Retry-After, chống double submit; chưa nghiệm thu trình duyệt/two-account UI.
+Có lỗi/loading/empty, Retry-After, chống double submit. Thêm deadline15s mỗi request và bỏ phản hồi thuộc phiên cũ.
+React integration kiểm chuỗi login/problem/submit/result/history/logout và401;9frontend tests đạt, lint/typecheck/build đạt.
+Đây là test với response hợp đồng mô phỏng, không thay nghiệm thu trình duyệt/two-account UI.
 Backend quyền sở hữu vẫn là nguồn kiểm soát, không thay bằng ẩn nút. Rust không mở rộng.
 
 ## Bộ đề
