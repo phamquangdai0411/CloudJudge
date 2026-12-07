@@ -1,0 +1,240 @@
+{
+  "records": [
+    {
+      "name": "cleanup-0",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 90,
+      "max_memory_kb": 12388
+    },
+    {
+      "name": "cleanup-1",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 50,
+      "max_memory_kb": 13592
+    },
+    {
+      "name": "cleanup-2",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 50,
+      "max_memory_kb": 12212
+    },
+    {
+      "name": "cleanup-3",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 60,
+      "max_memory_kb": 13100
+    },
+    {
+      "name": "cleanup-4",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 100,
+      "max_memory_kb": 12880
+    },
+    {
+      "name": "cleanup-5",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 30,
+      "max_memory_kb": 13688
+    },
+    {
+      "name": "cleanup-6",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 70,
+      "max_memory_kb": 13768
+    },
+    {
+      "name": "cleanup-7",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 90,
+      "max_memory_kb": 13636
+    },
+    {
+      "name": "cleanup-8",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 70,
+      "max_memory_kb": 13916
+    },
+    {
+      "name": "cleanup-9",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 30,
+      "max_memory_kb": 12344
+    },
+    {
+      "cleanup": {
+        "before": {
+          "process_count": 3,
+          "files": []
+        },
+        "after_each": [
+          {
+            "process_count": 3,
+            "files": []
+          },
+          {
+            "process_count": 3,
+            "files": []
+          },
+          {
+            "process_count": 3,
+            "files": []
+          },
+          {
+            "process_count": 3,
+            "files": []
+          },
+          {
+            "process_count": 3,
+            "files": []
+          },
+          {
+            "process_count": 3,
+            "files": []
+          },
+          {
+            "process_count": 3,
+            "files": []
+          },
+          {
+            "process_count": 3,
+            "files": []
+          },
+          {
+            "process_count": 3,
+            "files": []
+          },
+          {
+            "process_count": 3,
+            "files": []
+          }
+        ],
+        "stable": true
+      }
+    },
+    {
+      "name": "calibrate-10000000",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 30,
+      "max_memory_kb": 3656
+    },
+    {
+      "name": "calibrate-30000000",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 50,
+      "max_memory_kb": 4316
+    },
+    {
+      "name": "calibrate-60000000",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 110,
+      "max_memory_kb": 4256
+    },
+    {
+      "name": "calibrate-100000000",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 150,
+      "max_memory_kb": 4348
+    },
+    {
+      "cpu_calibration": [
+        [
+          10000000,
+          30
+        ],
+        [
+          30000000,
+          50
+        ],
+        [
+          60000000,
+          110
+        ],
+        [
+          100000000,
+          150
+        ]
+      ],
+      "chosen_iterations": 100000000,
+      "target_limit_ms": 500
+    },
+    {
+      "name": "cpu-near-0",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 210,
+      "max_memory_kb": 3356
+    },
+    {
+      "name": "cpu-near-1",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 210,
+      "max_memory_kb": 2944
+    },
+    {
+      "name": "cpu-near-2",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 210,
+      "max_memory_kb": 3752
+    },
+    {
+      "name": "ram-below",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 10,
+      "max_memory_kb": 16148
+    },
+    {
+      "name": "ram-above",
+      "actual": "memory_limit_exceeded",
+      "expected": "memory_limit_exceeded",
+      "max_time_ms": 30,
+      "max_memory_kb": 23872
+    },
+    {
+      "name": "wall-below",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 20,
+      "max_memory_kb": 3492
+    },
+    {
+      "name": "wall-above",
+      "actual": "time_limit_exceeded",
+      "expected": "time_limit_exceeded",
+      "max_time_ms": 60,
+      "max_memory_kb": 4616
+    },
+    {
+      "name": "output-at",
+      "actual": "accepted",
+      "expected": "accepted",
+      "max_time_ms": 50,
+      "max_memory_kb": 3308
+    },
+    {
+      "name": "output-above",
+      "actual": "output_limit_exceeded",
+      "expected": "output_limit_exceeded",
+      "max_time_ms": 10,
+      "max_memory_kb": 4312
+    }
+  ],
+  "controller_exit": 0,
+  "scope": "near limits sequential real runner plus ten cleanup cycles; CPU input calibrated, not a universal boundary guarantee"
+}

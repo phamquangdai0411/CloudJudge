@@ -1,0 +1,125 @@
+{
+  "limit_ms": 500,
+  "selected_iterations": 194444444,
+  "calibration": [
+    {
+      "verdict": "accepted",
+      "max_time_ms": 170,
+      "max_memory_kb": 3484,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "n": 100000000
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 180,
+      "max_memory_kb": 4400,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "n": 100000000
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 180,
+      "max_memory_kb": 4160,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "n": 100000000
+    }
+  ],
+  "sequential": [
+    {
+      "verdict": "accepted",
+      "max_time_ms": 280,
+      "max_memory_kb": 3968,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "n": 194444444
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 300,
+      "max_memory_kb": 4212,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "n": 194444444
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 280,
+      "max_memory_kb": 3976,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "n": 194444444
+    }
+  ],
+  "parallel": [
+    {
+      "verdict": "accepted",
+      "max_time_ms": 410,
+      "max_memory_kb": 3200,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "n": 194444444
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 460,
+      "max_memory_kb": 3772,
+      "pod": "grading-worker-f4bfcc84-ltb6p",
+      "n": 194444444
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 300,
+      "max_memory_kb": 3492,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "n": 194444444
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 440,
+      "max_memory_kb": 3612,
+      "pod": "grading-worker-f4bfcc84-ltb6p",
+      "n": 194444444
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 390,
+      "max_memory_kb": 4300,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "n": 194444444
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 350,
+      "max_memory_kb": 3572,
+      "pod": "grading-worker-f4bfcc84-ltb6p",
+      "n": 194444444
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 430,
+      "max_memory_kb": 3928,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "n": 194444444
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 430,
+      "max_memory_kb": 3888,
+      "pod": "grading-worker-f4bfcc84-ltb6p",
+      "n": 194444444
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 390,
+      "max_memory_kb": 4196,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "n": 194444444
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 380,
+      "max_memory_kb": 3996,
+      "pod": "grading-worker-f4bfcc84-ltb6p",
+      "n": 194444444
+    }
+  ],
+  "failures": [],
+  "scope": "target ~70% of 500ms using three unloaded calibration samples, input frozen before baseline and simultaneous pair; not changed after mismatches",
+  "quota": "2000000000 6442450944"
+}
