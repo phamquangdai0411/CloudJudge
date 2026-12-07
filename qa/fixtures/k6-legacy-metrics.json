@@ -1,0 +1,32 @@
+{
+  "source": "subset from actual k6 2.4.0 pilot 20261207t212648z-fixed-steady-0-255082",
+  "metrics": {
+    "cj_verdict_mismatch": {
+      "passes": 0,
+      "fails": 300,
+      "thresholds": {
+        "rate==0": false
+      },
+      "value": 0
+    },
+    "cj_submissions_accepted": {
+      "count": 300,
+      "rate": 0.4880753786923223,
+      "thresholds": {
+        "count==300": false
+      }
+    },
+    "cj_submissions_terminal": {
+      "count": 300,
+      "rate": 0.4880753786923223,
+      "thresholds": {
+        "count==300": false
+      }
+    },
+    "http_req_failed": {
+      "passes": 0,
+      "fails": 1547,
+      "value": 0
+    }
+  }
+}

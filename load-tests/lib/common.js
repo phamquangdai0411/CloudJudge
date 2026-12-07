@@ -29,7 +29,7 @@ export function createUsers(count) {
     const email = `k6-${run}-${i}@loadtest.invalid`;
     const password = randomString(24);
     const reg = http.post(`${BASE_URL}/auth/register`, JSON.stringify({ email, password, fullName: `K6 ${i}` }), json);
-    if (reg.status !== 201) fail(`Đăng ký thất bại (${reg.status}): ${reg.body}`);
+    if (reg.status !== 201) fail(`Đăng ký thất bại (${reg.status})`);
     const login = http.post(`${BASE_URL}/auth/login`, JSON.stringify({ email, password }), json);
     if (login.status !== 200) fail(`Đăng nhập thất bại (${login.status})`);
     users.push({ token: login.json('accessToken') });
