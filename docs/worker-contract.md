@@ -12,9 +12,10 @@
 > ACL trong `infrastructure/kubernetes/base/redis/start-redis.sh`, ConfigMap và `.env.example`.
 > Thay đổi tầng vận chuyển không đổi nội dung message, nên `schema_version` giữ nguyên `1.0`.
 >
-> **Sửa 2026-12-06** (theo bảng phân công: ACK/NACK thuộc phần Worker — Đại): reaper thu hồi job của Worker
-> đã chết chuyển từ Backend sang **Worker**; thêm list `…:inflight` để KEDA không thu Worker về 0 khi còn job
-> chưa xong. Backend chỉ còn thu hồi `results:processing:*` của chính nó.
+> **Cập nhật 08/12/2026, nhánh khắc phục:** Backend có reaper bổ sung cho cả worker processing,
+> hoạt động khi không còn Worker và không có inflight. Worker vẫn có reaper riêng. Overlay nghiên cứu
+> fixed/HPA/KEDA min1/max2; KEDA chỉ pending. Overlay minikube cũ giữ pending+inflight, không trộn kết quả.
+> Xem [phục hồi queue](queue-recovery.md) và [bàn giao](remediation-handover.md).
 
 ### 1.1 Các khóa
 
@@ -59,9 +60,9 @@ flowchart LR
 | Tình huống | Xử lý |
 |---|---|
 | Message không parse được / sai schema | Worker `LPUSH …:dead <chuỗi gốc>` rồi `LREM …:processing:<id> 1 <chuỗi gốc>`, log cảnh báo, không thử lại |
-| Lỗi bất ngờ trong Worker khi chấm (bug, không phải lỗi sandbox) | NACK: `LPUSH …:pending <chuỗi gốc>` rồi `LREM …:processing:<id>`; `attempts` giữ nguyên nên sau 3 lần job vào `dead`. Lỗi sandbox (Isolate hỏng) thì không NACK mà gửi `completed` với `system_error` |
+| Lỗi bất ngờ trong Worker khi chấm (bug, không phải lỗi sandbox) | NACK: `LPUSH …:pending <chuỗi gốc>` rồi `LREM …:processing:<id>`; `attempts` giữ nguyên nên sau 3 lần job vào `dead`. Ở mode runner RPC, lỗi sandbox/hạ tầng cũng NACK và retry có giới hạn; nhánh tương thích local cũ còn trả `system_error` trực tiếp |
 | `attempts` > 3 | Worker gửi `completed` với `verdict = system_error`, chuyển job sang `…:dead`, `HDEL attempts` |
-| Worker chết | Mất `heartbeat:<id>` sau ≤ 30 s. **Mọi Worker** chạy reaper mỗi 15 s (`grading-worker/src/cloudjudge_worker/reaper.py`): `SCAN` các khóa `processing:*`; khóa nào không còn heartbeat thì `LMOVE … LEFT RIGHT` từng phần tử về `pending` (lên đầu hàng để được lấy trước, giữ thứ tự cũ trước), rồi `LREM …:inflight 0 <id>`. Dấu inflight của Worker không còn heartbeat và processing rỗng (chết sau ACK) cũng bị xoá. Nhờ trigger KEDA trên `inflight`, luôn còn ≥ 1 Worker để chạy reaper |
+| Worker chết | Mất `heartbeat:<id>` sau ≤ 30 s. **Mọi Worker** chạy reaper mỗi 15 s (`grading-worker/src/cloudjudge_worker/reaper.py`): `SCAN` các khóa `processing:*`; khóa nào không còn heartbeat thì `LMOVE … LEFT RIGHT` từng phần tử về `pending` (lên đầu hàng để được lấy trước, giữ thứ tự cũ trước), rồi `LREM …:inflight 0 <id>`. Dấu inflight của Worker không còn heartbeat và processing rỗng (chết sau ACK) cũng bị xoá. Backend còn quét worker processing mỗi15s và khi startup, nên không cần Worker/inflight sống để thu hồi |
 | Worker khởi động lại cùng `<id>` (container restart trong cùng Pod) | Lúc khởi động Worker trả mọi job trong `processing:<id>` của chính nó về `pending` (heartbeat cũ có thể chưa hết hạn nên reaper của Worker khác chưa thu hồi). Làm tương tự khi vòng xử lý lỗi giữa chừng (ví dụ mất kết nối Redis trước khi ACK) — job có thể được chấm 2 lần, Backend ghi idempotent (mục 5) |
 | Backend chết | Backend chạy reaper của riêng nó: `results:processing:<id>` nào không còn `heartbeat:<id>` thì `LMOVE … LEFT RIGHT` về đầu `results` (`backend/src/services/result-reaper.ts`, mỗi 15 s; heartbeat như Worker) |
 | Admin đưa lại job lỗi | Backend `LMOVE …:dead …:pending`, `HDEL attempts <job_id>` |
@@ -72,8 +73,8 @@ flowchart LR
 |---|---|
 | Số lần thử tối đa | 3 |
 | Heartbeat | TTL 30 s, gia hạn mỗi 10 s (`SET …:heartbeat:<id> 1 EX 30`) |
-| Reaper job | Chạy trong mọi Worker, mỗi 15 s (+ thu hồi job của chính mình lúc khởi động) |
-| Reaper kết quả | Chạy trong Backend (`results:processing:*`) |
+| Reaper job | Worker và Backend mỗi15s; Backend startup cũng quét worker processing, không phụ thuộc inflight |
+| Reaper kết quả | Chạy trong Backend (`results:processing:*`); job reaper bổ sung là luồng độc lập |
 | Bền vững | AOF `appendfsync everysec` + PVC; `maxmemory-policy noeviction` (đầy thì từ chối ghi, không xoá job) |
 | ACL `backend` | Mọi lệnh đọc/ghi thường trên khóa `cloudjudge:*`, không lệnh nguy hiểm (`FLUSHALL`, `CONFIG`, …) |
 | ACL `worker` | Chỉ lệnh list/hash cần cho bước 2–4 trên `pending`, `processing*`, `dead`, `results`, `attempts`, `inflight`; `SCAN` (reaper); riêng `SET`/`EXISTS` chỉ trên `heartbeat:*` |
@@ -81,7 +82,7 @@ flowchart LR
 
 > Tên khóa đọc từ biến môi trường `REDIS_QUEUE_PENDING`, `REDIS_QUEUE_PROCESSING_PREFIX`, `REDIS_QUEUE_DEAD`,
 > `REDIS_RESULTS`, `REDIS_RESULTS_PROCESSING_PREFIX`, `REDIS_ATTEMPTS`, `REDIS_HEARTBEAT_PREFIX`, `REDIS_QUEUE_INFLIGHT`
-> (xem `.env.example`, ConfigMap `backend-config`/`worker-config`). Số job Worker xử lý đồng thời: `WORKER_PREFETCH` (mặc định 1).
+> (xem `.env.example`, ConfigMap `backend-config`/`worker-config`). Mỗi worker hiện xử lý tuần tự1job; `WORKER_PREFETCH` là cấu hình dự trữ, chưa tạo nhiều vòng chấm song song.
 
 ## 2. GradingJob (Backend → Worker)
 
@@ -138,7 +139,7 @@ Hiện thực tại `grading-worker/src/cloudjudge_worker/verdict.py` (có unit 
 |---|---|
 | Worker crash khi đang chấm | Job còn trong `processing:<worker_id>`; reaper trả về `pending` khi heartbeat hết hạn; quá 3 lần → `dead` (mục 1.3) |
 | Message không hợp lệ schema | Worker chuyển sang `dead` (không thử lại); log `ContractViolation` |
-| Lỗi hạ tầng sandbox | Worker gửi `completed` với `verdict = system_error`, `system_message`; không retry vô hạn |
+| Lỗi hạ tầng sandbox | Runner RPC trả lỗi chung → retry job tối đa3 lượt nhận; vượt ngưỡng completed system_error + dead. Nhánh local cũ vẫn kết thúc system_error trực tiếp |
 | Backend nhận `completed` trùng | Bỏ qua nếu `submissions.status` đã là trạng thái kết thúc với cùng `attempt` |
 | Nhận `started` sau `completed` (sai thứ tự) | Bỏ qua — trạng thái kết thúc không bị ghi đè |
 | Rejudge | Backend tạo `job_id` mới, `attempt + 1`, reset kết quả cũ trong cùng transaction |

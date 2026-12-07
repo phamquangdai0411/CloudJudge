@@ -328,6 +328,39 @@ describe.skipIf(!hasInfra)('API với PostgreSQL + Redis thật', () => {
   });
 
   describe('độ bền', () => {
+    it('does not log payload disguised as a submission identifier in an invalid result', async () => {
+      const { ResultConsumer } = await import('../../src/services/result-consumer.js');
+      const { pino } = await import('pino');
+      let logs = '';
+      const logger = pino({ level: 'warn' }, { write: (chunk: string) => { logs += chunk; } });
+      const consumer = new ResultConsumer(h.pool, h.redis, h.redis, h.keys, 'log-test', h.contracts.result, logger);
+      const canary = 'CANARY_PRIVATE_SOURCE_TOKEN';
+      expect(await consumer.apply(JSON.stringify({ schema_version: '1.0', event: 'started', submission_id: canary, source_code: canary, input: canary, expected_output: canary }))).toBe('invalid');
+      expect(logs).not.toContain(canary);
+      expect(logs).toContain('GradingEvent');
+    });
+
+    it('replays stale unfinished current attempts only; dry-run does not publish duplicates', async () => {
+      const { replayUnfinished } = await import('../../src/services/queue-replay.js');
+      const response = await request(h.app).post('/api/v1/submissions')
+        .set('Authorization', `Bearer ${student}`)
+        .send({ problemId, language: 'python', sourceCode: 'print(1)' }).expect(202);
+      const sid = response.body.id as string;
+      await h.pool.query(`UPDATE outbox_events SET published_at = now() - interval '3 hours' WHERE aggregate_id = $1`, [sid]);
+      const before = await h.pool.query<{ id: string }>('SELECT id FROM outbox_events WHERE aggregate_id = $1', [sid]);
+      const oid = before.rows[0]!.id;
+      expect(await replayUnfinished(h.pool, 7500)).toContain(oid);
+      expect((await h.pool.query('SELECT published_at FROM outbox_events WHERE id=$1', [oid])).rows[0].published_at).not.toBeNull();
+      expect(await replayUnfinished(h.pool, 7500, true)).toContain(oid);
+      expect((await h.pool.query('SELECT published_at FROM outbox_events WHERE id=$1', [oid])).rows[0].published_at).toBeNull();
+      await h.pool.query(`UPDATE outbox_events SET published_at = now() - interval '3 hours' WHERE id=$1`, [oid]);
+      await h.pool.query('UPDATE submissions SET attempt = 2 WHERE id=$1', [sid]);
+      expect(await replayUnfinished(h.pool, 7500, true)).not.toContain(oid);
+      await h.pool.query(`UPDATE submissions SET status = 'accepted', attempt = 1 WHERE id=$1`, [sid]);
+      expect(await replayUnfinished(h.pool, 7500, true)).not.toContain(oid);
+      await expect(replayUnfinished(h.pool, 10, true)).rejects.toThrow();
+    });
+
     it('Redis lỗi khi relay -> sự kiện outbox còn nguyên, gửi được khi Redis trở lại (4.3)', async () => {
       await request(h.app)
         .post('/api/v1/submissions')
