@@ -46,18 +46,42 @@ export class ResultReaper {
     return moved;
   }
 
+  /** Runs in Backend (min=1), including when KEDA has removed every Worker.
+   * Recovery is based on processing lists, NOT the optional inflight marker.
+   * A lost heartbeat can cause duplicate delivery; completion remains idempotent.
+   */
+  async reapWorkersOnce(): Promise<number> {
+    const prefix = `${this.keys.workerProcessingPrefix}:`;
+    let moved = 0;
+    let cursor = '0';
+    do {
+      const [next, found] = await this.redis.scan(cursor, 'MATCH', `${prefix}*`, 'COUNT', 100);
+      cursor = next;
+      for (const key of found) {
+        const owner = key.slice(prefix.length);
+        if (await this.redis.exists(`${this.keys.heartbeatPrefix}:${owner}`)) continue;
+        while ((await this.redis.lmove(key, this.keys.pending, 'LEFT', 'RIGHT')) !== null) moved += 1;
+        await this.redis.lrem(this.keys.inflight, 0, owner);
+      }
+    } while (cursor !== '0');
+    return moved;
+  }
+
   start(signal: AbortSignal): void {
     const safe = (label: string, fn: () => Promise<unknown>) => () => {
       fn().catch((err: unknown) => this.logger.warn({ err }, label));
     };
     safe('Không gửi được heartbeat', () => this.beat())();
     const heartbeat = setInterval(safe('Không gửi được heartbeat', () => this.beat()), HEARTBEAT_INTERVAL_MS);
+    safe('Worker recovery failed', () => this.reapWorkersOnce())();
+    const workerReaper = setInterval(safe('Worker recovery failed', () => this.reapWorkersOnce()), REAPER_INTERVAL_MS);
     const reaper = setInterval(safe('Lỗi reaper kết quả', () => this.reapOnce()), REAPER_INTERVAL_MS);
     signal.addEventListener(
       'abort',
       () => {
         clearInterval(heartbeat);
         clearInterval(reaper);
+        clearInterval(workerReaper);
       },
       { once: true },
     );

@@ -45,6 +45,8 @@ export async function createHarness(options: { rateLimit?: number } = {}): Promi
     BACKEND_INSTANCE_ID: 'backend-test',
     REDIS_QUEUE_PENDING: `${prefix}:pending`,
     REDIS_RESULTS: `${prefix}:results`,
+    REDIS_QUEUE_PROCESSING_PREFIX: `${prefix}:processing`,
+    REDIS_QUEUE_INFLIGHT: `${prefix}:inflight`,
     REDIS_RESULTS_PROCESSING_PREFIX: `${prefix}:results:processing`,
     REDIS_HEARTBEAT_PREFIX: `${prefix}:heartbeat`,
     REDIS_RATE_LIMIT_PREFIX: `${prefix}:ratelimit`,

@@ -27,3 +27,13 @@ Checkout sạch từ Git index với core.autocrlf=true cũng đạt: 25 file Li
 entrypoint disabled/enabled, Redis ACL sum accepted100 và graceful stop đều đạt. Không mount config LF
 thay thế từ audit: build và runtime dùng chính file trong checkout export.
 Log: audit/logs/remediation-m1-clean-checkout.log. Commit Mốc1 chứa mục này; trạng thái push ghi sau lệnh push.
+
+## Trạng thái push và bước đầu Mốc 2
+
+Mốc1 commit c8f74e4 đã push origin/cong/complete-cloudjudge thành công; không merge main.
+Mốc2 sửa claim dirty trước BLMOVE và reaper Backend không phụ thuộc worker/inflight, giữ queue schema1.0.
+Test Redis thật chèn lỗi LPUSH inflight xác nhận job phục hồi; runtime sum/stop đạt.
+Worker:120 passed,34 skipped (không chạy suite security). Node24 npm run check với PostgreSQL17 và Redis8
+riêng: lint/typecheck/test/build Backend + Frontend đạt; có test thu hồi job không inflight khi không có Worker.
+Logs: audit/logs/remediation-m2-worker.log và remediation-m2-backend.log, không commit log.
+Mốc2 mới hoàn thành phần claim/reaper; crash matrix, Redis durability/replay, retry infra vẫn còn.

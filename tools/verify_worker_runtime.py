@@ -2,6 +2,8 @@
 from pathlib import Path
 import argparse
 import os
+import sys
+sys.stdout.reconfigure(encoding="utf-8")
 import secrets
 import subprocess
 import time
@@ -45,7 +47,14 @@ try:
     print(p.stdout.strip(), flush=True)
     run(["docker", "stop", "--time", "15", worker_name], 30)
     assert run(["docker", "inspect", "--format", "{{.State.ExitCode}}", worker_name]).stdout.strip() == "0"
+    env["REDIS_TEST_WORKER_URL"] = f"redis://worker:{pw}@{redis_name}:6379/0"
+    env["REDIS_TEST_BACKEND_URL"] = f"redis://backend:{pw}@{redis_name}:6379/0"
+    suite = run(["docker", "run", "--rm", "--network", name, "--memory", "512m", "--pids-limit", "128",
+        "-e", "CJ_SANDBOX_TESTS=0", "-e", "REDIS_TEST_WORKER_URL", "-e", "REDIS_TEST_BACKEND_URL",
+        "-v", str(root / "monitoring") + ":/app/monitoring:ro", name + ":test",
+        "pytest", "-o", "addopts=", "-q", "-p", "no:cacheprovider", "-rs"])
+    print(suite.stdout.strip(), flush=True)
     print("Real enabled entrypoint + Redis ACL + Isolate sum + graceful stop: PASS (runc)", flush=True)
 finally:
-    for container in reversed(containers): run(["docker", "rm", "-f", container], check=False)
+    for container in reversed(containers): run(["docker", "rm", "-f", "-v", container], check=False)
     if network: run(["docker", "network", "rm", name], check=False)
