@@ -42,3 +42,9 @@ venv/
 .DS_Store
 *.swp
 *.local
+
+# Local remediation lab; never commit binaries, kube credentials or cluster state.
+audit/bin/
+audit/minikube-home/
+audit/remediation-checkout-m1/
+**/target/

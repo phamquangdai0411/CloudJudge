@@ -57,3 +57,17 @@ Thêm fixed/HPA-worker/KEDA-pending-only, min1/max2 cùng resources; không đ�
 check_scaling_modes.py render cả ba và kiểm tra tài nguyên/controller đạt. set_scaling_mode.py chỉ nhận
 context test cloudjudge-* tường minh, đợi controller cũ được bỏ trước apply. Chưa chạy công cụ chuyển mode
 vì chưa dựng cụm; max2 chỉ là pilot, không chứng minh hết false TLE hay đã tối ưu.
+
+## Mốc5/6 — pilot Rust và E2E (chưa toàn bộ parity/benchmark)
+
+Rust executable result consumer build/test/fmt/clippy đạt, dùng schema chung; giữ Node làm chính.
+Hai mode E2E riêng: 5 submissions C/C++/Python AC/WA/CE, auth/ownership, ID/attempt/outbox đều đạt;
+100 duplicate started sau completed ACK/không đổi terminal. RESULT_CONSUMER_ENABLED mặc định true;
+chỉ tắt để pilot Rust, Node reaper vẫn hoạt động. Raw pilot sanitized tại experiments/rust-results/pilot.
+Có ngân sách tổng API/consumer bằng nhau nhưng một lượt còn nhiễu host, không kết luận Rust nhanh hơn.
+Xem README_VI của Rust cho nguồn phiên bản, số đo, giới hạn và rollback; còn parity/fault matrix đầy đủ.
+
+Cụm test riêng cloudjudge-remediation dựng được Kubernetes1.37/containerd2.3.4/Calico,
+metrics-server/Ingress Running. gVisor release20261130.0 kiểm SHA512, kernel Pod báo gvisor;
+11 ca sandbox AC/WA/CE/RE qua trong Pod gVisor,6 deselected. Namespace deny-all,1CPU/1GiB,
+no service-account token, read-only root. Chưa có chứng cứ đủ TLE/MLE/OLE/security/correctness dưới tải.

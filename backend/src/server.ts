@@ -89,7 +89,8 @@ function main(): void {
     },
   });
 
-  const background = [relay.start(stop.signal), consumer.start(stop.signal)];
+  const background = [relay.start(stop.signal)];
+  if (config.RESULT_CONSUMER_ENABLED) background.push(consumer.start(stop.signal));
   reaper.start(stop.signal);
 
   const server = app.listen(config.BACKEND_PORT, () => {
