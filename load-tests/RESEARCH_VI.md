@@ -65,3 +65,5 @@ Hiện pilot đang kiểm chứng công cụ; chưa có kết luận ma trận m
 Đối soát độc lập bằng `python tools/enrich_research_run.py audit/logs/research-matrix/<run_id>`: truy xuất cùng tậpID từDB, chỉ xuất hash định danh6fixture (không source), tính p50/p95 nội suy tuyến tính tại(n-1)*p từtimestampDB; không đổi dòng lỗi thành0. Pilot yêu cầu max schedule lag≤1000ms, khai báo trước khi xem kết quả cuối; metric thiếu hoặc quá ngưỡng thì không mởma trận.
 
 Giữa các lượt, chờ cả Backend và worker desired/Ready=1 và queue rỗng; Backend HPA giữ cùng policy, có thể tăng trong lượt và được ghi riêng. Thời gian chờ Backend nguội giữa lượt không cộng vào pod-phút worker trong cửa sổ đo. Ma trận dừng nếu HEAD/workload/tài nguyên/image/rate-limit đổi giữa các lượt.
+
+Collector ghi lỗi quan sát riêng và thử lại; không coi timeoutkubectl là containerk6 đã chết. Chỉ xác nhận terminal qua trạng thái Docker thực. Đối soát chất lượng sampler yêu cầu không có gap>15s, timestamp tăng và phủ hết thời điểm các submission; thiếu dữ liệu không được biến thành pod-phút0 hợp lệ.

@@ -91,4 +91,5 @@ qa/results/cpu-parity.json:calibrate input rồi cố định194444444vòng lặ
 tools/run_research_matrix.py chuẩn bịpilot/ma trận fixed-HPA-KEDA×steady-late, guard QA/seed/context/CA thật; ma trận yêu cầu code sạch và2pilot đạt cùng workload.
 Pilot fixed/steady đã đủ300/300terminal vàdrain; đối soát độc lập0mismatch/falseTLE/system_error, maxlag1ms, p50/p95DB1484.771/10931.608ms.
 Giữreceiptlỗi ban đầu do đọc Ratekeyrate thay vìvalue, đã sửa parser vàtest2format; xem research/results/pilot-fixed-steady-20261208.
-Pilot KEDA/late60+240 đang chạy; chưa mở ma trận chính thức. Xem load-tests/RESEARCH_VI.md.
+Pilot KEDA/late60+240 đạt300/300terminal,0mismatch/falseTLE/system_error,lag1ms,observedmaxqueue178,worker1→2→1; p95khoảng410giây.
+Hai profile đã có pilot đạt cùngworkload hashes; không so sánh hai mode chỉ từ hai pilot khác profile. Ma trận30lượt đang chuẩn bị mở sau commit sạch. Xem load-tests/RESEARCH_VI.md.
