@@ -76,3 +76,14 @@ Lượt đầu của protocol tại commit a06bef6 đã bị loại vì gap 38.5
 `research_observation.py` chạy ba truy vấn chỉ đọc song song; mỗi subprocess có timeout3s. Chu kỳ5s tính từ đầu lần quan sát, không cộng thêm thời gian truy vấn. CSV có `observation_span_ms`: các giá trị đến từ cửa sổ truy vấn ngắn, không phải snapshot nguyên tử giữa Redis/Kubernetes. Có mẫu ngay trước khi client chạy để phủ thời điểm bài đầu tiên. Khi lệnh lỗi, không tạo sample0 giả. Lỗi quan sát giữ trong JSONL; gap>15s vẫn làm đối soát không đạt.
 
 Conditions/receipt độc lập lưu `measurement_protocol` gồm tên phiên bản, hash observer, timeout và chu kỳ. Phải pilot lại cả steady/late với collector này trước ma trận. Giữ workload, quota và gate; không đổi ngưỡng 15s sau khi thấy dữ liệu không đạt.
+
+
+## Collector v3 hiện tại
+
+Collector v2 đã không đạt pilot do gap15.292256s >15s; bằng chứng ở `research/results/rejected-pilot-v2-keda-late-20261208`. Collector v3 dùng Pod quan sát riêng qua `research_cluster_observer.py` và `research_observer_agent.py`, quota10m/32Mi request,100m/64Mi limit. Đây là chi phí quan sát nằm trong quota node2CPU/6GiB và được giữ giống nhau giữa mọi mode, ghi vào conditions/signature. Không so số đo v1/v2 với v3 như thí nghiệm cùng điều kiện.
+
+Agent chỉ GET đúng backend/grading-worker Deployments bằng SA giới hạn và LLEN hai queue bằng Redis readerACL. Non-root/read-only/dropALL, không đặc quyền, NetworkPolicy giới hạn DNS/Redis/APIcluster. Không chạy mã nộp. Host chậm lấy log không làm mất mẫu đã ghi trong agent. Log chỉ có timestamp/số liệu hoặc lớp lỗi+thành phần; không ghi exception text, token, password hoặc source.
+
+`observer-raw.jsonl`: toàn bộ dữ liệu gốc, `observer-window.json`: cửa sổ đo định trước, `samples.csv`: tất cả mẫu agent trong cửa sổ đó. `host-observations.csv` chỉ phục vụ vận hành. Cửa sổ bắt đầu bằng mẫu ngay trước client launch; kết thúc sau khi queue/inflight0, worker desired/Ready1 ổn định50s và >=50s sau khi xác nhận client terminal. Startup/idle cooldown ngoài cửa sổ vẫn giữ trong raw để kiểm tra. `validate_export` phát lại raw/hash/window/CSV, kiểm >=50s post-terminal và stable minimum; gap15s không đổi.
+
+`measurement_protocol` chứa hash agent/host observer/helper, controller và các analyzer; hai full-duration pilot phải đạt đúng các hash hiện tại trước ma trận. Mọi thay đổi công cụ đo cần kiểm lại gate pilot. Smoke nhàn rỗi đã đạt nhưng không đủ điều kiện thay pilot. Khi export lỗi, Pod có deadline4900s được giữ để lấy log; tênPod và quyền/quota có trong conditions. Sau khi thu hồi, dọn đúng label phiên quan sát trên hai namespace; không xóa dữ liệu đo để chạy lại.

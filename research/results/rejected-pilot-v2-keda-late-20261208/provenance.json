@@ -1,0 +1,10 @@
+{
+  "head_at_export": "12bc1ec4c21466a72e907b9e717e34a5ae462aa7",
+  "tracked_dirty_at_export": true,
+  "postprocess_source_sha256": {
+    "tools/enrich_research_run.py": "06a29e95f0c4b8bc66bf42c2a3d1640ae69582653c8b46fbd6e3f5098f39b686",
+    "tools/analyze_research.py": "43830448ce18ae54dd09d49a7e57307a18c4e0525d836636d291ba14318b6361",
+    "tools/research_receipts.py": "2c51166d2a41412c00a6652d6fa66df1244306cc34a2cba170b14980d965dcae",
+    "tools/research_cluster_observer.py": "81db24422a4a2cc05525b4601c74c5e57d6f7994cbc27b6f8fa2a8b0b3cd7362"
+  }
+}
