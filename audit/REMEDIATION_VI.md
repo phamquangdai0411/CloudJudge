@@ -79,3 +79,24 @@ Thêm research plan chính xác300 và60+240, seed/shuffle tái lập, schedule 
 Hai Node plan tests, k6v2.4 inspect và bash -n đạt; chưa chạy nghiên cứu>=5 lượt/tổ hợp.
 Sampler sửa timestamp đầy đủ/pending/inflight, chờ drain+về min sau k6; analyzer không tạo dữ liệu giả.
 CI thêm Rust build(fmt/test/clippy), scaling invariants và plan test. CI remote chưa được xác minh xanh.
+
+## Mốc3 hoàn thiện runner và kiểm chứng lại trên cụm riêng
+
+Phát hiện: worker cũ vừa giữ Redis credential vừa chạy Isolate privileged. Tách queue worker non-root
+và runner không credential qua Unix socket trong cùng Pod gVisor; không SA token; tmp riêng.
+Shared IPC cần containerd forward dev.gvisor.* và mount hint pod-scoped, đã tái hiện thiếu socket trước sửa.
+Phát hiện thực tế khác: phép fork hữu hạn8 lượt không bị Isolate processes=1 chặn trên gVisor lab.
+Thêm cj-run seccomp static fail-closed chặn fork/vfork/clone/clone3 (kể cả ABI x32 bypass), chỉ runtime;
+compiler vẫn Isolate riêng có giới hạn. Bài đa luồng/multiprocessing không được hỗ trợ.
+Không thay CPU/wall limit của đề; thêm histogram end-to-end tới publish completed.
+
+Kiểm chứng bản build cuối: runtime/test Docker build; entrypoint thật disabled/enabled, sum Redis ACL,
+stop exit0;130 passed,37 skipped (các ca cần sandbox riêng). Ruff check/format đạt29file.
+Pod gVisor deny-all,1CPU/1GiB/deadline300s:17 verdict tests đạt57.48s;14 finite isolation tests đạt5.12s,
+6 ca nguy hiểm không chạy. Qua runner socket thật:localhost metrics,IPC,tmp,secret env,fork hữu hạn đềuBLOCKED.
+E2E Kubernetes C/C++/Python AC/WA/CE,401/404,ID/attempt/outbox đạt; nguồn log local final-cluster-e2e,
+final-gvisor-suite,final-runner-isolation,final-runtime-check. Worker thật allowRedis/API,denyPG/Internet/APIK8s.
+NetworkPolicy không tách container cùng Pod; không coi kiểm tra hữu hạn là chứng nhận bảo mật đầy đủ.
+Runner vẫn root/privileged trong gVisor, không cho chạy production runc; compiler nhiều process,
+RAM đề dùng maxRSS và address-space headroom, chưa kill cgroup ngay đúng RAMđề. Xem bàn giao mới.
+Commit/push phần này được ghi sau khi thực hiện Git; báo cáo kiểm định gốc không sửa.

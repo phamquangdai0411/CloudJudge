@@ -1,7 +1,5 @@
-# Grading Worker — namespace riêng, chỉ chạy trên node có nhãn cloudjudge.io/judge=true.
-# Số replicas do KEDA quản lý (0..N theo độ dài list Redis cloudjudge:grading:pending).
-# Chạy trong gVisor (ADR-04): Isolate cần root + privileged, nhưng chỉ có hiệu lực trong kernel giả.
-# WORKER_EXECUTION_ENABLED=true từ 2026-12-05: tiêu chí 3.3 đạt trong gVisor (tests/test_security.py).
+# Secret-free runner and queue worker share only a Pod-scoped gVisor IPC tmpfs.
+# Runtime containerd must forward dev.gvisor.* annotations. NetworkPolicy is Pod-wide.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -9,9 +7,8 @@ metadata:
   namespace: cloudjudge-judge
 data:
   LOG_LEVEL: info
-  WORKER_PREFETCH: "1"
-  WORKER_EXECUTION_ENABLED: "true"
-  # Tên khóa Redis — đã chốt trong docs/worker-contract.md mục 1
+  WORKER_PREFETCH: '1'
+  WORKER_EXECUTION_ENABLED: 'true'
   REDIS_QUEUE_PENDING: cloudjudge:grading:pending
   REDIS_QUEUE_PROCESSING_PREFIX: cloudjudge:grading:processing
   REDIS_QUEUE_DEAD: cloudjudge:grading:dead
@@ -19,58 +16,140 @@ data:
   REDIS_ATTEMPTS: cloudjudge:grading:attempts
   REDIS_HEARTBEAT_PREFIX: cloudjudge:grading:heartbeat
   REDIS_QUEUE_INFLIGHT: cloudjudge:grading:inflight
-  # /metrics cho Prometheus (6.4); chỉ namespace monitoring vào được (network/judge-policies.yaml)
-  WORKER_METRICS_PORT: "9102"
-  # Chờ Prometheus đọc /metrics lần đầu (PodMonitor 10 s) rồi mới nhận job, tối đa 15 s: Pod do KEDA tạo
-  # chấm xong job trước lần scrape đầu thì dashboard đếm thiếu (monitoring/README.md)
-  WORKER_METRICS_FIRST_SCRAPE_WAIT_S: "15"
-  # Chạy lại test bị TLE 1 lần trước khi kết luận TLE: CPU time trong gVisor bị tính cả lúc host giành
-  # CPU, nên khi nhiều Worker tranh 2 vCPU bài đúng có thể bị TLE (grading-worker/README.md)
-  WORKER_TLE_RERUNS: "1"
+  WORKER_METRICS_PORT: '9102'
+  WORKER_METRICS_FIRST_SCRAPE_WAIT_S: '15'
+  WORKER_TLE_RERUNS: '1'
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: grading-worker
   namespace: cloudjudge-judge
-  labels: { app.kubernetes.io/name: grading-worker, app.kubernetes.io/component: worker }
+  labels:
+    app.kubernetes.io/name: grading-worker
+    app.kubernetes.io/component: worker
 spec:
   revisionHistoryLimit: 3
   selector:
-    matchLabels: { app.kubernetes.io/name: grading-worker }
+    matchLabels:
+      app.kubernetes.io/name: grading-worker
   template:
     metadata:
-      labels: { app.kubernetes.io/name: grading-worker, app.kubernetes.io/component: worker }
+      labels:
+        app.kubernetes.io/name: grading-worker
+        app.kubernetes.io/component: worker
+      annotations:
+        dev.gvisor.spec.mount.ipc.share: pod
+        dev.gvisor.spec.mount.ipc.type: tmpfs
+        dev.gvisor.spec.mount.ipc.options: rw,rprivate
     spec:
-      automountServiceAccountToken: false # Worker không cần gọi Kubernetes API
+      automountServiceAccountToken: false
       enableServiceLinks: false
-      terminationGracePeriodSeconds: 60 # cho phép chấm xong job đang chạy trước khi dừng
+      terminationGracePeriodSeconds: 60
       nodeSelector:
-        cloudjudge.io/judge: "true"
-      runtimeClassName: gvisor # BẮT BUỘC: không có gVisor thì Pod privileged = root máy chủ
+        cloudjudge.io/judge: 'true'
+      runtimeClassName: gvisor
       containers:
-        - name: worker
-          image: cloudjudge-worker
-          imagePullPolicy: IfNotPresent
-          ports:
-            - { name: metrics, containerPort: 9102 }
-          envFrom:
-            - configMapRef: { name: worker-config }
-            - secretRef: { name: cloudjudge-worker }
-          env:
-            - name: WORKER_ID
-              valueFrom: { fieldRef: { fieldPath: metadata.name } }
-          # requests nhỏ để 5 Worker xếp được trên node 2 vCPU (xem README, mục Dung lượng)
-          # memory gồm cả tmpfs của box (SANDBOX_TMPFS_SIZE) + bài đang chạy + gcc
-          resources:
-            requests: { cpu: 50m, memory: 128Mi }
-            limits: { cpu: "1", memory: 1Gi }
-          securityContext:
-            privileged: true # Isolate: namespace, mount, setuid — chỉ trong gVisor
-            runAsUser: 0
-            readOnlyRootFilesystem: true
-          volumeMounts:
-            - { name: tmp, mountPath: /tmp }
-      volumes:
+      - name: worker
+        image: cloudjudge-worker
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: metrics
+          containerPort: 9102
+        envFrom:
+        - configMapRef:
+            name: worker-config
+        - secretRef:
+            name: cloudjudge-worker
+        env:
+        - name: WORKER_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: RUNNER_SOCKET
+          value: /ipc/grading.sock
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 10001
+          runAsGroup: 10001
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: worker-tmp
+          mountPath: /tmp
+        - name: ipc
+          mountPath: /ipc
+        readinessProbe:
+          tcpSocket:
+            port: metrics
+          periodSeconds: 5
+        startupProbe:
+          tcpSocket:
+            port: metrics
+          periodSeconds: 5
+          failureThreshold: 24
+        command:
+        - /usr/local/bin/worker-entrypoint
+      - name: runner
+        image: cloudjudge-worker
+        imagePullPolicy: IfNotPresent
+        command:
+        - /usr/local/bin/runner-entrypoint
+        env:
+        - name: RUNNER_SOCKET
+          value: /ipc/grading.sock
+        - name: WORKER_TLE_RERUNS
+          value: '1'
+        resources:
+          requests:
+            cpu: 500m
+            memory: 128Mi
+          limits:
+            cpu: '1'
+            memory: 1Gi
+        securityContext:
+          privileged: true
+          runAsUser: 0
+          readOnlyRootFilesystem: true
+        volumeMounts:
         - name: tmp
-          emptyDir: { sizeLimit: 256Mi }
+          mountPath: /tmp
+        - name: ipc
+          mountPath: /ipc
+        - name: isolate
+          mountPath: /var/local/lib/isolate
+        - name: locks
+          mountPath: /run/isolate
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+      - name: ipc
+        emptyDir:
+          medium: Memory
+          sizeLimit: 1Mi
+      - name: isolate
+        emptyDir:
+          medium: Memory
+          sizeLimit: 256Mi
+      - name: locks
+        emptyDir:
+          medium: Memory
+          sizeLimit: 16Mi
+      - name: worker-tmp
+        emptyDir:
+          sizeLimit: 64Mi
+      securityContext:
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault

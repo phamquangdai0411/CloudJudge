@@ -306,7 +306,7 @@ def _run_test(
         box.write(lang.artifact, artifact, executable=lang.artifact == "main")
         box.write("input.txt", test["input"].encode())
         res = box.run(
-            lang.run_argv,
+            ("/usr/local/bin/cj-run", *lang.run_argv),
             run_limits,
             env=env,
             stdin="input.txt",

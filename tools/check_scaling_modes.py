@@ -9,7 +9,14 @@ for mode in ("fixed", "hpa", "keda"):
     docs = list(yaml.safe_load_all(result.stdout))
     workers = [d for d in docs if d["kind"] == "Deployment" and d["metadata"]["name"] == "grading-worker"]
     assert len(workers) == 1
-    resources[mode] = workers[0]["spec"]["template"]["spec"]["containers"][0]["resources"]
+    containers = workers[0]["spec"]["template"]["spec"]["containers"]
+    resources[mode] = {c['name']: c['resources'] for c in containers}
+    runner = next(c for c in containers if c['name'] == 'runner')
+    worker = next(c for c in containers if c['name'] == 'worker')
+    assert 'envFrom' not in runner
+    assert all(not e['name'].startswith(('REDIS_', 'VAULT_', 'DATABASE_', 'JWT_')) for e in runner.get('env', []))
+    assert not worker['securityContext'].get('privileged', False)
+    assert workers[0]['spec']['template']['spec']['automountServiceAccountToken'] is False
     hpas = [d for d in docs if d["kind"] == "HorizontalPodAutoscaler" and d["spec"]["scaleTargetRef"]["name"] == "grading-worker"]
     kedas = [d for d in docs if d["kind"] == "ScaledObject"]
     assert not (hpas and kedas)

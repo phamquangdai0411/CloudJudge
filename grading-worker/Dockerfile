@@ -4,7 +4,7 @@
 #   docker build -f grading-worker/Dockerfile --target test -t cloudjudge-worker-test .   # có pytest
 #
 # Sandbox: Isolate (chế độ không cgroup) chạy bên trong Pod gVisor — ADR-04,
-# research/spike-gvisor-isolate.md. Isolate cần quyền root (setuid) => Pod privileged
+# research/spike-gvisor-isolate.md. Runner cần root/privileged trong gVisor; queue worker non-root.
 # nhưng "privileged" chỉ có hiệu lực bên trong kernel giả của gVisor.
 
 ARG PYTHON_IMAGE=python:3.13-slim
@@ -18,6 +18,9 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 RUN git clone --quiet --depth 1 --branch "${ISOLATE_VERSION}" https://github.com/ioi/isolate.git /src \
  && make -C /src isolate
+
+COPY grading-worker/native/no_processes.c /tmp/no_processes.c
+RUN gcc -O2 -std=c11 -Wall -Wextra -Werror -static /tmp/no_processes.c -o /usr/local/bin/cj-run
 
 # ---------- Runtime ----------
 FROM ${PYTHON_IMAGE} AS runtime
@@ -44,9 +47,11 @@ RUN apt-get update \
  && mkdir -p /usr/local/etc /var/local/lib/isolate /run/isolate
 
 COPY --from=isolate-build /src/isolate /usr/local/bin/isolate
+COPY --from=isolate-build /usr/local/bin/cj-run /usr/local/bin/cj-run
 RUN chmod 4755 /usr/local/bin/isolate
 COPY grading-worker/isolate.cf /usr/local/etc/isolate
 COPY --chmod=755 grading-worker/entrypoint.sh /usr/local/bin/worker-entrypoint
+COPY --chmod=755 grading-worker/runner-entrypoint.sh /usr/local/bin/runner-entrypoint
 
 WORKDIR /app
 COPY contracts/*.schema.json /app/contracts/

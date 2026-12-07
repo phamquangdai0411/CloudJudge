@@ -77,6 +77,12 @@ class WorkerMetrics:
             buckets=QUEUE_WAIT_BUCKETS,
             registry=self.registry,
         )
+        self.end_to_end = Histogram(
+            "cloudjudge_worker_end_to_end_seconds",
+            "Job creation to successful completed-event delivery (may include retries)",
+            buckets=(1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1800, 3600, 7200),
+            registry=self.registry,
+        )
         self.grading_duration = Histogram(
             "cloudjudge_worker_grading_duration_seconds",
             "Thời gian chấm một job (biên dịch + chạy mọi test)",
@@ -96,6 +102,15 @@ class WorkerMetrics:
             "1 khi Worker đang chấm một job, 0 khi rảnh",
             registry=self.registry,
         )
+
+    def observe_end_to_end(self, created_at: str, now: datetime) -> None:
+        try:
+            created = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+        except ValueError:
+            return
+        elapsed = (now - created).total_seconds()
+        if elapsed >= 0:
+            self.end_to_end.observe(elapsed)
 
     def observe_queue_wait(self, created_at: str, now: datetime) -> None:
         try:

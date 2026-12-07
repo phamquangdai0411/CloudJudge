@@ -22,7 +22,7 @@ from types import FrameType
 from . import __version__
 from .config import ConfigError, WorkerSettings
 from .contracts import JOB_SCHEMA, RESULT_SCHEMA, _validator
-from .sandbox import IsolateSandbox, SandboxError
+from .sandbox import IsolateSandbox, Limits, SandboxError
 
 logger = logging.getLogger("cloudjudge_worker")
 
@@ -35,6 +35,13 @@ def sandbox_self_test(sandbox: IsolateSandbox) -> None:
         box.write("probe.txt", b"ok")
         if box.read("probe.txt", 16) != b"ok":
             raise SandboxError("không ghi/đọc được file trong box")
+        result = box.run(
+            ("/usr/local/bin/cj-run", "/usr/bin/true"),
+            Limits(1, 3, 262144),
+            env={"PATH": "/usr/bin:/bin"},
+        )
+        if result.status != "OK" or result.exit_code != 0:
+            raise SandboxError("runtime process guard self-test failed")
 
 
 def main() -> int:
@@ -62,6 +69,21 @@ def main() -> int:
         )
         return 0
 
+    runner_socket = settings.runner_socket
+    if runner_socket:
+        from .runner import request
+
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            try:
+                if request(runner_socket, {"operation": "probe"}, timeout_s=2).get("ready") is True:
+                    return run_consumer(settings, None, runner_socket)
+            except (OSError, ValueError, RuntimeError):
+                pass  # runner may start after queue worker; do not claim any job yet
+            time.sleep(0.5)
+        logger.error("Runner not ready after 60 s; refusing jobs")
+        return 3
+
     sandbox = IsolateSandbox(settings.isolate_bin)
     try:
         sandbox_self_test(sandbox)
@@ -72,7 +94,9 @@ def main() -> int:
     return run_consumer(settings, sandbox)
 
 
-def run_consumer(settings: WorkerSettings, sandbox: IsolateSandbox) -> int:
+def run_consumer(
+    settings: WorkerSettings, sandbox: IsolateSandbox | None, runner_socket: str = ""
+) -> int:
     import redis  # nhập muộn: chế độ khung không cần thư viện Redis
 
     from .consumer import BLMOVE_TIMEOUT_S, Consumer, Heartbeat
@@ -103,12 +127,20 @@ def run_consumer(settings: WorkerSettings, sandbox: IsolateSandbox) -> int:
     signal.signal(signal.SIGTERM, on_signal)
     signal.signal(signal.SIGINT, on_signal)
 
+    from .runner import request
+
+    def execute(job: dict) -> dict:
+        if runner_socket:
+            return request(runner_socket, job)
+        assert sandbox is not None  # noqa: S101 -- local execution path only
+        return grade(job, sandbox, grader_config, box_id=0)
+
     consumer = Consumer(
         client,
         settings.queue_keys,
         settings.worker_id,
         settings.contracts_dir,
-        lambda job: grade(job, sandbox, grader_config, box_id=0),
+        execute,
         metrics=metrics,
     )
     # Job của lần chạy trước cùng WORKER_ID (container khởi động lại trong cùng Pod) -> về pending
