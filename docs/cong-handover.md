@@ -33,7 +33,7 @@ Output limit128KiB cho phép in10000số có dấu (tối đa120000byte); limitC
 Có preflight xác nhận kernelgVisor và fork hữu hạn bị chặn trước nhóm nguy hiểm; không chạy mã này trên host/runc.
 Kết quả qa/results/full-security.json;37skip ở smoke thường vẫn đúng điều kiện, không đổi chúng thành pass trong môi trường thiếu sandbox.
 Bằng chứng37ca không thay thế kiểm tra bài sát giới hạn/cleanup và thử nghiệm nghiên cứu. Corpus30bài qua API đã so tuần tự/đồng thời, không mismatch trong124lượt đó.
-Research schedules/3mode có ở load-tests/RESEARCH_VI.md và docs/scaling-modes.md; chưa chạy nghiên cứu mới.
+Research schedules/3mode có ở load-tests/RESEARCH_VI.md và docs/scaling-modes.md; trạng thái các pilot/lượt chính thức được ghi ở cuối tài liệu này.
 Chỉ chạy pilot/ma trận sau corpus/mismatch và phép đo đạt. Không gọi pilot là NCKH chính thức.
 
 ## Trạng thái Git và bằng chứng
@@ -92,4 +92,14 @@ tools/run_research_matrix.py chuẩn bịpilot/ma trận fixed-HPA-KEDA×steady-
 Pilot fixed/steady đã đủ300/300terminal vàdrain; đối soát độc lập0mismatch/falseTLE/system_error, maxlag1ms, p50/p95DB1484.771/10931.608ms.
 Giữreceiptlỗi ban đầu do đọc Ratekeyrate thay vìvalue, đã sửa parser vàtest2format; xem research/results/pilot-fixed-steady-20261208.
 Pilot KEDA/late60+240 đạt300/300terminal,0mismatch/falseTLE/system_error,lag1ms,observedmaxqueue178,worker1→2→1; p95khoảng410giây.
-Hai profile đã có pilot đạt cùngworkload hashes; không so sánh hai mode chỉ từ hai pilot khác profile. Ma trận30lượt đang chuẩn bị mở sau commit sạch. Xem load-tests/RESEARCH_VI.md.
+Hai profile đã có pilot đạt cùngworkload hashes; không so sánh hai mode chỉ từ hai pilot khác profile. Ma trận đầu đã mở ở commit a06bef6 và dừng ở lượt đầu do chất lượng sampler, chi tiết bên dưới. Xem load-tests/RESEARCH_VI.md.
+
+## Lượt chính thức đầu bị loại và sửa phép đo
+
+Commit `a06bef6` đã push và CI đạt 8/8 job. Protocol 30 lượt đã chạy lượt đầu KEDA/late, seed 43, ngày 2026-12-07 UTC. Lượt này nhận đủ 300 bài và chấm xong 300 bài, không mismatch/false TLE/system error. p95 DB là 584239.514 ms; HTTP lỗi khoảng 0.07986% trên 65116 request, khác với số submission và lỗi hệ thống khi chấm.
+
+Bộ đối soát đã dừng ma trận vì một gap sampler 38.50215 giây vượt ngưỡng 15 giây. Chưa có lượt chính thức đủ điều kiện, 29 lượt còn lại chưa chạy. Bằng chứng đầy đủ ở `research/results/rejected-keda-late-20261208`; giữ cả receipt độ đúng true và receipt chất lượng đo false.
+
+Collector được sửa để ba truy vấn độc lập chạy song song, timeout 3 giây mỗi lệnh, chu kỳ khởi đầu mẫu 5 giây; ghi `observation_span_ms` và lấy một mẫu trước khi khởi động client. Nếu không đọc được, ghi lỗi và bỏ mẫu đó, không coi queue bằng 0. Gate gap 15 giây và phủ hết timeline vẫn giữ nguyên. Chưa định vị được lệnh nào gây gap trong phiên bản cũ vì không có log thời lượng từng lệnh.
+
+Bản sửa qua 7 test công cụ. Điều kiện mở ma trận yêu cầu hai profile pilot đạt cùng workload và cùng `measurement_protocol` mới; hai pilot cũ không tự động được tái sử dụng để vượt gate này. Không đổi image, tài nguyên hoặc lịch tải nhằm che lỗi quan sát.
