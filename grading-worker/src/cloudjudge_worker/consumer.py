@@ -82,10 +82,13 @@ class Consumer:
         """Lấy và xử lý tối đa một job. Trả True nếu đã xử lý một job."""
         if self._dirty:  # lần trước lỗi giữa chừng: job có thể còn kẹt trong processing của mình
             self.requeue_own()
+        # Arm recovery BEFORE the blocking move: network failure can hide a successful move.
+        self._dirty = True
         raw = self._r.blmove(
             self._keys.pending, self.processing_key, timeout, src="RIGHT", dest="LEFT"
         )
         if raw is None:
+            self._dirty = False
             return False
         self._r.lpush(self._keys.inflight, self._worker_id)
         self._dirty = True

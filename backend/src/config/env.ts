@@ -61,6 +61,8 @@ const envSchema = z.object({
   CONTRACTS_DIR: optionalString,
 
   REDIS_QUEUE_PENDING: z.string().default('cloudjudge:grading:pending'),
+  REDIS_QUEUE_PROCESSING_PREFIX: z.string().default('cloudjudge:grading:processing'),
+  REDIS_QUEUE_INFLIGHT: z.string().default('cloudjudge:grading:inflight'),
   REDIS_RESULTS: z.string().default('cloudjudge:grading:results'),
   REDIS_RESULTS_PROCESSING_PREFIX: z.string().default('cloudjudge:grading:results:processing'),
   REDIS_HEARTBEAT_PREFIX: z.string().default('cloudjudge:grading:heartbeat'),

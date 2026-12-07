@@ -133,3 +133,27 @@ def test_restarted_worker_requeues_its_own_job(clients, contracts_dir, job_examp
     assert backend.llen(KEYS.inflight) == 0
     assert c.poll_once(1) is True
     assert len(completed_events(backend)) == 1
+
+
+def test_failure_before_inflight_is_recovered_with_real_redis(
+    clients, contracts_dir, job_example, monkeypatch
+):
+    worker, backend = clients
+    job, _ = push_job(backend, job_example)
+    c = Consumer(worker, KEYS, "w-tracking-fault", contracts_dir, outcome_ok)
+    real_lpush = worker.lpush
+
+    def fail_marker(name, *values):
+        if name == KEYS.inflight:
+            raise ConnectionError("injected tracking failure")
+        return real_lpush(name, *values)
+
+    monkeypatch.setattr(worker, "lpush", fail_marker)
+    with pytest.raises(ConnectionError):
+        c.poll_once(1)
+    assert backend.llen(c.processing_key) == 1
+    assert backend.llen(KEYS.inflight) == 0
+    monkeypatch.setattr(worker, "lpush", real_lpush)
+    assert c.poll_once(1)
+    assert backend.llen(c.processing_key) == 0
+    assert completed_events(backend)[0]["job_id"] == job["job_id"]

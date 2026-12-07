@@ -352,6 +352,19 @@ describe.skipIf(!hasInfra)('API với PostgreSQL + Redis thật', () => {
       await h.redis.del(h.keys.pending);
     });
 
+    it('recovers an orphan job with no inflight marker and no Worker process', async () => {
+      const orphan = `${h.keys.workerProcessingPrefix}:worker-gone`;
+      const alive = `${h.keys.workerProcessingPrefix}:worker-still-alive`;
+      await h.redis.lpush(orphan, 'orphan-job');
+      await h.redis.lpush(alive, 'active-job');
+      await h.redis.set(`${h.keys.heartbeatPrefix}:worker-still-alive`, '1', 'EX', 30);
+      expect(await h.reaper.reapWorkersOnce()).toBe(1);
+      expect(await h.redis.rpop(h.keys.pending)).toBe('orphan-job');
+      expect(await h.redis.llen(alive)).toBe(1);
+      expect(await h.redis.llen(orphan)).toBe(0);
+      await h.redis.del(alive);
+    });
+
     it('reaper trả kết quả của Backend đã chết về results, bỏ qua Backend còn heartbeat', async () => {
       const deadKey = `${h.keys.resultsProcessingPrefix}:backend-dead`;
       const aliveKey = `${h.keys.resultsProcessingPrefix}:backend-alive`;
