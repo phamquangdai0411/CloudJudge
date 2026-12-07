@@ -80,3 +80,8 @@ Vault/OPA/mã hóa/khảo sát/bài báo chưa được coi là hoàn thành tro
 |vowel-count|Đếm nguyên âm|5|AC|WA|
 |word-count|Đếm từ|5|AC|WA|
 |balanced-parentheses|Ngoặc đơn cân bằng|5|AC|WA|
+
+## QA sát giới hạn và cleanup
+
+qa/results/limits-cleanup.json:10lượt liên tiếp không tăng process (giữ3), không để lại file box; RAM12MiB/20MiB dưới/trên limit16MiB trả AC/MLE; wall1.8s/2.2s quanh wall2s trả AC/TLE; output65536/65537byte quanh64KiB trả AC/OLE. RAM phân loại maxRSS sau chạy, chưa hard cgroup kill đúng ngưỡng đề.
+qa/results/cpu-parity.json:calibrate input rồi cố định194444444vòng lặp và limit500ms;3baseline +10chạy theo cặp trên2runner đềuAC. Không giảm input hoặc tăng limit sau khi thấy mismatch. Đây là kiểm chứng corpus hữu hạn trên lab, không bảo đảm mọi bài sát limit.
