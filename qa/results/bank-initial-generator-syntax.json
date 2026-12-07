@@ -1,0 +1,970 @@
+{
+  "scope": "sequential actual worker->runner Unix RPC / Isolate gVisor; not API/queue throughput",
+  "time_utc": "2026-12-07T21:05:41.098902+00:00",
+  "records": [
+    {
+      "slug": "difference",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.625
+    },
+    {
+      "slug": "difference",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2182
+    },
+    {
+      "slug": "product",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2234
+    },
+    {
+      "slug": "product",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.4302
+    },
+    {
+      "slug": "max-two",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.327
+    },
+    {
+      "slug": "max-two",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1705
+    },
+    {
+      "slug": "parity",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.3117
+    },
+    {
+      "slug": "parity",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.3109
+    },
+    {
+      "slug": "sign",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2555
+    },
+    {
+      "slug": "sign",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2071
+    },
+    {
+      "slug": "leap-year",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1586
+    },
+    {
+      "slug": "leap-year",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1813
+    },
+    {
+      "slug": "triangle",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1609
+    },
+    {
+      "slug": "triangle",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1851
+    },
+    {
+      "slug": "min-three",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1953
+    },
+    {
+      "slug": "min-three",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.184
+    },
+    {
+      "slug": "sum-n",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1505
+    },
+    {
+      "slug": "sum-n",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1598
+    },
+    {
+      "slug": "factorial",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1344
+    },
+    {
+      "slug": "factorial",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2035
+    },
+    {
+      "slug": "digit-sum",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1767
+    },
+    {
+      "slug": "digit-sum",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1403
+    },
+    {
+      "slug": "reverse-number",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1626
+    },
+    {
+      "slug": "reverse-number",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1656
+    },
+    {
+      "slug": "gcd",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1553
+    },
+    {
+      "slug": "gcd",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.16
+    },
+    {
+      "slug": "lcm",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1225
+    },
+    {
+      "slug": "lcm",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1151
+    },
+    {
+      "slug": "prime",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 5,
+      "passed_count": 0,
+      "seconds": 0.1169
+    },
+    {
+      "slug": "prime",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 5,
+      "passed_count": 0,
+      "seconds": 0.1312
+    },
+    {
+      "slug": "divisor-count",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1437
+    },
+    {
+      "slug": "divisor-count",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1263
+    },
+    {
+      "slug": "fibonacci",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1965
+    },
+    {
+      "slug": "fibonacci",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1539
+    },
+    {
+      "slug": "power-two",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.183
+    },
+    {
+      "slug": "power-two",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2665
+    },
+    {
+      "slug": "array-max",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1461
+    },
+    {
+      "slug": "array-max",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1181
+    },
+    {
+      "slug": "array-sum",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1664
+    },
+    {
+      "slug": "array-sum",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.138
+    },
+    {
+      "slug": "count-even",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1347
+    },
+    {
+      "slug": "count-even",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1384
+    },
+    {
+      "slug": "reverse-array",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1551
+    },
+    {
+      "slug": "reverse-array",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1033
+    },
+    {
+      "slug": "sort-array",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1216
+    },
+    {
+      "slug": "sort-array",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1867
+    },
+    {
+      "slug": "first-index",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1801
+    },
+    {
+      "slug": "first-index",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.3061
+    },
+    {
+      "slug": "distinct-count",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2305
+    },
+    {
+      "slug": "distinct-count",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.4752
+    },
+    {
+      "slug": "second-largest",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.525
+    },
+    {
+      "slug": "second-largest",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2578
+    },
+    {
+      "slug": "palindrome",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2197
+    },
+    {
+      "slug": "palindrome",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2532
+    },
+    {
+      "slug": "vowel-count",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.195
+    },
+    {
+      "slug": "vowel-count",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.7743
+    },
+    {
+      "slug": "word-count",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2007
+    },
+    {
+      "slug": "word-count",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2082
+    },
+    {
+      "slug": "balanced-parentheses",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1796
+    },
+    {
+      "slug": "balanced-parentheses",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2972
+    }
+  ],
+  "failures": [
+    {
+      "slug": "difference",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.625
+    },
+    {
+      "slug": "difference",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2182
+    },
+    {
+      "slug": "product",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2234
+    },
+    {
+      "slug": "product",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.4302
+    },
+    {
+      "slug": "max-two",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.327
+    },
+    {
+      "slug": "max-two",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1705
+    },
+    {
+      "slug": "parity",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.3117
+    },
+    {
+      "slug": "parity",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.3109
+    },
+    {
+      "slug": "sign",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2555
+    },
+    {
+      "slug": "sign",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2071
+    },
+    {
+      "slug": "leap-year",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1586
+    },
+    {
+      "slug": "leap-year",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1813
+    },
+    {
+      "slug": "triangle",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1609
+    },
+    {
+      "slug": "triangle",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1851
+    },
+    {
+      "slug": "min-three",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1953
+    },
+    {
+      "slug": "min-three",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.184
+    },
+    {
+      "slug": "sum-n",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1505
+    },
+    {
+      "slug": "sum-n",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1598
+    },
+    {
+      "slug": "factorial",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1344
+    },
+    {
+      "slug": "factorial",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2035
+    },
+    {
+      "slug": "digit-sum",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1767
+    },
+    {
+      "slug": "digit-sum",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1403
+    },
+    {
+      "slug": "reverse-number",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1626
+    },
+    {
+      "slug": "reverse-number",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1656
+    },
+    {
+      "slug": "gcd",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1553
+    },
+    {
+      "slug": "gcd",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.16
+    },
+    {
+      "slug": "lcm",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1225
+    },
+    {
+      "slug": "lcm",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1151
+    },
+    {
+      "slug": "prime",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 5,
+      "passed_count": 0,
+      "seconds": 0.1169
+    },
+    {
+      "slug": "prime",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 5,
+      "passed_count": 0,
+      "seconds": 0.1312
+    },
+    {
+      "slug": "divisor-count",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1437
+    },
+    {
+      "slug": "divisor-count",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1263
+    },
+    {
+      "slug": "fibonacci",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1965
+    },
+    {
+      "slug": "fibonacci",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1539
+    },
+    {
+      "slug": "power-two",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.183
+    },
+    {
+      "slug": "power-two",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2665
+    },
+    {
+      "slug": "array-max",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1461
+    },
+    {
+      "slug": "array-max",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1181
+    },
+    {
+      "slug": "array-sum",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1664
+    },
+    {
+      "slug": "array-sum",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.138
+    },
+    {
+      "slug": "count-even",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1347
+    },
+    {
+      "slug": "count-even",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1384
+    },
+    {
+      "slug": "reverse-array",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1551
+    },
+    {
+      "slug": "reverse-array",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1033
+    },
+    {
+      "slug": "sort-array",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1216
+    },
+    {
+      "slug": "sort-array",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1867
+    },
+    {
+      "slug": "first-index",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1801
+    },
+    {
+      "slug": "first-index",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.3061
+    },
+    {
+      "slug": "distinct-count",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2305
+    },
+    {
+      "slug": "distinct-count",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.4752
+    },
+    {
+      "slug": "second-largest",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.525
+    },
+    {
+      "slug": "second-largest",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2578
+    },
+    {
+      "slug": "palindrome",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2197
+    },
+    {
+      "slug": "palindrome",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2532
+    },
+    {
+      "slug": "vowel-count",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.195
+    },
+    {
+      "slug": "vowel-count",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.7743
+    },
+    {
+      "slug": "word-count",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2007
+    },
+    {
+      "slug": "word-count",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2082
+    },
+    {
+      "slug": "balanced-parentheses",
+      "variant": "reference",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.1796
+    },
+    {
+      "slug": "balanced-parentheses",
+      "variant": "wrong",
+      "verdict": "compile_error",
+      "test_count": 4,
+      "passed_count": 0,
+      "seconds": 0.2972
+    }
+  ],
+  "expected_jobs": 60,
+  "completed_jobs": 60
+}

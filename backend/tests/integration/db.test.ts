@@ -19,16 +19,18 @@ describe.skipIf(!hasInfra)('migration và nạp đề', () => {
   });
 
   it('nạp lại đề không đổi -> unchanged; đổi bộ test -> tăng version', async () => {
-    expect(await importProblems(h.pool, repoPath('problems'))).toEqual([
-      { slug: 'sample-sum', action: 'unchanged', version: 1 },
-    ]);
+    const first = await importProblems(h.pool, repoPath('problems'));
+    expect(first).toHaveLength(31);
+    expect(first.every(p => p.action === 'unchanged' && p.version === 1)).toBe(true);
+    expect((await h.pool.query('SELECT count(*)::int AS n FROM problems')).rows[0].n).toBe(31);
     await h.pool.query(
       `UPDATE test_cases SET expected_output = 'sai' WHERE ord = 2
          AND problem_id = (SELECT id FROM problems WHERE slug = 'sample-sum')`,
     );
-    expect(await importProblems(h.pool, repoPath('problems'))).toEqual([
-      { slug: 'sample-sum', action: 'updated', version: 2 },
-    ]);
+    const changed = await importProblems(h.pool, repoPath('problems'));
+    expect(changed.filter(p => p.action !== 'unchanged')).toEqual([{slug:'sample-sum',action:'updated',version:2}]);
+    expect(changed).toHaveLength(31);
+    expect((await h.pool.query('SELECT count(*)::int AS n FROM problems')).rows[0].n).toBe(31);
     const { rows } = await h.pool.query<{ n: string }>(
       `SELECT count(*) AS n FROM test_cases t JOIN problems p ON p.id = t.problem_id WHERE p.slug = 'sample-sum'`,
     );

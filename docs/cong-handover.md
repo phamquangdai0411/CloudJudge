@@ -13,9 +13,13 @@ Backend quyền sở hữu vẫn là nguồn kiểm soát, không thay bằng �
 
 ## Bộ đề
 
-Chưa triển khai đủ30bài trong đợt này; hiện có sample-sum. Không ghi placeholder thành bài đã hoàn thiện.
-Cần mỗi bài statement/tests, oracle độc lập, lời giải chuẩn và sai, kiểm qua worker gVisor thật,
-seed test idempotent và kiểm tra không lọt hidden tests/reference vào API/frontend.
+Đã tạo30bài mới ngoài sample-sum, tại problems/<slug>; qa/reference và qa/wrong giữ lời giải ngoài frontend.
+Bộ test nhỏ đầu tiên qua runner thật:60/60 lượt đúng dự kiến (30AC/30WA). Bộ bổ sung biên10000phần tử/ký tự cũng60/60đúng dự kiến; xem qa/results/bank-sequential.json.
+Golden output khai báo riêng, không sinh bằng cách chạy lời giải chuẩn; kết quả runner đối chiếu golden này.
+Lần đầu sinh nguồn bị lỗi escape nên CE, đã giữ bank-initial-generator-syntax.json và sửa; không coi đó là lỗi sandbox.
+Importer trên DB test riêng đã kiểm tra31slug (gồm sample-sum), import lại unchanged/không tăng số bản ghi; đổi một bộ test chỉ tăng version bài đó.
+Chưa seed bộ mới lên cluster/API và chưa kiểm tra API queue end-to-end cho cả30bài; bước này vẫn cần thực hiện.
+Output limit128KiB cho phép in10000số có dấu (tối đa120000byte); limitCPU1000ms/RAM256MiB cho bài cơ bản, còn cần QA dưới tải.
 
 ## QA và thử nghiệm
 
@@ -30,5 +34,42 @@ Chỉ chạy pilot/ma trận sau corpus/mismatch và phép đo đạt. Không g�
 Nhóm nối Web với API đã qua npm run check trong Node24 với PostgreSQL17/Redis8 test riêng:
 lint/typecheck/test/build đạt. Commit nhóm này ghi trong git log; browser/two-account UI chưa nghiệm thu.
 Log local audit/logs/cong-web-build.log và cong-web-check.log, không commit log.
-Lab cloudjudge-remediation vẫn Ready lúc bắt đầu; cần load image frontend mới trước browser E2E.
+Web commit4cac7e4 đã push. Image frontend mới build/load/rollout thành công.
+Browser inventory hiện rỗng, createBrowserTab(iab) trả Browser is not available: iab; chưa có kiểm chứng UI bằng trình duyệt.
+Không đổi hạn chế bảo mật/certificate để vượt bước này; vẫn tiếp tục kiểm tra độc lập bộ đề/worker.
 Vault/OPA/mã hóa/khảo sát/bài báo chưa được coi là hoàn thành trong đợt này.
+
+## Danh sách30bài mới đã kiểm qua runner thật
+
+|Slug|Bài|Số test|Chuẩn|Sai tiêu biểu|
+|---|---|---|---|---|
+|difference|Hiệu hai số|4|AC|WA|
+|product|Tích hai số|4|AC|WA|
+|max-two|Số lớn hơn|4|AC|WA|
+|parity|Chẵn hay lẻ|4|AC|WA|
+|sign|Dấu của số|4|AC|WA|
+|leap-year|Năm nhuận|4|AC|WA|
+|triangle|Kiểm tra tam giác|4|AC|WA|
+|min-three|Nhỏ nhất trong ba số|4|AC|WA|
+|sum-n|Tổng từ một đến n|4|AC|WA|
+|factorial|Giai thừa|4|AC|WA|
+|digit-sum|Tổng chữ số|4|AC|WA|
+|reverse-number|Đảo số nguyên|4|AC|WA|
+|gcd|Ước chung lớn nhất|5|AC|WA|
+|lcm|Bội chung nhỏ nhất|5|AC|WA|
+|prime|Kiểm tra số nguyên tố|6|AC|WA|
+|divisor-count|Đếm ước dương|4|AC|WA|
+|fibonacci|Số Fibonacci|4|AC|WA|
+|power-two|Lũy thừa của hai|4|AC|WA|
+|array-max|Phần tử lớn nhất|5|AC|WA|
+|array-sum|Tổng mảng|5|AC|WA|
+|count-even|Đếm phần tử chẵn|5|AC|WA|
+|reverse-array|Đảo mảng|5|AC|WA|
+|sort-array|Sắp xếp tăng dần|5|AC|WA|
+|first-index|Tìm vị trí đầu tiên|5|AC|WA|
+|distinct-count|Đếm giá trị phân biệt|5|AC|WA|
+|second-largest|Giá trị lớn thứ hai|5|AC|WA|
+|palindrome|Chuỗi đối xứng|5|AC|WA|
+|vowel-count|Đếm nguyên âm|5|AC|WA|
+|word-count|Đếm từ|5|AC|WA|
+|balanced-parentheses|Ngoặc đơn cân bằng|5|AC|WA|

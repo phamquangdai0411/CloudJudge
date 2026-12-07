@@ -1,0 +1,36 @@
+slug: parity
+title: Chẵn hay lẻ
+difficulty: easy
+tags:
+- co-ban
+allowed_languages:
+- c
+- cpp
+- python
+limits:
+  time_limit_ms: 1000
+  memory_limit_kb: 262144
+  output_limit_kb: 128
+checker:
+  type: token
+tests:
+- order: 1
+  input: tests/01.in
+  output: tests/01.out
+  weight: 1
+  sample: true
+- order: 2
+  input: tests/02.in
+  output: tests/02.out
+  weight: 1
+  sample: false
+- order: 3
+  input: tests/03.in
+  output: tests/03.out
+  weight: 1
+  sample: false
+- order: 4
+  input: tests/04.in
+  output: tests/04.out
+  weight: 1
+  sample: false
