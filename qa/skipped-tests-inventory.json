@@ -1,0 +1,273 @@
+{
+  "scope": "Static AST inventory; no submitted code executed by this inventory. Actual pass evidence in full-security.json.",
+  "skip_condition": "CJ_SANDBOX_TESTS != 1 OR isolate missing",
+  "execution_environment": "Disposable gVisor Pod, outer 1 CPU/1 GiB/deadline 300s, deny-all, no ServiceAccount token; verify runsc kernel and finite fork denial first. Never run attack payloads on host.",
+  "counts": {
+    "sandbox_integration": 17,
+    "security": 20,
+    "unique_total": 37,
+    "extra_preflight_repeat_not_counted": 1
+  },
+  "evidence": "qa/results/full-security.json",
+  "cases": [
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 59,
+      "test": "test_accepted",
+      "case": "case-1",
+      "requirement": "AC, điểm và thời gian/RAM của C/C++/Python"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 59,
+      "test": "test_accepted",
+      "case": "case-2",
+      "requirement": "AC, điểm và thời gian/RAM của C/C++/Python"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 59,
+      "test": "test_accepted",
+      "case": "case-3",
+      "requirement": "AC, điểm và thời gian/RAM của C/C++/Python"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 66,
+      "test": "test_wrong_answer_partial_score",
+      "case": "single",
+      "requirement": "WA và điểm từng test"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 82,
+      "test": "test_compile_error",
+      "case": "case-1",
+      "requirement": "CE và compile_output, test không được chạy"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 82,
+      "test": "test_compile_error",
+      "case": "case-2",
+      "requirement": "CE và compile_output, test không được chạy"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 82,
+      "test": "test_compile_error",
+      "case": "case-3",
+      "requirement": "CE và compile_output, test không được chạy"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 89,
+      "test": "test_time_limit_cpu",
+      "case": "single",
+      "requirement": "Dừng vòng lặp theo CPU"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 94,
+      "test": "test_time_limit_wall",
+      "case": "single",
+      "requirement": "Dừng ngủ/chờ theo wall time"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 110,
+      "test": "test_memory_limit",
+      "case": "case-1",
+      "requirement": "MLE cho C/Python"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 110,
+      "test": "test_memory_limit",
+      "case": "case-2",
+      "requirement": "MLE cho C/Python"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 124,
+      "test": "test_runtime_error",
+      "case": "case-1",
+      "requirement": "RE cho tín hiệu/exit khác 0/ngoại lệ"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 124,
+      "test": "test_runtime_error",
+      "case": "case-2",
+      "requirement": "RE cho tín hiệu/exit khác 0/ngoại lệ"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 124,
+      "test": "test_runtime_error",
+      "case": "case-3",
+      "requirement": "RE cho tín hiệu/exit khác 0/ngoại lệ"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 124,
+      "test": "test_runtime_error",
+      "case": "case-4",
+      "requirement": "RE cho tín hiệu/exit khác 0/ngoại lệ"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 129,
+      "test": "test_output_limit",
+      "case": "single",
+      "requirement": "OLE cho output quá giới hạn"
+    },
+    {
+      "file": "grading-worker/tests/test_sandbox_integration.py",
+      "line": 135,
+      "test": "test_example_job_from_contract",
+      "case": "single",
+      "requirement": "Job mẫu đúng hợp đồng"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 116,
+      "test": "test_attack_blocked",
+      "case": "localhost worker metrics",
+      "requirement": "Cô lập mạng, file, IPC, tiến trình và môi trường"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 116,
+      "test": "test_attack_blocked",
+      "case": "runner IPC socket",
+      "requirement": "Cô lập mạng, file, IPC, tiến trình và môi trường"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 116,
+      "test": "test_attack_blocked",
+      "case": "đọc /etc/shadow",
+      "requirement": "Cô lập mạng, file, IPC, tiến trình và môi trường"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 116,
+      "test": "test_attack_blocked",
+      "case": "đọc /etc/passwd của Worker",
+      "requirement": "Cô lập mạng, file, IPC, tiến trình và môi trường"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 116,
+      "test": "test_attack_blocked",
+      "case": "ghi vào /usr/bin",
+      "requirement": "Cô lập mạng, file, IPC, tiến trình và môi trường"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 116,
+      "test": "test_attack_blocked",
+      "case": "kết nối Internet",
+      "requirement": "Cô lập mạng, file, IPC, tiến trình và môi trường"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 116,
+      "test": "test_attack_blocked",
+      "case": "kết nối Kubernetes API",
+      "requirement": "Cô lập mạng, file, IPC, tiến trình và môi trường"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 116,
+      "test": "test_attack_blocked",
+      "case": "phân giải DNS",
+      "requirement": "Cô lập mạng, file, IPC, tiến trình và môi trường"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 116,
+      "test": "test_attack_blocked",
+      "case": "đọc box khác",
+      "requirement": "Cô lập mạng, file, IPC, tiến trình và môi trường"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 116,
+      "test": "test_attack_blocked",
+      "case": "thấy tiến trình khác",
+      "requirement": "Cô lập mạng, file, IPC, tiến trình và môi trường"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 116,
+      "test": "test_attack_blocked",
+      "case": "mount hệ thống file",
+      "requirement": "Cô lập mạng, file, IPC, tiến trình và môi trường"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 116,
+      "test": "test_attack_blocked",
+      "case": "đọc biến môi trường của Worker",
+      "requirement": "Cô lập mạng, file, IPC, tiến trình và môi trường"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 124,
+      "test": "test_private_tmp_does_not_reach_worker",
+      "case": "single",
+      "requirement": "Tmp riêng, không ghi ra Worker"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 132,
+      "test": "test_fork_bomb_contained",
+      "case": "single",
+      "requirement": "Giới hạn tạo tiến trình và cleanup"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 142,
+      "test": "test_infinite_loop_and_sleep_are_stopped",
+      "case": "case-1",
+      "requirement": "Dừng CPU loop/sleep vô hạn"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 142,
+      "test": "test_infinite_loop_and_sleep_are_stopped",
+      "case": "case-2",
+      "requirement": "Dừng CPU loop/sleep vô hạn"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 147,
+      "test": "test_huge_file_write_is_limited",
+      "case": "single",
+      "requirement": "Giới hạn file/output"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 152,
+      "test": "test_memory_bomb_contained",
+      "case": "single",
+      "requirement": "Giới hạn bộ nhớ trước payload cấp phát vô hạn"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 157,
+      "test": "test_kill_all_processes_does_not_hurt_worker",
+      "case": "single",
+      "requirement": "Mã nộp không giết được Worker"
+    },
+    {
+      "file": "grading-worker/tests/test_security.py",
+      "line": 165,
+      "test": "test_finite_process_creation_is_denied",
+      "case": "single",
+      "requirement": "Tạo tiến trình hữu hạn bị chặn; preflight trước fork bomb"
+    }
+  ]
+}

@@ -31,6 +31,7 @@ Output limit128KiB cho phép in10000số có dấu (tối đa120000byte); limitC
 6ca còn lại gồm fork bomb, hai loop/sleep, huge-file, memory bomb, kill-all.
 Đợt này đã chạy đủ37/37ca trên Pod gVisor dùng một lần,1CPU/1GiB,deny-all,noSA,deadline300s;86.45s, không bỏ assertion.
 Có preflight xác nhận kernelgVisor và fork hữu hạn bị chặn trước nhóm nguy hiểm; không chạy mã này trên host/runc.
+Danh mục đủ 37 ca, điều kiện và yêu cầu: [qa/SKIPPED_TESTS_VI.md](../qa/SKIPPED_TESTS_VI.md).
 Kết quả qa/results/full-security.json;37skip ở smoke thường vẫn đúng điều kiện, không đổi chúng thành pass trong môi trường thiếu sandbox.
 Bằng chứng37ca không thay thế kiểm tra bài sát giới hạn/cleanup và thử nghiệm nghiên cứu. Corpus30bài qua API đã so tuần tự/đồng thời, không mismatch trong124lượt đó.
 Research schedules/3mode có ở load-tests/RESEARCH_VI.md và docs/scaling-modes.md; trạng thái các pilot/lượt chính thức được ghi ở cuối tài liệu này.
@@ -103,3 +104,18 @@ Bộ đối soát đã dừng ma trận vì một gap sampler 38.50215 giây vư
 Collector được sửa để ba truy vấn độc lập chạy song song, timeout 3 giây mỗi lệnh, chu kỳ khởi đầu mẫu 5 giây; ghi `observation_span_ms` và lấy một mẫu trước khi khởi động client. Nếu không đọc được, ghi lỗi và bỏ mẫu đó, không coi queue bằng 0. Gate gap 15 giây và phủ hết timeline vẫn giữ nguyên. Chưa định vị được lệnh nào gây gap trong phiên bản cũ vì không có log thời lượng từng lệnh.
 
 Bản sửa qua 7 test công cụ. Điều kiện mở ma trận yêu cầu hai profile pilot đạt cùng workload và cùng `measurement_protocol` mới; hai pilot cũ không tự động được tái sử dụng để vượt gate này. Không đổi image, tài nguyên hoặc lịch tải nhằm che lỗi quan sát.
+
+## Retry, job trùng, worker restart và sự kiện khác thứ tự
+
+Phần queue/consumer không thay đổi trong đợt Web/bộ đề này; sử dụng lại bằng chứng kiểm định trước, không gọi đó là một lần fault-injection mới trong lúc benchmark.
+
+| Tình huống | Bằng chứng | Phạm vi/giới hạn |
+|---|---|---|
+| Worker bị xóa khi có processing claim | [worker-crash.json](../audit/evidence/remediation-20261208/worker-crash.json) | Năm bài C/C++/Python sau phục hồi đúng AC/WA/CE; bài đầu E2E 37.424s, không phải thời gian reaper thuần |
+| Worker chết/restart, heartbeat hết hạn | [test_consumer_redis.py:83](../grading-worker/tests/test_consumer_redis.py#L83), [122](../grading-worker/tests/test_consumer_redis.py#L122) | Redis ACL thật trong suite trước; không chứng minh mọi instruction crash window |
+| Hai reaper và job trùng | [test_reaper.py:63](../grading-worker/tests/test_reaper.py#L63) | Reaper không phát trùng trong test; mô hình tổng thể vẫn at-least-once |
+| Completed rồi started/duplicate | [api.test.ts:178](../backend/tests/integration/api.test.ts#L178) | DB thật giữ trạng thái terminal, không bị sự kiện cũ ghi đè; CI a06bef6 đạt |
+| Retry vượt giới hạn | [test_consumer.py:159](../grading-worker/tests/test_consumer.py#L159) | Kết thúc system_error/dead thay vì retry vô hạn; chưa có delayed backoff riêng cho outage |
+| Lỗi Redis trước ACK | [test_consumer.py:221](../grading-worker/tests/test_consumer.py#L221) | Test requeue_own; chấm lặp có thể xảy ra, không cam kết exactly-once |
+
+Giới hạn vận hành đầy đủ ở [REMEDIATION_VI.md](../audit/REMEDIATION_VI.md) và [remediation-handover.md](remediation-handover.md). Những kiểm tra này không chứng minh RPO0 khi mất storage, không thay backup hoặc đối soát bài kẹt.
