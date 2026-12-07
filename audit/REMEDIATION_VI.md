@@ -49,3 +49,11 @@ Kiểm chứng: 120 passed,39 skipped trong container không mạng, read-only s
 ruff check/format. Log local remediation-m3-safe-logs.log không commit.
 Đây mới là bảo vệ log worker, không chứng nhận toàn hệ thống không rò dữ liệu; runner riêng,
 gVisor, giới hạn và độ đúng dưới tải còn chưa nghiệm thu.
+
+## Mốc 4 — cấu hình ba mode (chỉ validation offline)
+
+Bảo vệ log worker commit da0b70a đã push thành công.
+Thêm fixed/HPA-worker/KEDA-pending-only, min1/max2 cùng resources; không đồng thời hai controller worker.
+check_scaling_modes.py render cả ba và kiểm tra tài nguyên/controller đạt. set_scaling_mode.py chỉ nhận
+context test cloudjudge-* tường minh, đợi controller cũ được bỏ trước apply. Chưa chạy công cụ chuyển mode
+vì chưa dựng cụm; max2 chỉ là pilot, không chứng minh hết false TLE hay đã tối ưu.
