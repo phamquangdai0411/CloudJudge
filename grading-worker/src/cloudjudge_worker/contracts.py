@@ -32,11 +32,29 @@ def _validator(contracts_dir: Path, schema_name: str) -> Draft202012Validator:
 def validate(contracts_dir: Path, schema_name: str, message: Any) -> None:
     """Ném ContractViolation nếu message không hợp lệ (liệt kê mọi lỗi, sắp theo vị trí)."""
     validator = _validator(contracts_dir.resolve(), schema_name)
-    errors = sorted(validator.iter_errors(message), key=lambda e: list(e.absolute_path))
+    errors = sorted(validator.iter_errors(message), key=lambda e: str(list(e.absolute_path)))
+
+    # Schema field names are trusted; message values and unknown property names are not.
+    def fields(value: Any) -> set[str]:
+        if isinstance(value, dict):
+            own = set(value.get("properties", {}))
+            return own.union(*(fields(v) for v in value.values()))
+        if isinstance(value, list):
+            return set().union(*(fields(v) for v in value))
+        return set()
+
+    allowed = fields(validator.schema)
+
+    def safe_path(path: Any) -> str:
+        return (
+            "/".join(str(p) if isinstance(p, int) or p in allowed else "<field>" for p in path)
+            or "(root)"
+        )
+
     if errors:
         raise ContractViolation(
             schema_name,
-            [f"{'/'.join(map(str, e.absolute_path)) or '(root)'}: {e.message}" for e in errors],
+            [f"{safe_path(e.absolute_path)}: {e.validator}" for e in errors],
         )
 
 
