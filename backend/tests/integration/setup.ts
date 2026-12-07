@@ -44,6 +44,9 @@ export async function createHarness(options: { rateLimit?: number } = {}): Promi
     SUBMISSION_RATE_LIMIT_PER_MIN: String(options.rateLimit ?? 0),
     BACKEND_INSTANCE_ID: 'backend-test',
     REDIS_QUEUE_PENDING: `${prefix}:pending`,
+    REDIS_QUEUE_PROCESSING_PREFIX: `${prefix}:processing`,
+    REDIS_QUEUE_DEAD: `${prefix}:dead`,
+    REDIS_QUEUE_INFLIGHT: `${prefix}:inflight`,
     REDIS_RESULTS: `${prefix}:results`,
     REDIS_RESULTS_PROCESSING_PREFIX: `${prefix}:results:processing`,
     REDIS_HEARTBEAT_PREFIX: `${prefix}:heartbeat`,
@@ -73,6 +76,8 @@ export async function createHarness(options: { rateLimit?: number } = {}): Promi
         logger,
       ),
       validateJob: contracts.job,
+      redis,
+      keys,
       onQueued: () => undefined,
     },
   });
