@@ -10,3 +10,5 @@ K6exit0, rawmetrics vàDB thật đã đúng; đã sửa parser, thêm fixture r
 independent-analysis.json kiểm lại từngID/source-hash/verdict/timestamp và rawmetric, xác nhận passed=true.
 Không ghi đè receipt lỗi hoặc biến lỗiparser thành lỗi ứng dụng. Có sourcehash vàimageID trongconditions;
 không có rawsource/token/password, log thô chỉ ở audit/logs (ignored).
+
+Bản archive chuẩn hóa LF; sha256-raw-local.json giữ hash byte local trước chuẩn hóa; sha256.json cho bảnLF. independent-analysis-v2.json bổ sung gate sampler gap≤15s/phủ toàn bộsubmission, không đổi receipt gốc.

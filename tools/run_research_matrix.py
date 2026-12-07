@@ -3,8 +3,10 @@ import argparse,base64,csv,hashlib,itertools,json,os,random,statistics,subproces
 from datetime import datetime,timezone
 from pathlib import Path
 from research_receipts import metric_values,metric_rate
+from research_protocol import schedule
 ROOT=Path(__file__).resolve().parents[1];LAB=ROOT/'audit';BASE=['kubectl','--kubeconfig',str(LAB/'kubeconfig-remediation'),'--context','cloudjudge-remediation']
 parser=argparse.ArgumentParser();group=parser.add_mutually_exclusive_group(required=True);group.add_argument('--pilot',action='store_true');group.add_argument('--matrix',action='store_true');parser.add_argument('--mode',choices=['fixed','hpa','keda'],default='fixed');parser.add_argument('--profile',choices=['steady','late'],default='steady');parser.add_argument('--seed',type=int,default=42);parser.add_argument('--repeats',type=int,default=5);a=parser.parse_args()
+if not 1<=a.seed<=0xffffffff or (a.matrix and a.repeats<5):parser.error('positive uint32 seed and at least five matrix repeats required')
 ENV=dict(os.environ,KUBECONFIG=str(LAB/'kubeconfig-remediation'))
 OUT=LAB/'logs/research-matrix';OUT.mkdir(parents=True,exist_ok=True)
 def run(args,body=None,timeout=60,check=True):
@@ -18,14 +20,14 @@ def obj(args):return json.loads(k(args))
 def now():return datetime.now(timezone.utc).isoformat()
 def hashes():return {str(p.relative_to(ROOT)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest() for p in list((ROOT/'load-tests/lib').glob('*.js'))+[ROOT/'load-tests/research-submit.js']}
 assert [n['metadata']['name'] for n in obj(['get','nodes','-o','json'])['items']]==['cloudjudge-remediation']
-assert a.repeats>=5 and 0<=a.seed<=0xffffffff
+assert 1<=a.seed<=0xffffffff
 # Functional gates are required even for a measurement pilot.
 bank=json.loads((ROOT/'qa/results/bank-api.json').read_text(encoding='utf-8'));assert len(bank['results'])==2 and all(len(rows)==62 and all(r['actual']==r['expected'] for r in rows) for rows in bank['results'].values())
 cpu=json.loads((ROOT/'qa/results/cpu-parity.json').read_text(encoding='utf-8'));assert not cpu['failures'] and len(cpu['parallel'])>=10
 security=json.loads((ROOT/'qa/results/full-security.json').read_text(encoding='utf-8'));assert security['unique_sandbox_security_tests_passed']==37
 cleanup=json.loads((ROOT/'qa/results/limits-cleanup.json').read_text(encoding='utf-8'));assert cleanup['controller_exit']==0 and all(r['actual']==r['expected'] for r in cleanup['records'] if 'actual' in r) and any(r.get('cleanup',{}).get('stable') for r in cleanup['records'])
 if a.matrix:
- assert run(['git','-c','safe.directory='+ROOT.as_posix(),'diff','--name-only']).stdout.strip()=='','Commit tracked changes before official matrix'
+ assert run(['git','-c','safe.directory='+ROOT.as_posix(),'status','--porcelain','--untracked-files=no']).stdout.strip()=='','Commit tracked changes before official matrix'
  unknown=run(['git','-c','safe.directory='+ROOT.as_posix(),'ls-files','--others','--exclude-standard']).stdout.splitlines();assert all(p.startswith('audit/') for p in unknown),'Commit new source before official matrix'
  pilots=[json.loads(p.read_text(encoding='utf-8')) for p in OUT.glob('*/independent-analysis.json')]
  assert {'steady','late'}.issubset({p['profile'] for p in pilots if p.get('pilot') and p.get('independent_passed') and p.get('workload_hashes')==hashes()}),'Two successful full-duration profile pilots required'
@@ -48,7 +50,7 @@ protocol_head=run(['git','-c','safe.directory='+ROOT.as_posix(),'rev-parse','HEA
 protocol_hashes=hashes();signatures=[]
 def execute(mode,profile,seed,repeat):
  if a.matrix:
-  assert run(['git','-c','safe.directory='+ROOT.as_posix(),'rev-parse','HEAD']).stdout.strip()==protocol_head and not run(['git','-c','safe.directory='+ROOT.as_posix(),'diff','--name-only']).stdout.strip(),'Source changed during matrix'
+  assert run(['git','-c','safe.directory='+ROOT.as_posix(),'rev-parse','HEAD']).stdout.strip()==protocol_head and not run(['git','-c','safe.directory='+ROOT.as_posix(),'status','--porcelain','--untracked-files=no']).stdout.strip(),'Source changed during matrix'
   assert hashes()==protocol_hashes,'Workload changed during matrix'
  run_id=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ').lower()+'-'+mode+'-'+profile+'-'+str(repeat)+'-'+uuid.uuid4().hex[:6]
  out=OUT/run_id;out.mkdir();name='cj-k6-'+uuid.uuid4().hex[:12]
@@ -65,16 +67,21 @@ def execute(mode,profile,seed,repeat):
  unfinished=db("SELECT count(*) AS n FROM submissions WHERE status IN ('queued','running');",run_id)
  assert int(list(csv.DictReader(unfinished.splitlines()))[0]['n'])==0,'Reconcile unfinished submissions before measuring'
  pods=obj(['get','pods','-A','-o','json'])['items'];deployment=obj(['-n','cloudjudge-judge','get','deployment','grading-worker','-o','json'])['spec']
- conditions={'run_id':run_id,'started_at':now(),'pilot':a.pilot,'mode':mode,'profile':profile,'seed':seed,'repeat':repeat,'head':run(['git','-c','safe.directory='+ROOT.as_posix(),'rev-parse','HEAD']).stdout.strip(),'tracked_dirty':bool(run(['git','-c','safe.directory='+ROOT.as_posix(),'diff','--name-only']).stdout.strip()),'workload_hashes':hashes(),'tool_hash':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'source_corpus':'six versioned sample-sum solutions in load-tests/lib/common.js; 30-problem bank is separate correctness corpus','node_capacity':obj(['get','nodes','-o','json'])['items'][0]['status']['capacity'],'outer_node_quota':run(['docker','inspect','--format','{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}','cloudjudge-remediation']).stdout.strip(),'worker_resources':{c['name']:c['resources'] for c in deployment['template']['spec']['containers']},'worker_runtime':deployment['template']['spec']['runtimeClassName'],'worker_hpa':obj(['-n','cloudjudge-judge','get','hpa','-o','json'])['items'],'worker_scaledobjects':obj(['-n','cloudjudge-judge','get','scaledobject','-o','json'])['items'],'metric_server_args':obj(['-n','kube-system','get','deployment','metrics-server','-o','json'])['spec']['template']['spec']['containers'][0]['args'],'images':[{'namespace':p['metadata']['namespace'],'pod':p['metadata']['name'],'containers':[{key:c.get(key) for key in ['name','image','imageID']} for c in p['status'].get('containerStatuses',[])]} for p in pods if p['metadata']['namespace'] in ['cloudjudge','cloudjudge-judge']],'client_image':json.loads(run(['docker','image','inspect','grafana/k6:2.4.0']).stdout)[0]['Id'],'client_limits':{'cpu':1,'memory':'1GiB','pids':128},'tls':'CA and hostname verified, direct test Ingress via private Docker network'}
+ conditions={'run_id':run_id,'started_at':now(),'pilot':a.pilot,'mode':mode,'profile':profile,'seed':seed,'repeat':repeat,'head':run(['git','-c','safe.directory='+ROOT.as_posix(),'rev-parse','HEAD']).stdout.strip(),'tracked_dirty':bool(run(['git','-c','safe.directory='+ROOT.as_posix(),'status','--porcelain','--untracked-files=no']).stdout.strip()),'workload_hashes':hashes(),'tool_hash':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'source_corpus':'six versioned sample-sum solutions in load-tests/lib/common.js; 30-problem bank is separate correctness corpus','node_capacity':obj(['get','nodes','-o','json'])['items'][0]['status']['capacity'],'outer_node_quota':run(['docker','inspect','--format','{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}','cloudjudge-remediation']).stdout.strip(),'worker_resources':{c['name']:c['resources'] for c in deployment['template']['spec']['containers']},'worker_runtime':deployment['template']['spec']['runtimeClassName'],'worker_hpa':obj(['-n','cloudjudge-judge','get','hpa','-o','json'])['items'],'worker_scaledobjects':obj(['-n','cloudjudge-judge','get','scaledobject','-o','json'])['items'],'metric_server_args':obj(['-n','kube-system','get','deployment','metrics-server','-o','json'])['spec']['template']['spec']['containers'][0]['args'],'images':[{'namespace':p['metadata']['namespace'],'pod':p['metadata']['name'],'containers':[{key:c.get(key) for key in ['name','image','imageID']} for c in p['status'].get('containerStatuses',[])]} for p in pods if p['metadata']['namespace'] in ['cloudjudge','cloudjudge-judge']],'client_image':json.loads(run(['docker','image','inspect','grafana/k6:2.4.0']).stdout)[0]['Id'],'client_limits':{'cpu':1,'memory':'1GiB','pids':128},'tls':'CA and hostname verified, direct test Ingress via private Docker network','tls_ca_sha256':hashlib.sha256(ca).hexdigest()}
  backend_template=obj(['-n','cloudjudge','get','deployment','backend','-o','json'])['spec']['template']['spec']
  referenced_maps={e['configMapRef']['name'] for c in backend_template['containers'] for e in c.get('envFrom',[]) if 'configMapRef' in e}
  public_maps=[cm for cm in obj(['-n','cloudjudge','get','configmaps','-o','json'])['items'] if cm['metadata']['name'] in referenced_maps]
  conditions['backend_public_config']={key:cm.get('data',{}).get(key) for cm in public_maps for key in ['SUBMISSION_RATE_LIMIT_PER_MIN','ALLOW_REGISTRATION'] if key in cm.get('data',{})}
  conditions['backend_hpa']=obj(['-n','cloudjudge','get','hpa','backend','-o','json'])['spec']
  conditions['backend_resources']={c['name']:c['resources'] for c in obj(['-n','cloudjudge','get','deployment','backend','-o','json'])['spec']['template']['spec']['containers']}
+ conditions['runtime_class']=obj(['get','runtimeclass','gvisor','-o','json'])['handler']
+ assert conditions['runtime_class']=='runsc','Unexpected runtime handler'
+ ready_worker=next(p['metadata']['name'] for p in pods if p['metadata']['namespace']=='cloudjudge-judge' and p['metadata'].get('labels',{}).get('app.kubernetes.io/name')=='grading-worker' and not p['metadata'].get('deletionTimestamp') and any(c.get('type')=='Ready' and c.get('status')=='True' for c in p.get('status',{}).get('conditions',[])))
+ conditions['runner_kernel']=k(['-n','cloudjudge-judge','exec',ready_worker,'-c','runner','--','uname','-r']).strip()
+ assert 'gvisor' in conditions['runner_kernel'],'Real gVisor kernel not observed'
  conditions['client_repo_digests']=json.loads(run(['docker','image','inspect',conditions['client_image']]).stdout)[0].get('RepoDigests',[])
  core_images=sorted({(c['name'],c.get('imageID')) for p in conditions['images'] for c in p['containers'] if c['name'] in ['backend','worker','runner']})
- signature=json.dumps({'resources':conditions['worker_resources'],'quota':conditions['outer_node_quota'],'images':core_images,'backend_resources':conditions['backend_resources'],'backend_hpa':conditions['backend_hpa'],'public_config':conditions['backend_public_config']},sort_keys=True)
+ signature=json.dumps({'resources':conditions['worker_resources'],'quota':conditions['outer_node_quota'],'images':core_images,'backend_resources':conditions['backend_resources'],'backend_hpa':conditions['backend_hpa'],'public_config':conditions['backend_public_config'],'runtime_handler':conditions['runtime_class'],'kernel':conditions['runner_kernel'],'tls_ca':conditions['tls_ca_sha256']},sort_keys=True)
  if a.matrix:
   if signatures:assert signature==signatures[0],'Resources, images or rate-limit changed across official runs'
   else:signatures.append(signature)
@@ -86,15 +93,26 @@ def execute(mode,profile,seed,repeat):
   with (out/'samples.csv').open('w',newline='',encoding='utf-8') as stream:
    writer=csv.DictWriter(stream,fieldnames=['time_utc','worker_desired','worker_ready','backend_ready','backend_desired','pending','inflight']);writer.writeheader()
    while True:
-    s=sample();writer.writerow(s);stream.flush()
+    try:
+     s=sample();writer.writerow(s);stream.flush()
+    except (subprocess.TimeoutExpired,RuntimeError,ValueError) as exc:
+     with (out/'observation-errors.jsonl').open('a',encoding='utf-8') as errors:errors.write(json.dumps({'utc':now(),'error_class':type(exc).__name__})+'\n')
+     (OUT/'progress.json').write_text(json.dumps({'run_id':run_id,'phase':'observation_unavailable','elapsed_seconds':round(time.monotonic()-started),'k6_cli_running':child.poll() is None,'error_class':type(exc).__name__},indent=2),encoding='utf-8')
+     if time.monotonic()-started>4800:raise RuntimeError('Experiment deadline exceeded while observation unavailable')
+     time.sleep(5);continue
+    client_finished=False
     if child.poll() is not None:
+     # A Docker CLI transport failure does not prove its workload container stopped.
+     try:client_finished=not json.loads(run(['docker','inspect',name]).stdout)[0]['State']['Running']
+     except (subprocess.TimeoutExpired,RuntimeError,ValueError):pass
+    if client_finished:
      if deadline is None:deadline=time.monotonic()+1800
      stable=s['pending']==s['inflight']==0 and s['worker_desired']==s['worker_ready']==1
      empty_since=(empty_since or time.monotonic()) if stable else None
      if empty_since and time.monotonic()-empty_since>=50:break
      if time.monotonic()>=deadline:raise RuntimeError('Drain did not reach stable minimum')
     if time.monotonic()-started>4800:raise RuntimeError('Bounded experiment deadline exceeded')
-    (OUT/'progress.json').write_text(json.dumps({'run_id':run_id,'mode':mode,'profile':profile,'pilot':a.pilot,'elapsed_seconds':round(time.monotonic()-started),'k6_running':child.poll() is None,'sample':s},indent=2),encoding='utf-8')
+    (OUT/'progress.json').write_text(json.dumps({'run_id':run_id,'mode':mode,'profile':profile,'pilot':a.pilot,'elapsed_seconds':round(time.monotonic()-started),'k6_running':not client_finished,'k6_cli_running':child.poll() is None,'container_terminal_confirmed':client_finished,'sample':s},indent=2),encoding='utf-8')
     time.sleep(5)
   state=json.loads(run(['docker','inspect',name]).stdout)[0]['State']
  finally:
@@ -112,9 +130,6 @@ def execute(mode,profile,seed,repeat):
  assert passed,'Experiment failed; retained raw evidence, matrix halted'
  return receipt
 jobs=[(a.mode,a.profile,a.seed,0)] if a.pilot else []
-if a.matrix:
- for repeat in range(1,a.repeats+1):
-  combos=list(itertools.product(['fixed','hpa','keda'],['steady','late']));random.Random(a.seed+repeat).shuffle(combos)
-  jobs.extend((mode,profile,(a.seed+repeat)&0xffffffff,repeat) for mode,profile in combos)
+if a.matrix:jobs=schedule(a.seed,a.repeats)
 (OUT/('protocol-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'.json')).write_text(json.dumps({'pilot':a.pilot,'jobs':jobs,'minimum_repeats_per_combination':5,'halt_on_failure':True},indent=2)+'\n',encoding='utf-8')
 for job in jobs:execute(*job)
