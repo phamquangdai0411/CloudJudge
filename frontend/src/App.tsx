@@ -1,114 +1,38 @@
-import { BackendStatus } from './components/BackendStatus'
-
-const roles = [
-  {
-    title: 'Sinh viên',
-    items: [
-      'Đăng ký, đăng nhập',
-      'Tìm kiếm, lọc bài tập theo độ khó',
-      'Viết mã trực tiếp với Monaco Editor',
-      'Nộp bài, theo dõi trạng thái chấm',
-      'Xem điểm, thời gian chạy, bộ nhớ, lịch sử nộp',
-    ],
-  },
-  {
-    title: 'Giảng viên',
-    items: [
-      'Quản lý sinh viên và lớp học',
-      'Quản lý đề bài, test case',
-      'Theo dõi kết quả chấm',
-      'Thống kê điểm và tiến độ học tập',
-    ],
-  },
-  {
-    title: 'Quản trị viên',
-    items: [
-      'Giám sát hàng đợi chấm bài',
-      'Theo dõi trạng thái Worker',
-      'Theo dõi hiệu năng hệ thống',
-      'Quản lý hoạt động chấm bài',
-    ],
-  },
-]
-
-const stack = [
-  'React + TypeScript + Vite',
-  'Node.js + Express',
-  'PostgreSQL',
-  'Redis (hàng đợi)',
-  'Python Worker + Isolate',
-  'Kubernetes + HPA/KEDA',
-  'Prometheus + Grafana',
-  'GitHub Actions',
-]
-
-export default function App() {
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-2">
-            <img src="/favicon.svg" alt="" className="h-7 w-7" />
-            <span className="text-xl font-bold tracking-tight text-slate-900">CloudJudge</span>
-          </div>
-          <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">
-            Giai đoạn 1 — Nền móng
-          </span>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-10 px-6 py-10">
-        <section>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Hệ thống chấm bài lập trình tự động trên Kubernetes
-          </h1>
-          <p className="mt-3 max-w-3xl text-lg text-slate-600">
-            CloudJudge nhận bài nộp của sinh viên, đưa vào hàng đợi và chấm trong sandbox cô lập bằng
-            các Worker có khả năng tự động mở rộng theo tải.
-          </p>
-          <ul className="mt-5 flex flex-wrap gap-2" aria-label="Công nghệ sử dụng">
-            {stack.map((item) => (
-              <li
-                key={item}
-                className="rounded-md bg-indigo-50 px-2.5 py-1 text-sm font-medium text-indigo-700"
-              >
-                {item}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <BackendStatus />
-
-        <section aria-labelledby="roles-title">
-          <h2 id="roles-title" className="text-xl font-semibold text-slate-900">
-            Chức năng theo vai trò
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Các chức năng dưới đây là phạm vi của sản phẩm và sẽ được hiện thực theo lộ trình trong{' '}
-            <code className="font-mono">docs/roadmap.md</code>.
-          </p>
-          <div className="mt-4 grid gap-4 md:grid-cols-3">
-            {roles.map((role) => (
-              <article
-                key={role.title}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-              >
-                <h3 className="font-semibold text-slate-900">{role.title}</h3>
-                <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-600">
-                  {role.items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
-        </section>
-      </main>
-
-      <footer className="border-t border-slate-200 py-6 text-center text-sm text-slate-500">
-        CloudJudge — Đồ án cuối kỳ môn Điện toán đám mây
-      </footer>
-    </div>
-  )
+import { useEffect, useRef, useState } from 'react'
+import { JudgeError, request, terminal } from './lib/judge-api'
+import type { Language, Page, Problem, Submission } from './lib/judge-api'
+const names:Record<string,string>={queued:'Đang chờ',running:'Đang chấm',accepted:'Đúng',wrong_answer:'Sai đáp án',compile_error:'Lỗi biên dịch',runtime_error:'Lỗi chạy',time_limit_exceeded:'Quá thời gian',memory_limit_exceeded:'Quá bộ nhớ',output_limit_exceeded:'Quá đầu ra',system_error:'Lỗi hệ thống'}
+export default function App(){
+ const [token,setToken]=useState(''),[tab,setTab]=useState<'problems'|'history'>('problems'),[error,setError]=useState(''),[busy,setBusy]=useState(false),[page,setPage]=useState(1),[total,setTotal]=useState(0)
+ const [problems,setProblems]=useState<Problem[]>([]),[history,setHistory]=useState<Submission[]>([]),[problem,setProblem]=useState<Problem|null>(null),[submission,setSubmission]=useState<Submission|null>(null)
+ const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[source,setSource]=useState(''),[language,setLanguage]=useState<Language>('python'),[cooldown,setCooldown]=useState(0),[refresh,setRefresh]=useState(0)
+ const lock=useRef(false),epoch=useRef(0)
+ function logout(){epoch.current++;setToken('');setPassword('');setProblems([]);setHistory([]);setProblem(null);setSubmission(null);setSource('')}
+ function failure(e:unknown){if(e instanceof DOMException&&e.name==='AbortError')return;setError(e instanceof Error?e.message:'Không thể kết nối.');if(e instanceof JudgeError){if(e.status===401)logout();if(e.status===429)setCooldown(Date.now()+Math.max(1,e.retryAfter)*1000)}}
+ async function action(work:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await work()}catch(e){failure(e)}finally{lock.current=false;setBusy(false)}}
+ useEffect(()=>{if(!cooldown)return;const timer=setInterval(()=>{if(Date.now()>=cooldown)setCooldown(0)},1000);return()=>clearInterval(timer)},[cooldown])
+ useEffect(()=>{if(!token)return;const controller=new AbortController();setBusy(true);setError('');setProblem(null);setSubmission(null)
+ const query=tab==='problems'?'/problems':'/submissions';request<Page<Problem>|Page<Submission>>(query+'?page='+page,token,controller.signal).then(data=>{if(controller.signal.aborted)return;setTotal(data.meta.total);if(tab==='problems')setProblems(data.data as Problem[]);else setHistory(data.data as Submission[])}).catch(failure).finally(()=>{if(!controller.signal.aborted)setBusy(false)})
+ return()=>controller.abort()
+ // failure only uses state setters; request lifetime is tied to this view.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[token,tab,page,refresh])
+ const watched=submission?.id,done=submission?terminal(submission.status):true
+ useEffect(()=>{if(!token||!watched||done)return;const controller=new AbortController();let timer:ReturnType<typeof setTimeout>;let attempts=0
+ async function poll(){let retryDelay=0;try{const value=await request<Submission>('/submissions/'+watched,token,controller.signal);if(controller.signal.aborted)return;setSubmission(value);if(terminal(value.status))return}catch(e){if(controller.signal.aborted)return;failure(e);if(e instanceof JudgeError)retryDelay=e.retryAfter*1000;if(e instanceof JudgeError&&[401,403,404].includes(e.status))return}
+ if(++attempts>=120){setError('Đã dừng tự cập nhật. Bấm tải lại kết quả để kiểm tra tiếp.');return}if(!controller.signal.aborted)timer=setTimeout(poll,Math.max(retryDelay,Math.min(10000,1000*1.3**attempts)))}
+ timer=setTimeout(poll,1000);return()=>{controller.abort();clearTimeout(timer)}
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[token,watched,done])
+ async function detail(p:Problem){const current=epoch.current;await action(async()=>{const value=await request<Problem>('/problems/'+encodeURIComponent(p.slug),token);if(current!==epoch.current)return;setProblem(value);setSubmission(null);setLanguage(value.allowedLanguages.includes('python')?'python':value.allowedLanguages[0])})}
+ return <div className="min-h-screen bg-slate-50 text-slate-800"><header className="border-b bg-white"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 p-4"><a href="#" className="text-xl font-bold text-slate-900" onClick={()=>{setTab('problems');setPage(1);setRefresh(x=>x+1)}}>CloudJudge</a>{token&&<nav className="flex gap-3"><button disabled={busy} onClick={()=>{setTab('problems');setPage(1);setRefresh(x=>x+1)}}>Bài tập</button><button disabled={busy} onClick={()=>{setTab('history');setPage(1);setRefresh(x=>x+1)}}>Lịch sử</button><button disabled={busy} onClick={logout}>Đăng xuất</button></nav>}</div></header><main className="mx-auto max-w-6xl space-y-5 p-4">
+ {error&&<p role="alert" className="rounded border border-red-300 bg-red-50 p-3">{error}</p>}
+ {!token?<section className="mx-auto max-w-md rounded-xl border bg-white p-6"><h1 className="mb-4 text-2xl font-bold">Đăng nhập</h1><form onSubmit={e=>{e.preventDefault();void action(async()=>{const result=await request<{accessToken:string}>('/auth/login','',undefined,{email,password});setToken(result.accessToken);setPassword('');setPage(1)})}}><label>Email<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Mật khẩu<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary" disabled={busy}>Đăng nhập</button></form><p className="mt-3 text-sm">Phiên chỉ lưu trong bộ nhớ trình duyệt; tải lại trang cần đăng nhập lại.</p></section>:<>
+ <section className="rounded-xl border bg-white p-5"><h1 className="text-2xl font-bold">{tab==='problems'?'Bài tập':'Bài nộp của tôi'}</h1>{busy&&<p role="status">Đang tải…</p>}{!busy&&!(tab==='problems'?problems:history).length&&<p>Chưa có dữ liệu.</p>}
+ {tab==='problems'?problems.map(p=><button disabled={busy} className="my-2 block w-full rounded border p-3 text-left hover:bg-slate-50" key={p.id} onClick={()=>void detail(p)}>{p.title} · {p.difficulty}</button>):history.map(s=><button disabled={busy} className="my-2 block w-full rounded border p-3 text-left" key={s.id} onClick={()=>void action(async()=>setSubmission(await request<Submission>('/submissions/'+s.id,token)))}>{s.problemSlug} · {s.language} · {names[s.status]??s.status}</button>)}
+ <div className="mt-3 flex items-center gap-4"><button disabled={busy||page===1} onClick={()=>setPage(x=>x-1)}>Trang trước</button><span>Trang {page}</span><button disabled={busy||page*20>=total} onClick={()=>setPage(x=>x+1)}>Trang sau</button></div></section>
+ {problem&&<section className="rounded-xl border bg-white p-5"><h2 className="text-xl font-bold">{problem.title}</h2><p>{problem.timeLimitMs} ms · {problem.memoryLimitKb} KiB</p><pre className="my-4 whitespace-pre-wrap font-sans">{problem.statementMd}</pre>{problem.samples?.map(s=><div className="my-3 rounded bg-slate-100 p-3" key={s.order}><h3>Ví dụ {s.order}</h3><p>Đầu vào</p><pre>{s.input}</pre><p>Đầu ra</p><pre>{s.expectedOutput}</pre></div>)}<form onSubmit={e=>{e.preventDefault();if(cooldown>Date.now())return;void action(async()=>{const created=await request<{id:string}>('/submissions',token,undefined,{problemId:problem.id,language,sourceCode:source});setSubmission({id:created.id,problemSlug:problem.slug,language,status:'queued',score:null,maxTimeMs:null,maxMemoryKb:null});setSubmission(await request<Submission>('/submissions/'+created.id,token))})}}><label>Ngôn ngữ<select value={language} onChange={e=>setLanguage(e.target.value as Language)}>{problem.allowedLanguages.map(l=><option key={l}>{l}</option>)}</select></label><label>Mã nguồn<textarea className="min-h-64 font-mono" spellCheck={false} required value={source} onChange={e=>setSource(e.target.value)}/></label><button className="primary" disabled={busy||cooldown>Date.now()||!!submission&&!terminal(submission.status)}>Nộp bài</button>{cooldown>Date.now()&&<p>Vui lòng chờ trước khi nộp lại.</p>}</form></section>}
+ {submission&&<section aria-live="polite" className="rounded-xl border bg-white p-5"><h2 className="text-xl font-bold">Kết quả: {names[submission.status]??submission.status}</h2><p className="break-all">Mã bài: {submission.id}</p><p>Điểm: {submission.score??'—'} · Thời gian: {submission.maxTimeMs??'—'} ms · Bộ nhớ: {submission.maxMemoryKb??'—'} KiB</p>{submission.compileOutput&&<pre className="overflow-auto whitespace-pre-wrap">{submission.compileOutput}</pre>}{submission.systemMessage&&<p>{submission.systemMessage}</p>}{submission.testResults?.map(t=><p key={t.order}>Test {t.order}: {names[t.verdict]??t.verdict} · {t.timeMs??'—'} ms · {t.memoryKb??'—'} KiB</p>)}<button disabled={busy} onClick={()=>void action(async()=>setSubmission(await request<Submission>('/submissions/'+submission.id,token)))}>Tải lại kết quả</button></section>}
+ </>}
+ </main></div>
 }
