@@ -1,0 +1,76 @@
+{
+  "mode": "hpa",
+  "pilot": true,
+  "git_commit": "dbfbf43cd0fe47649f2bb9c11255fdcfa1cd4ee5",
+  "dirty": true,
+  "node": {
+    "cpu": "12",
+    "ephemeral-storage": "1081101176832",
+    "hugepages-1Gi": "0",
+    "hugepages-2Mi": "0",
+    "memory": "7981864Ki",
+    "pods": "110"
+  },
+  "metric_server_args": [
+    "--cert-dir=/tmp",
+    "--secure-port=4443",
+    "--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname",
+    "--kubelet-use-node-status-port",
+    "--kubelet-insecure-tls",
+    "--metric-resolution=15s"
+  ],
+  "outer_docker_limits": "2000000000 6442450944",
+  "containers": [
+    {
+      "name": "worker",
+      "image": "cloudjudge-worker:remediation",
+      "resources": {
+        "limits": {
+          "cpu": "200m",
+          "memory": "128Mi"
+        },
+        "requests": {
+          "cpu": "50m",
+          "memory": "64Mi"
+        }
+      },
+      "securityContext": {
+        "allowPrivilegeEscalation": false,
+        "capabilities": {
+          "drop": [
+            "ALL"
+          ]
+        },
+        "readOnlyRootFilesystem": true,
+        "runAsGroup": 10001,
+        "runAsNonRoot": true,
+        "runAsUser": 10001
+      }
+    },
+    {
+      "name": "runner",
+      "image": "cloudjudge-worker:remediation",
+      "resources": {
+        "limits": {
+          "cpu": "1",
+          "memory": "1Gi"
+        },
+        "requests": {
+          "cpu": "500m",
+          "memory": "128Mi"
+        }
+      },
+      "securityContext": {
+        "privileged": true,
+        "readOnlyRootFilesystem": true,
+        "runAsUser": 0
+      }
+    }
+  ],
+  "pod_annotations": {
+    "dev.gvisor.spec.mount.ipc.options": "rw,rprivate",
+    "dev.gvisor.spec.mount.ipc.share": "pod",
+    "dev.gvisor.spec.mount.ipc.type": "tmpfs",
+    "kubectl.kubernetes.io/restartedAt": "2026-12-08T01:45:32+07:00"
+  }
+}

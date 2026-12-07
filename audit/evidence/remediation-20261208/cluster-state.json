@@ -1,0 +1,374 @@
+{
+  "server_version": {
+    "major": "1",
+    "minor": "37",
+    "emulationMajor": "1",
+    "emulationMinor": "37",
+    "minCompatibilityMajor": "1",
+    "minCompatibilityMinor": "36",
+    "gitVersion": "v1.37.0",
+    "gitCommit": "f54c212e3a2f75d674b717a9b29052b20b60aefc",
+    "gitTreeState": "clean",
+    "buildDate": "2026-08-26T10:44:25Z",
+    "goVersion": "go1.26.6",
+    "compiler": "gc",
+    "platform": "linux/amd64"
+  },
+  "node_info": {
+    "architecture": "amd64",
+    "bootID": "4993b3aa-782a-42a8-a071-60db2743dd8d",
+    "containerRuntimeVersion": "containerd://2.3.4",
+    "kernelVersion": "6.18.54.1-microsoft-standard-WSL2",
+    "kubeProxyVersion": "",
+    "kubeletVersion": "v1.37.0",
+    "machineID": "b7566eefbea02b7ce85821e86a97158b",
+    "operatingSystem": "linux",
+    "osImage": "Debian GNU/Linux 12 (bookworm)",
+    "runningInUserNamespace": false,
+    "swap": {
+      "capacity": 2147483648
+    },
+    "systemUUID": "b7566eefbea02b7ce85821e86a97158b"
+  },
+  "node_capacity": {
+    "cpu": "12",
+    "ephemeral-storage": "1081101176832",
+    "hugepages-1Gi": "0",
+    "hugepages-2Mi": "0",
+    "memory": "7981864Ki",
+    "pods": "110"
+  },
+  "outer_docker_limits": "2000000000 6442450944",
+  "gvisor": "runsc version release-20261130.0\nspec: 1.2.1",
+  "pods": [
+    {
+      "namespace": "cert-manager",
+      "name": "cert-manager-7767b5fb9c-vjkzx",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "cert-manager-controller",
+          "ready": true,
+          "image": "quay.io/jetstack/cert-manager-controller:v1.21.3",
+          "imageID": "quay.io/jetstack/cert-manager-controller@sha256:9f4f96a33c7774cef24466fcd85031997531a03a8d117f151126baa8d1290dcc",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "cert-manager",
+      "name": "cert-manager-cainjector-f986754d-ldxv9",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "cert-manager-cainjector",
+          "ready": true,
+          "image": "quay.io/jetstack/cert-manager-cainjector:v1.21.3",
+          "imageID": "quay.io/jetstack/cert-manager-cainjector@sha256:083d0e906f8eb44e255fe4ff817ae54e49f9ed82e22f1011bb4e9e4f4b8a641f",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "cert-manager",
+      "name": "cert-manager-webhook-67988896b7-5fmt4",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "cert-manager-webhook",
+          "ready": true,
+          "image": "quay.io/jetstack/cert-manager-webhook:v1.21.3",
+          "imageID": "quay.io/jetstack/cert-manager-webhook@sha256:055ac8e9de6a0ba6763794838fe38944acc650f68ebe1b01dd8be079e580f458",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge-judge",
+      "name": "grading-worker-f4bfcc84-fp6zg",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "runner",
+          "ready": true,
+          "image": "docker.io/library/cloudjudge-worker:remediation",
+          "imageID": "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3",
+          "restartCount": 0
+        },
+        {
+          "name": "worker",
+          "ready": true,
+          "image": "docker.io/library/cloudjudge-worker:remediation",
+          "imageID": "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "name": "backend-7d96ffd57d-fbfsp",
+      "phase": "Pending",
+      "containers": [
+        {
+          "name": "backend",
+          "ready": false,
+          "image": "cloudjudge-api:remediation",
+          "imageID": "",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "name": "backend-7d96ffd57d-lvq9d",
+      "phase": "Pending",
+      "containers": [
+        {
+          "name": "backend",
+          "ready": false,
+          "image": "cloudjudge-api:remediation",
+          "imageID": "",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "name": "backend-7d96ffd57d-pvggd",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "backend",
+          "ready": true,
+          "image": "docker.io/library/cloudjudge-api:remediation",
+          "imageID": "sha256:7d5262e8a0180cdcca2be8b75263cb3305b2002ce0b20c69e2af2394f333fe1b",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "name": "frontend-7b9c588f58-cch8r",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "frontend",
+          "ready": true,
+          "image": "docker.io/library/cloudjudge-frontend:remediation",
+          "imageID": "sha256:b00c1efd5f2e9185f1d9accdd341ed0baf1e2966ea9f002aa73de4925d2c897d",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "name": "postgres-0",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "postgres",
+          "ready": true,
+          "image": "docker.io/library/postgres:17-alpine",
+          "imageID": "docker.io/library/postgres@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "name": "redis-0",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "redis",
+          "ready": true,
+          "image": "docker.io/library/redis:8-alpine",
+          "imageID": "docker.io/library/redis@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434",
+          "restartCount": 0
+        },
+        {
+          "name": "redis-exporter",
+          "ready": true,
+          "image": "docker.io/oliver006/redis_exporter:v1.99.0-alpine",
+          "imageID": "docker.io/oliver006/redis_exporter@sha256:7c3fbd30b73ffa151654f092713ff7b39a98dcbf35266439c4e8f08ad93b005e",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "ingress-nginx",
+      "name": "ingress-nginx-admission-create-xlk5c",
+      "phase": "Succeeded",
+      "containers": [
+        {
+          "name": "create",
+          "ready": false,
+          "image": "sha256:1442d220fcdde0a4eb5344ef0ad24df4673d78c8a71cab38e3b051af46c87a86",
+          "imageID": "registry.k8s.io/ingress-nginx/kube-webhook-certgen@sha256:01038e7de14b78d702d2849c3aad72fd25903c4765af63cf16aa3398f5d5f2dd",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "ingress-nginx",
+      "name": "ingress-nginx-admission-patch-dxtgq",
+      "phase": "Succeeded",
+      "containers": [
+        {
+          "name": "patch",
+          "ready": false,
+          "image": "sha256:1442d220fcdde0a4eb5344ef0ad24df4673d78c8a71cab38e3b051af46c87a86",
+          "imageID": "registry.k8s.io/ingress-nginx/kube-webhook-certgen@sha256:01038e7de14b78d702d2849c3aad72fd25903c4765af63cf16aa3398f5d5f2dd",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "ingress-nginx",
+      "name": "ingress-nginx-controller-664f7d78b8-v2xcs",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "controller",
+          "ready": true,
+          "image": "sha256:895ddb49053a9b80e1c97354a933f59cc94fba4b6f831615687151c9b178218d",
+          "imageID": "registry.k8s.io/ingress-nginx/controller@sha256:594ceea76b01c592858f803f9ff4d2cb40542cae2060410b2c95f75907d659e1",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "keda",
+      "name": "keda-admission-webhooks-65b94bb98f-5z6wf",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "keda-admission-webhooks",
+          "ready": true,
+          "image": "ghcr.io/kedacore/keda-admission-webhooks:2.21.1",
+          "imageID": "ghcr.io/kedacore/keda-admission-webhooks@sha256:5f4b0b0f7831b9f53738be85e99449a1747a5effa970305fe602455ab0f4fcd3",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "keda",
+      "name": "keda-operator-6d4cb6f74b-tdf8g",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "keda-operator",
+          "ready": true,
+          "image": "ghcr.io/kedacore/keda:2.21.1",
+          "imageID": "ghcr.io/kedacore/keda@sha256:d09d92c0a310e3057a3c54df387b99abf2bf31352218dbe1adcb00e807886488",
+          "restartCount": 5
+        }
+      ]
+    },
+    {
+      "namespace": "keda",
+      "name": "keda-operator-metrics-apiserver-779c7dcb4-hbkpp",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "keda-operator-metrics-apiserver",
+          "ready": true,
+          "image": "ghcr.io/kedacore/keda-metrics-apiserver:2.21.1",
+          "imageID": "ghcr.io/kedacore/keda-metrics-apiserver@sha256:747e376b3e80dc4f72bf4f7043f47cc4cdb56f34b1aed9531789f474996e1c84",
+          "restartCount": 1
+        }
+      ]
+    },
+    {
+      "namespace": "monitoring",
+      "name": "kps-grafana-5768fb5d5f-d66td",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "grafana",
+          "ready": true,
+          "image": "docker.io/grafana/grafana:13.3.2-distroless",
+          "imageID": "docker.io/grafana/grafana@sha256:d9425e704fa9dff189966b827fbc9b63befc5b443999c7b82193f1b1a73c74f7",
+          "restartCount": 0
+        },
+        {
+          "name": "grafana-sc-dashboard",
+          "ready": true,
+          "image": "quay.io/kiwigrid/k8s-sidecar:2.14.3",
+          "imageID": "quay.io/kiwigrid/k8s-sidecar@sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880",
+          "restartCount": 0
+        },
+        {
+          "name": "grafana-sc-datasources",
+          "ready": true,
+          "image": "quay.io/kiwigrid/k8s-sidecar:2.14.3",
+          "imageID": "quay.io/kiwigrid/k8s-sidecar@sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "monitoring",
+      "name": "kps-kube-prometheus-stack-operator-6c8d885f94-wbnzr",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "kube-prometheus-stack",
+          "ready": true,
+          "image": "quay.io/prometheus-operator/prometheus-operator:v0.95.2",
+          "imageID": "quay.io/prometheus-operator/prometheus-operator@sha256:7986c2afa118c9dea07d01c5e1a29555824582e92f6ee8607591d1a7178acf29",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "monitoring",
+      "name": "kps-kube-state-metrics-8694cfdff8-7wgkl",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "kube-state-metrics",
+          "ready": true,
+          "image": "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0",
+          "imageID": "registry.k8s.io/kube-state-metrics/kube-state-metrics@sha256:42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "monitoring",
+      "name": "kps-prometheus-node-exporter-knrqd",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "node-exporter",
+          "ready": true,
+          "image": "quay.io/prometheus/node-exporter:v1.13.1-distroless",
+          "imageID": "quay.io/prometheus/node-exporter@sha256:dbc46b5381ae47c5634a6ad16d7b4862191979b0ba4f4cfbdee85e5aa2fcd1e3",
+          "restartCount": 0
+        }
+      ]
+    },
+    {
+      "namespace": "monitoring",
+      "name": "prometheus-kps-kube-prometheus-stack-prometheus-0",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "config-reloader",
+          "ready": true,
+          "image": "quay.io/prometheus-operator/prometheus-config-reloader:v0.95.2",
+          "imageID": "quay.io/prometheus-operator/prometheus-config-reloader@sha256:cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304",
+          "restartCount": 0
+        },
+        {
+          "name": "prometheus",
+          "ready": true,
+          "image": "quay.io/prometheus/prometheus:v3.16.0-distroless",
+          "imageID": "quay.io/prometheus/prometheus@sha256:9764044e09eb2c9e1abdb12d0f0188d4efb7384b0262d3c080f0fc59045c89ba",
+          "restartCount": 0
+        }
+      ]
+    }
+  ]
+}

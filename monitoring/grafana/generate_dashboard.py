@@ -274,6 +274,15 @@ def build() -> dict[str, Any]:
     )
     b.next_line(8)
 
+    b.ts(
+        "End-to-end (job creation -> completed delivery)",
+        [(quantile(0.5, "cloudjudge_worker_end_to_end_seconds"), "p50"),
+         (quantile(0.95, "cloudjudge_worker_end_to_end_seconds"), "p95")],
+        0, 24, "s",
+        "Includes queue/retries; duplicate deliveries may count twice. Exact per-submission latency comes from DB.",
+    )
+    b.next_line(8)
+
     b.row("Tài nguyên")
     cpu = f'container_cpu_usage_seconds_total{{{APP_NS},container!="",container!="POD"}}'
     mem = f'container_memory_working_set_bytes{{{APP_NS},container!="",container!="POD"}}'

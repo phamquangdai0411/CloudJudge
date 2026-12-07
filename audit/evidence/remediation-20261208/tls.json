@@ -1,0 +1,18 @@
+[
+  {
+    "path": "/api/v1/health",
+    "https_status": 200,
+    "ca_verified": true,
+    "hostname_verified": "cloudjudge.local"
+  },
+  {
+    "path": "/",
+    "https_status": 200,
+    "ca_verified": true,
+    "hostname_verified": "cloudjudge.local"
+  },
+  {
+    "http_redirect": 308,
+    "https_destination": true
+  }
+]

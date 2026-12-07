@@ -1,5 +1,13 @@
 # Triển khai CloudJudge trên Kubernetes (minikube)
 
+## Bản khắc phục 08/12/2026
+
+Nhánh `cong/complete-cloudjudge` có [hướng dẫn lab riêng Windows/Linux](../../docs/remediation-handover.md),
+[ba mode fixed/HPA/KEDA](../../docs/scaling-modes.md) và [bằng chứng mới](../../audit/REMEDIATION_VI.md).
+Worker manifest mới tách queue worker non-root và runner không credential, cùng Pod gVisor để CPU HPA gồm
+tải chấm thật. Runner vẫn privileged trong gVisor; cần mount hints/forward annotations cho IPC.
+Các mục đánh dấu nghiệm thu bên dưới là lịch sử trước bản khắc phục; Vault/OPA chưa được kiểm chứng lại ở lab mới.
+
 Hướng dẫn dựng toàn bộ hệ thống trên một cụm minikube cục bộ (GitHub Codespaces 2 vCPU / 7.8 GiB).
 Không dùng dịch vụ trả phí, không công bố ra Internet.
 

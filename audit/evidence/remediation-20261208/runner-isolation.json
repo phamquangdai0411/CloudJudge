@@ -1,0 +1,22 @@
+[
+  {
+    "probe": "localhost_metrics",
+    "verdict": "accepted"
+  },
+  {
+    "probe": "actual_runner_socket",
+    "verdict": "accepted"
+  },
+  {
+    "probe": "worker_private_tmp",
+    "verdict": "accepted"
+  },
+  {
+    "probe": "secret_env",
+    "verdict": "accepted"
+  },
+  {
+    "probe": "finite_process_limit",
+    "verdict": "accepted"
+  }
+]

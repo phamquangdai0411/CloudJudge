@@ -1,0 +1,21 @@
+[
+  {
+    "graceful_persistence": [
+      {
+        "pod": "redis-0",
+        "new_uid": true,
+        "redis_marker_preserved": true,
+        "submission_count_preserved": true,
+        "ready_after_seconds": 6.05
+      },
+      {
+        "pod": "postgres-0",
+        "new_uid": true,
+        "redis_marker_preserved": true,
+        "submission_count_preserved": true,
+        "ready_after_seconds": 5.11
+      }
+    ],
+    "scope": "idle graceful Pod replacement, same PVC, no power-loss/RPO guarantee"
+  }
+]

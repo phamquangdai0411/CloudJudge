@@ -1,0 +1,241 @@
+[
+  {
+    "targets": [
+      {
+        "job": "monitoring/grading-worker",
+        "health": "up",
+        "error": ""
+      },
+      {
+        "job": "monitoring/ingress-nginx",
+        "health": "up",
+        "error": ""
+      },
+      {
+        "job": "monitoring/redis",
+        "health": "up",
+        "error": ""
+      }
+    ]
+  },
+  {
+    "query": "cloudjudge_worker_jobs_total",
+    "status": "success",
+    "results": [
+      {
+        "metric": {
+          "__name__": "cloudjudge_worker_jobs_total",
+          "container": "worker",
+          "endpoint": "metrics",
+          "instance": "10.244.58.114:9102",
+          "job": "monitoring/grading-worker",
+          "namespace": "cloudjudge-judge",
+          "pod": "grading-worker-f4bfcc84-fp6zg",
+          "verdict": "accepted"
+        },
+        "value": [
+          1796669393.942,
+          "20"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "cloudjudge_worker_jobs_total",
+          "container": "worker",
+          "endpoint": "metrics",
+          "instance": "10.244.58.114:9102",
+          "job": "monitoring/grading-worker",
+          "namespace": "cloudjudge-judge",
+          "pod": "grading-worker-f4bfcc84-fp6zg",
+          "verdict": "wrong_answer"
+        },
+        "value": [
+          1796669393.942,
+          "0"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "cloudjudge_worker_jobs_total",
+          "container": "worker",
+          "endpoint": "metrics",
+          "instance": "10.244.58.114:9102",
+          "job": "monitoring/grading-worker",
+          "namespace": "cloudjudge-judge",
+          "pod": "grading-worker-f4bfcc84-fp6zg",
+          "verdict": "time_limit_exceeded"
+        },
+        "value": [
+          1796669393.942,
+          "0"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "cloudjudge_worker_jobs_total",
+          "container": "worker",
+          "endpoint": "metrics",
+          "instance": "10.244.58.114:9102",
+          "job": "monitoring/grading-worker",
+          "namespace": "cloudjudge-judge",
+          "pod": "grading-worker-f4bfcc84-fp6zg",
+          "verdict": "memory_limit_exceeded"
+        },
+        "value": [
+          1796669393.942,
+          "0"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "cloudjudge_worker_jobs_total",
+          "container": "worker",
+          "endpoint": "metrics",
+          "instance": "10.244.58.114:9102",
+          "job": "monitoring/grading-worker",
+          "namespace": "cloudjudge-judge",
+          "pod": "grading-worker-f4bfcc84-fp6zg",
+          "verdict": "output_limit_exceeded"
+        },
+        "value": [
+          1796669393.942,
+          "0"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "cloudjudge_worker_jobs_total",
+          "container": "worker",
+          "endpoint": "metrics",
+          "instance": "10.244.58.114:9102",
+          "job": "monitoring/grading-worker",
+          "namespace": "cloudjudge-judge",
+          "pod": "grading-worker-f4bfcc84-fp6zg",
+          "verdict": "runtime_error"
+        },
+        "value": [
+          1796669393.942,
+          "0"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "cloudjudge_worker_jobs_total",
+          "container": "worker",
+          "endpoint": "metrics",
+          "instance": "10.244.58.114:9102",
+          "job": "monitoring/grading-worker",
+          "namespace": "cloudjudge-judge",
+          "pod": "grading-worker-f4bfcc84-fp6zg",
+          "verdict": "compile_error"
+        },
+        "value": [
+          1796669393.942,
+          "0"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "cloudjudge_worker_jobs_total",
+          "container": "worker",
+          "endpoint": "metrics",
+          "instance": "10.244.58.114:9102",
+          "job": "monitoring/grading-worker",
+          "namespace": "cloudjudge-judge",
+          "pod": "grading-worker-f4bfcc84-fp6zg",
+          "verdict": "system_error"
+        },
+        "value": [
+          1796669393.942,
+          "0"
+        ]
+      }
+    ]
+  },
+  {
+    "query": "cloudjudge_worker_queue_wait_seconds_count",
+    "status": "success",
+    "results": [
+      {
+        "metric": {
+          "__name__": "cloudjudge_worker_queue_wait_seconds_count",
+          "container": "worker",
+          "endpoint": "metrics",
+          "instance": "10.244.58.114:9102",
+          "job": "monitoring/grading-worker",
+          "namespace": "cloudjudge-judge",
+          "pod": "grading-worker-f4bfcc84-fp6zg"
+        },
+        "value": [
+          1796669394.638,
+          "20"
+        ]
+      }
+    ]
+  },
+  {
+    "query": "cloudjudge_worker_end_to_end_seconds_count",
+    "status": "success",
+    "results": [
+      {
+        "metric": {
+          "__name__": "cloudjudge_worker_end_to_end_seconds_count",
+          "container": "worker",
+          "endpoint": "metrics",
+          "instance": "10.244.58.114:9102",
+          "job": "monitoring/grading-worker",
+          "namespace": "cloudjudge-judge",
+          "pod": "grading-worker-f4bfcc84-fp6zg"
+        },
+        "value": [
+          1796669394.945,
+          "20"
+        ]
+      }
+    ]
+  },
+  {
+    "query": "redis_up",
+    "status": "success",
+    "results": [
+      {
+        "metric": {
+          "__name__": "redis_up",
+          "container": "redis-exporter",
+          "endpoint": "metrics",
+          "instance": "10.244.58.117:9121",
+          "job": "monitoring/redis",
+          "namespace": "cloudjudge",
+          "pod": "redis-0"
+        },
+        "value": [
+          1796669395.236,
+          "1"
+        ]
+      }
+    ]
+  },
+  {
+    "query": "kube_deployment_status_replicas_available{deployment=\"grading-worker\"}",
+    "status": "success",
+    "results": [
+      {
+        "metric": {
+          "__name__": "kube_deployment_status_replicas_available",
+          "container": "kube-state-metrics",
+          "deployment": "grading-worker",
+          "endpoint": "http",
+          "instance": "10.244.58.81:8080",
+          "job": "kube-state-metrics",
+          "namespace": "cloudjudge-judge",
+          "pod": "kps-kube-state-metrics-8694cfdff8-7wgkl",
+          "service": "kps-kube-state-metrics"
+        },
+        "value": [
+          1796669395.741,
+          "1"
+        ]
+      }
+    ]
+  }
+]

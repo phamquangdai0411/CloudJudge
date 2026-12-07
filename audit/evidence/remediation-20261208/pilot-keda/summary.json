@@ -1,0 +1,10 @@
+{
+  "mode": "keda",
+  "pilot": true,
+  "planned_submissions": 20,
+  "max_ready": 2,
+  "samples": 18,
+  "seconds": 103.32800000000134,
+  "returned_to_one": true,
+  "folder": "audit\\logs\\scaling-keda-20261207T184022Z"
+}
