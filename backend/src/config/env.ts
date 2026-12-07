@@ -1,0 +1,104 @@
+import { hostname } from 'node:os';
+import { z } from 'zod';
+
+/**
+ * Cấu hình được đọc từ biến môi trường và kiểm tra ngay khi khởi động (fail-fast).
+ * Không có giá trị bí mật mặc định nào được định nghĩa ở đây.
+ *
+ * DATABASE_URL, REDIS_URL, JWT_SECRET là tuỳ chọn ở mức schema để unit test dựng app không cần hạ tầng;
+ * server.ts gọi requireRuntimeConfig() để bắt buộc chúng khi chạy thật.
+ */
+const optionalString = z
+  .string()
+  .optional()
+  .transform((value) => (value && value.trim().length > 0 ? value.trim() : undefined));
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  BACKEND_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  LOG_LEVEL: z
+    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+    .default('info'),
+  CORS_ORIGINS: z
+    .string()
+    .default('http://localhost:5173')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter((origin) => origin.length > 0),
+    )
+    .pipe(z.array(z.url({ message: 'CORS_ORIGINS phải là danh sách URL hợp lệ' }))),
+
+  DATABASE_URL: optionalString,
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
+  REDIS_URL: optionalString,
+  JWT_SECRET: optionalString.pipe(
+    z
+      .string()
+      .min(32, { message: 'JWT_SECRET phải dài ít nhất 32 ký tự (openssl rand -base64 48)' })
+      .optional(),
+  ),
+  JWT_EXPIRES_IN: z
+    .string()
+    .regex(/^\d+[smhd]$/, { message: 'JWT_EXPIRES_IN dạng 15m, 1h, 1d' })
+    .default('1h'),
+
+  /** Số bài nộp tối đa mỗi người dùng trong 60 giây (tiêu chí 4.4). 0 = tắt. */
+  SUBMISSION_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(0).max(1000).default(10),
+  /** Cho phép tự đăng ký tài khoản sinh viên qua POST /auth/register. */
+  ALLOW_REGISTRATION: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+
+  /** Định danh tiến trình trong Redis (heartbeat, results:processing:<id>) — tên Pod trên Kubernetes. */
+  BACKEND_INSTANCE_ID: z
+    .string()
+    .max(128)
+    .optional()
+    .transform((value) => (value && value.trim().length > 0 ? value.trim() : hostname())),
+  CONTRACTS_DIR: optionalString,
+
+  REDIS_QUEUE_PENDING: z.string().default('cloudjudge:grading:pending'),
+  REDIS_RESULTS: z.string().default('cloudjudge:grading:results'),
+  REDIS_RESULTS_PROCESSING_PREFIX: z.string().default('cloudjudge:grading:results:processing'),
+  REDIS_HEARTBEAT_PREFIX: z.string().default('cloudjudge:grading:heartbeat'),
+  REDIS_RATE_LIMIT_PREFIX: z.string().default('cloudjudge:ratelimit'),
+});
+
+export type AppConfig = z.infer<typeof envSchema>;
+
+export interface RuntimeConfig extends AppConfig {
+  DATABASE_URL: string;
+  REDIS_URL: string;
+  JWT_SECRET: string;
+}
+
+export class ConfigError extends Error {
+  constructor(public readonly issues: string[]) {
+    super(`Cấu hình môi trường không hợp lệ:\n  - ${issues.join('\n  - ')}`);
+    this.name = 'ConfigError';
+  }
+}
+
+export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
+  const result = envSchema.safeParse(source);
+  if (!result.success) {
+    throw new ConfigError(
+      result.error.issues.map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`),
+    );
+  }
+  return result.data;
+}
+
+/** Bắt buộc các biến cần cho server thật (CSDL, Redis, JWT). */
+export function requireRuntimeConfig(config: AppConfig): RuntimeConfig {
+  const missing = (['DATABASE_URL', 'REDIS_URL', 'JWT_SECRET'] as const).filter(
+    (key) => config[key] === undefined,
+  );
+  if (missing.length > 0) {
+    throw new ConfigError(missing.map((key) => `${key}: bắt buộc khi chạy server`));
+  }
+  return config as RuntimeConfig;
+}

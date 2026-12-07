@@ -1,0 +1,9 @@
+# Overlay minikube: dùng image build cục bộ (nạp bằng `minikube image load`), tag :dev.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - { name: cloudjudge-backend, newTag: dev }
+  - { name: cloudjudge-frontend, newTag: dev }
+  - { name: cloudjudge-worker, newTag: dev }

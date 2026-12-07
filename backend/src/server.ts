@@ -1,0 +1,128 @@
+import { Redis } from 'ioredis';
+import { ConfigError, loadConfig, requireRuntimeConfig, type RuntimeConfig } from './config/env.js';
+import { createApp } from './app.js';
+import { createLogger } from './logger.js';
+import { TokenService } from './auth/tokens.js';
+import { createPool } from './db/pool.js';
+import { loadContracts } from './services/contracts.js';
+import { OutboxRelay } from './services/outbox-relay.js';
+import { queueKeys } from './services/queue-keys.js';
+import { SubmissionRateLimiter } from './services/rate-limit.js';
+import { ResultConsumer } from './services/result-consumer.js';
+import { ResultReaper } from './services/result-reaper.js';
+
+function loadOrExit(): RuntimeConfig {
+  try {
+    return requireRuntimeConfig(loadConfig());
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      process.stderr.write(`${error.message}\n`);
+      process.exit(1);
+    }
+    throw error;
+  }
+}
+
+function main(): void {
+  const config = loadOrExit();
+  const logger = createLogger(config);
+  const keys = queueKeys(config);
+  const contracts = loadContracts(config.CONTRACTS_DIR);
+
+  const pool = createPool(config.DATABASE_URL, config.DATABASE_POOL_MAX);
+  pool.on('error', (err) => logger.warn({ err }, 'Lỗi kết nối PostgreSQL rảnh'));
+  // Redis dừng: lệnh báo lỗi ngay (không xếp hàng chờ) để relay/rate limit xử lý; ioredis tự kết nối lại
+  // enableReadyCheck: false — ready check của ioredis gọi INFO, ACL `backend` không cho phép (@dangerous)
+  const redisOptions = { maxRetriesPerRequest: 1, enableOfflineQueue: false, enableReadyCheck: false };
+  const redis = new Redis(config.REDIS_URL, redisOptions);
+  const blockingRedis = new Redis(config.REDIS_URL, { ...redisOptions, maxRetriesPerRequest: null });
+  for (const client of [redis, blockingRedis]) {
+    client.on('error', (err: Error) => logger.warn({ err: err.message }, 'Lỗi kết nối Redis'));
+  }
+
+  const stop = new AbortController();
+  const relay = new OutboxRelay(pool, redis, keys.pending, logger);
+  const consumer = new ResultConsumer(
+    pool,
+    blockingRedis,
+    redis,
+    keys,
+    config.BACKEND_INSTANCE_ID,
+    contracts.result,
+    logger,
+  );
+  const reaper = new ResultReaper(redis, keys, config.BACKEND_INSTANCE_ID, logger);
+
+  const app = createApp({
+    config,
+    logger,
+    readinessChecks: [
+      async () => {
+        await pool.query('SELECT 1');
+        return { name: 'postgres', ok: true };
+      },
+      async () => {
+        try {
+          await redis.ping();
+          return { name: 'redis', ok: true, critical: false };
+        } catch (error) {
+          return {
+            name: 'redis',
+            ok: false,
+            critical: false,
+            detail: error instanceof Error ? error.message : String(error),
+          };
+        }
+      },
+    ],
+    api: {
+      pool,
+      tokens: new TokenService(config.JWT_SECRET, config.JWT_EXPIRES_IN),
+      rateLimiter: new SubmissionRateLimiter(
+        redis,
+        keys.rateLimitPrefix,
+        config.SUBMISSION_RATE_LIMIT_PER_MIN,
+        logger,
+      ),
+      validateJob: contracts.job,
+      onQueued: () => relay.notify(),
+    },
+  });
+
+  const background = [relay.start(stop.signal), consumer.start(stop.signal)];
+  reaper.start(stop.signal);
+
+  const server = app.listen(config.BACKEND_PORT, () => {
+    logger.info(
+      { port: config.BACKEND_PORT, env: config.NODE_ENV, instance: config.BACKEND_INSTANCE_ID },
+      'CloudJudge backend đã khởi động',
+    );
+  });
+
+  // Graceful shutdown: Kubernetes gửi SIGTERM trước khi dừng Pod
+  const shutdown = (signal: NodeJS.Signals): void => {
+    logger.info({ signal }, 'Đang dừng server...');
+    stop.abort();
+    setTimeout(() => {
+      logger.warn('Quá thời gian dừng, buộc thoát');
+      process.exit(1);
+    }, 15_000).unref();
+    server.close((err) => {
+      // BLMOVE đang chờ tối đa 2 s; đợi vòng nền kết thúc để message đang ghi dở được LREM hoặc còn trong list
+      void Promise.allSettled(background)
+        .then(() => Promise.allSettled([redis.quit(), blockingRedis.quit(), pool.end()]))
+        .then(() => {
+          if (err) {
+            logger.error({ err }, 'Lỗi khi dừng server');
+            process.exit(1);
+          }
+          process.exit(0);
+        });
+    });
+  };
+
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}
+
+main();

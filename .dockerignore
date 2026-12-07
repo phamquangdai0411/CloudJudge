@@ -1,0 +1,20 @@
+**/node_modules
+**/dist
+**/coverage
+**/.venv
+**/__pycache__
+**/*.tsbuildinfo
+.git
+.github
+.env
+.env.*
+!.env.example
+docs
+research
+load-tests
+monitoring
+# Backend image cần migration (initContainer db-setup) và đề mẫu (nạp vào CSDL)
+problems/README.md
+database
+!database/migrations
+infrastructure

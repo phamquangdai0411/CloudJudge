@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node:
+    name: Frontend & Backend
+    runs-on: ubuntu-latest
+    # Test tích hợp Backend (backend/tests/integration) chạy với PostgreSQL + Redis thật
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: cloudjudge_test
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-ephemeral   # chỉ dùng cho container CI tạm thời, không phải secret
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://ci:ci-ephemeral@localhost:5432/cloudjudge_test
+      TEST_REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  worker:
+    name: Grading Worker (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: grading-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -e '.[dev]'
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+
+  database:
+    name: Database schema
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: cloudjudge_ci
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-ephemeral   # chỉ dùng cho container CI tạm thời, không phải secret
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: ci
+      PGPASSWORD: ci-ephemeral
+      PGDATABASE: cloudjudge_ci
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -v ON_ERROR_STOP=1 -f database/migrations/001_init.sql
+      - run: psql -v ON_ERROR_STOP=1 -f database/tests/schema_smoke.sql
+
+  docker:
+    name: Docker images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f backend/Dockerfile -t cloudjudge-backend:ci .
+      - run: docker build -f grading-worker/Dockerfile --target runtime -t cloudjudge-worker:ci .
+      - run: docker build -f frontend/Dockerfile -t cloudjudge-frontend:ci .
+      # Tiêu chí 7.4. Không dùng aquasecurity/trivy-action hay tag "latest": tháng 3/2026 các tag của action và
+      # một số bản Trivy bị thay bằng mã độc (CVE-2026-33634). Cài bản cố định, kiểm tra SHA-256 trước khi chạy.
+      - name: Install Trivy
+        env:
+          TRIVY_VERSION: 0.76.2
+          TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+        run: |
+          curl -fsSLo /tmp/trivy.tar.gz \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  /tmp/trivy.tar.gz" | sha256sum -c -
+          sudo tar -xzf /tmp/trivy.tar.gz -C /usr/local/bin trivy
+      - name: Scan images (no unhandled CRITICAL)
+        run: TAG=ci infrastructure/security/scan-images.sh
+      - name: Render Kubernetes manifests
+        run: kubectl kustomize infrastructure/kubernetes/overlays/minikube > /dev/null

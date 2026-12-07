@@ -1,0 +1,29 @@
+{
+  "name": "cloudjudge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CloudJudge — Hệ thống chấm bài lập trình tự động trên Kubernetes",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev -w backend",
+    "dev:frontend": "npm run dev -w frontend",
+    "db:setup": "PROBLEMS_DIR=../problems npm run db:setup -w backend",
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces",
+    "lint": "npm run lint --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "infra:up": "docker compose -f infrastructure/docker-compose.dev.yml --env-file .env up -d",
+    "infra:down": "docker compose -f infrastructure/docker-compose.dev.yml --env-file .env down",
+    "infra:ps": "docker compose -f infrastructure/docker-compose.dev.yml --env-file .env ps"
+  }
+}

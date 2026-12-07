@@ -1,0 +1,17 @@
+run_id=20261206T155407Z-submit-burst-fixed1-r2
+scenario=submit-burst
+started_utc=2026-12-06T15:54:10Z
+git_commit=61ba604-dirty
+k6=k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)
+host_cpus=2 host_mem=7G
+minikube_node=2 CPU, 8132872Ki
+worker_scaledobject_min_max=1-1
+worker_resources={"limits":{"cpu":"1","memory":"1Gi"},"requests":{"cpu":"50m","memory":"128Mi"}}
+backend_hpa_min_max=1-4
+rate_limit_per_min=10
+pending_before=0
+BURST=60
+WORKER_MODE=fixed1
+finished_utc=2026-12-06T15:56:35Z
+k6_exit=0
+pending_after=0

@@ -1,0 +1,11 @@
+# docs/ — Tài liệu thiết kế
+
+| File | Nội dung |
+|---|---|
+| [architecture.md](architecture.md) | Kiến trúc, sơ đồ Mermaid, ADR, bảo mật, yêu cầu phi chức năng |
+| [database.md](database.md) | ERD và thiết kế CSDL |
+| [api.md](api.md) | REST API & phân quyền |
+| [worker-contract.md](worker-contract.md) | Hợp đồng Backend ↔ Worker, hàng đợi Redis |
+| [roadmap.md](roadmap.md) | 7 giai đoạn & tiêu chí nghiệm thu |
+| [environment.md](environment.md) | Môi trường đã kiểm tra |
+| [evidence-checklist.md](evidence-checklist.md) | Ảnh minh chứng cần chụp |

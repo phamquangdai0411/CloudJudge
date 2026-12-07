@@ -1,0 +1,111 @@
+# kube-prometheus-stack 94.5.0 — bản rút gọn cho minikube 1 node 2 vCPU (tiêu chí 6.4).
+# Cài: monitoring/install.sh. Grafana chỉ truy cập qua `kubectl port-forward` (không public).
+#
+# Giảm tải: tắt Alertmanager, rule/dashboard mặc định (chúng cần nhiều recording rule), và các
+# thành phần control plane mà minikube không mở cổng metrics. requests đặt theo mức dùng đo thật
+# (xem monitoring/README.md, mục Tài nguyên) để không chiếm chỗ của Worker khi KEDA scale.
+
+alertmanager:
+  enabled: false
+
+defaultRules:
+  create: false
+
+# Metrics của kube-apiserver: ~42 000 series (43% Prometheus, đo 2026-12-05) mà dashboard không dùng;
+# mỗi lần scrape còn bắt apiserver (đã ~1 GB RSS) xuất cả chục MB. Tắt để Gatekeeper + Grafana vừa RAM.
+kubeApiServer: { enabled: false }
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }
+coreDns: { enabled: false }
+windowsMonitoring: { enabled: false }
+
+kube-state-metrics:
+  resources:
+    requests: { cpu: 5m, memory: 32Mi }
+    limits: { memory: 128Mi }
+
+prometheus-node-exporter:
+  resources:
+    requests: { cpu: 5m, memory: 16Mi }
+    limits: { memory: 64Mi }
+
+prometheusOperator:
+  resources:
+    requests: { cpu: 5m, memory: 48Mi }
+    limits: { memory: 192Mi }
+  prometheusConfigReloader:
+    resources:
+      requests: { cpu: 2m, memory: 16Mi }
+      limits: { memory: 64Mi }
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    evaluationInterval: 30s
+    retention: 3d
+    retentionSize: 1500MB
+    # Nhận mọi PodMonitor/ServiceMonitor trong cụm (của CloudJudge nằm ở monitoring/prometheus/)
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 30m, memory: 256Mi }
+      limits: { memory: 1Gi }
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests: { storage: 2Gi }
+
+grafana:
+  # Mặc định TẮT: trên Codespace 8 GB, Grafana khởi động cùng lúc với Gatekeeper làm cả máy nghẽn RAM/IO
+  # (đo 2026-12-05: Grafana không Ready sau 14 phút; tắt Gatekeeper thì Ready sau ~174 s). Prometheus vẫn
+  # thu số liệu liên tục; bật Grafana khi cần xem dashboard: infrastructure/kubernetes/scripts/profile.sh dashboard
+  replicas: 0
+  defaultDashboardsEnabled: false
+  # Mật khẩu admin từ Secret monitoring/grafana-admin (scripts/create-secrets.sh), không nằm trong repo
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  persistence:
+    enabled: false # dashboard nạp từ ConfigMap, không cần lưu trạng thái
+  # Đo trên minikube: grafana ~210Mi lúc chạy ổn định, mỗi sidecar ~95Mi (limit 96Mi -> OOMKilled).
+  # Lúc khởi động Grafana 13 lên tới 571Mi (2026-12-05); với limit 512Mi cgroup chạm memory.max 247 lần và
+  # kernel phải đọc lại trang file của chính Grafana liên tục. Limit 1Gi cho đỉnh lúc khởi động; request giữ
+  # theo mức chạy ổn định. (Không giải quyết được việc thiếu RAM toàn máy — xem replicas ở trên.)
+  resources:
+    requests: { cpu: 10m, memory: 192Mi }
+    limits: { memory: 1Gi }
+  # Grafana 13 nạp plugin mất vài phút khi node 2 vCPU đang bận -> liveness mặc định giết Pod giữa chừng
+  livenessProbe:
+    httpGet: { path: /api/health, port: 3000 }
+    initialDelaySeconds: 240
+    periodSeconds: 15
+    timeoutSeconds: 10
+    failureThreshold: 10
+  sidecar:
+    resources:
+      requests: { cpu: 2m, memory: 96Mi }
+      limits: { memory: 192Mi }
+    datasources:
+      alertmanager:
+        enabled: false # Alertmanager đã tắt ở trên -> tránh datasource hỏng trong Grafana
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: monitoring
+  grafana.ini:
+    # Grafana 13 tự tải plugin (tempo, drilldown...) từ grafana.com khi khởi động; timeout -> tiến trình
+    # thoát. Không cần (chỉ dùng datasource Prometheus có sẵn) và cụm không nên phụ thuộc Internet.
+    plugins:
+      preinstall_disabled: true
+    analytics:
+      check_for_updates: false
+      reporting_enabled: false
+    users:
+      allow_sign_up: false
