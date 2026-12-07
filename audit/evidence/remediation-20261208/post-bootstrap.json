@@ -1,0 +1,367 @@
+{
+  "bootstrap_idempotent_completed": true,
+  "deploy_idempotent_completed": true,
+  "fresh_second_profile_tested": false,
+  "e2e": [
+    {
+      "cluster_e2e": [
+        {
+          "id": "3eaca838-be76-45c5-b18a-fb55371ab3c8",
+          "language": "python",
+          "verdict": "accepted",
+          "attempt": 1,
+          "end_to_end_ms": 826.0
+        },
+        {
+          "id": "ee8ece29-6d95-4a81-a958-f69bf250e954",
+          "language": "c",
+          "verdict": "accepted",
+          "attempt": 1,
+          "end_to_end_ms": 1623.0
+        },
+        {
+          "id": "14f42d9e-34bd-4c0e-82fb-f0a197ff457f",
+          "language": "cpp",
+          "verdict": "accepted",
+          "attempt": 1,
+          "end_to_end_ms": 2730.0
+        },
+        {
+          "id": "64a947df-0595-49a2-b3fa-d36148d93ca5",
+          "language": "python",
+          "verdict": "wrong_answer",
+          "attempt": 1,
+          "end_to_end_ms": 318.0
+        },
+        {
+          "id": "f81370b1-4c15-4d76-b327-f4f633e43fec",
+          "language": "c",
+          "verdict": "compile_error",
+          "attempt": 1,
+          "end_to_end_ms": 119.0
+        }
+      ],
+      "mode": "Node API + real gVisor worker"
+    }
+  ],
+  "monitoring": [
+    {
+      "targets": [
+        {
+          "job": "monitoring/grading-worker",
+          "health": "up",
+          "error": ""
+        },
+        {
+          "job": "monitoring/ingress-nginx",
+          "health": "up",
+          "error": ""
+        },
+        {
+          "job": "monitoring/redis",
+          "health": "up",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "query": "cloudjudge_worker_jobs_total",
+      "status": "success",
+      "results": [
+        {
+          "metric": {
+            "__name__": "cloudjudge_worker_jobs_total",
+            "container": "worker",
+            "endpoint": "metrics",
+            "instance": "10.244.58.114:9102",
+            "job": "monitoring/grading-worker",
+            "namespace": "cloudjudge-judge",
+            "pod": "grading-worker-f4bfcc84-fp6zg",
+            "verdict": "accepted"
+          },
+          "value": [
+            1796670053.732,
+            "40"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "cloudjudge_worker_jobs_total",
+            "container": "worker",
+            "endpoint": "metrics",
+            "instance": "10.244.58.114:9102",
+            "job": "monitoring/grading-worker",
+            "namespace": "cloudjudge-judge",
+            "pod": "grading-worker-f4bfcc84-fp6zg",
+            "verdict": "wrong_answer"
+          },
+          "value": [
+            1796670053.732,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "cloudjudge_worker_jobs_total",
+            "container": "worker",
+            "endpoint": "metrics",
+            "instance": "10.244.58.114:9102",
+            "job": "monitoring/grading-worker",
+            "namespace": "cloudjudge-judge",
+            "pod": "grading-worker-f4bfcc84-fp6zg",
+            "verdict": "time_limit_exceeded"
+          },
+          "value": [
+            1796670053.732,
+            "0"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "cloudjudge_worker_jobs_total",
+            "container": "worker",
+            "endpoint": "metrics",
+            "instance": "10.244.58.114:9102",
+            "job": "monitoring/grading-worker",
+            "namespace": "cloudjudge-judge",
+            "pod": "grading-worker-f4bfcc84-fp6zg",
+            "verdict": "memory_limit_exceeded"
+          },
+          "value": [
+            1796670053.732,
+            "0"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "cloudjudge_worker_jobs_total",
+            "container": "worker",
+            "endpoint": "metrics",
+            "instance": "10.244.58.114:9102",
+            "job": "monitoring/grading-worker",
+            "namespace": "cloudjudge-judge",
+            "pod": "grading-worker-f4bfcc84-fp6zg",
+            "verdict": "output_limit_exceeded"
+          },
+          "value": [
+            1796670053.732,
+            "0"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "cloudjudge_worker_jobs_total",
+            "container": "worker",
+            "endpoint": "metrics",
+            "instance": "10.244.58.114:9102",
+            "job": "monitoring/grading-worker",
+            "namespace": "cloudjudge-judge",
+            "pod": "grading-worker-f4bfcc84-fp6zg",
+            "verdict": "runtime_error"
+          },
+          "value": [
+            1796670053.732,
+            "0"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "cloudjudge_worker_jobs_total",
+            "container": "worker",
+            "endpoint": "metrics",
+            "instance": "10.244.58.114:9102",
+            "job": "monitoring/grading-worker",
+            "namespace": "cloudjudge-judge",
+            "pod": "grading-worker-f4bfcc84-fp6zg",
+            "verdict": "compile_error"
+          },
+          "value": [
+            1796670053.732,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "cloudjudge_worker_jobs_total",
+            "container": "worker",
+            "endpoint": "metrics",
+            "instance": "10.244.58.114:9102",
+            "job": "monitoring/grading-worker",
+            "namespace": "cloudjudge-judge",
+            "pod": "grading-worker-f4bfcc84-fp6zg",
+            "verdict": "system_error"
+          },
+          "value": [
+            1796670053.732,
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "query": "cloudjudge_worker_queue_wait_seconds_count",
+      "status": "success",
+      "results": [
+        {
+          "metric": {
+            "__name__": "cloudjudge_worker_queue_wait_seconds_count",
+            "container": "worker",
+            "endpoint": "metrics",
+            "instance": "10.244.58.114:9102",
+            "job": "monitoring/grading-worker",
+            "namespace": "cloudjudge-judge",
+            "pod": "grading-worker-f4bfcc84-fp6zg"
+          },
+          "value": [
+            1796670053.887,
+            "43"
+          ]
+        }
+      ]
+    },
+    {
+      "query": "cloudjudge_worker_end_to_end_seconds_count",
+      "status": "success",
+      "results": [
+        {
+          "metric": {
+            "__name__": "cloudjudge_worker_end_to_end_seconds_count",
+            "container": "worker",
+            "endpoint": "metrics",
+            "instance": "10.244.58.114:9102",
+            "job": "monitoring/grading-worker",
+            "namespace": "cloudjudge-judge",
+            "pod": "grading-worker-f4bfcc84-fp6zg"
+          },
+          "value": [
+            1796670054.011,
+            "42"
+          ]
+        }
+      ]
+    },
+    {
+      "query": "redis_up",
+      "status": "success",
+      "results": [
+        {
+          "metric": {
+            "__name__": "redis_up",
+            "container": "redis-exporter",
+            "endpoint": "metrics",
+            "instance": "10.244.58.117:9121",
+            "job": "monitoring/redis",
+            "namespace": "cloudjudge",
+            "pod": "redis-0"
+          },
+          "value": [
+            1796670054.15,
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "query": "kube_deployment_status_replicas_available{deployment=\"grading-worker\"}",
+      "status": "success",
+      "results": [
+        {
+          "metric": {
+            "__name__": "kube_deployment_status_replicas_available",
+            "container": "kube-state-metrics",
+            "deployment": "grading-worker",
+            "endpoint": "http",
+            "instance": "10.244.58.81:8080",
+            "job": "kube-state-metrics",
+            "namespace": "cloudjudge-judge",
+            "pod": "kps-kube-state-metrics-8694cfdff8-7wgkl",
+            "service": "kps-kube-state-metrics"
+          },
+          "value": [
+            1796670054.27,
+            "1"
+          ]
+        }
+      ]
+    }
+  ],
+  "grafana": [
+    {
+      "database": "ok",
+      "version": "13.3.2",
+      "dashboard_uid": "cloudjudge-overview",
+      "panel_count": 23,
+      "datasource_query": "sum(cloudjudge_worker_jobs_total)",
+      "frames": [
+        {
+          "schema": {
+            "refId": "A",
+            "meta": {
+              "type": "numeric-multi",
+              "typeVersion": [
+                0,
+                1
+              ],
+              "custom": {
+                "calculatedMinStep": 15000,
+                "resultType": "vector"
+              },
+              "executedQueryString": "Expr: sum(cloudjudge_worker_jobs_total)\nStep: 15s"
+            },
+            "fields": [
+              {
+                "name": "Time",
+                "type": "time",
+                "typeInfo": {
+                  "frame": "time.Time"
+                },
+                "config": {
+                  "interval": 15000
+                }
+              },
+              {
+                "name": "Value",
+                "type": "number",
+                "typeInfo": {
+                  "frame": "float64"
+                },
+                "labels": {},
+                "config": {
+                  "displayNameFromDS": "sum(cloudjudge_worker_jobs_total)"
+                }
+              }
+            ]
+          },
+          "data": {
+            "values": [
+              [
+                1796670055195
+              ],
+              [
+                42
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "tls": [
+    {
+      "path": "/api/v1/health",
+      "https_status": 200,
+      "ca_verified": true,
+      "hostname_verified": "cloudjudge.local"
+    },
+    {
+      "path": "/",
+      "https_status": 200,
+      "ca_verified": true,
+      "hostname_verified": "cloudjudge.local"
+    },
+    {
+      "http_redirect": 308,
+      "https_destination": true
+    }
+  ]
+}

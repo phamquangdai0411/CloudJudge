@@ -2,6 +2,7 @@
 
 | File | Nội dung |
 |---|---|
+| [remediation-handover.md](remediation-handover.md) | Dựng lab riêng, tích hợp, runner gVisor, test và giới hạn bản 08/12 |
 | [architecture.md](architecture.md) | Kiến trúc, sơ đồ Mermaid, ADR, bảo mật, yêu cầu phi chức năng |
 | [database.md](database.md) | ERD và thiết kế CSDL |
 | [api.md](api.md) | REST API & phân quyền |

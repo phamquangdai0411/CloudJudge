@@ -1,0 +1,10 @@
+{
+  "mode": "fixed",
+  "pilot": true,
+  "planned_submissions": 20,
+  "max_ready": 1,
+  "samples": 11,
+  "seconds": 58.9369999999999,
+  "returned_to_one": true,
+  "folder": "audit\\logs\\scaling-fixed-20261207T184717Z"
+}

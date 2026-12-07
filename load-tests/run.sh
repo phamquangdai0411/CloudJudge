@@ -27,7 +27,7 @@ trap 'kill "${SAMPLER_PID:-}" 2>/dev/null || true; rm -rf "$TMP"' EXIT
 
 # CA của cụm (cert-manager) để k6 kiểm tra TLS của Ingress thật, không tắt xác minh chứng chỉ
 kubectl -n cert-manager get secret cloudjudge-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > "$TMP/ca.crt"
-TARGET_IP="$(minikube ip)"
+TARGET_IP="$(minikube -p "${MINIKUBE_PROFILE:-minikube}" ip)"
 
 PENDING_KEY=cloudjudge:grading:pending
 redis_llen() {
@@ -45,8 +45,13 @@ redis_llen() {
   echo "k6=$(k6 version | head -1)"
   echo "host_cpus=$(nproc) host_mem=$(free -g | awk '/Mem:/{print $2}')G"
   echo "minikube_node=$(kubectl get node -o jsonpath='{.items[0].status.capacity.cpu} CPU, {.items[0].status.capacity.memory}')"
-  echo "worker_scaledobject_min_max=$(kubectl -n cloudjudge-judge get scaledobject grading-worker -o jsonpath='{.spec.minReplicaCount}-{.spec.maxReplicaCount}')"
-  echo "worker_resources=$(kubectl -n cloudjudge-judge get deploy grading-worker -o jsonpath='{.spec.template.spec.containers[0].resources}')"
+  echo "worker_scaledobject_min_max=$(kubectl -n cloudjudge-judge get scaledobject grading-worker -o jsonpath='{.spec.minReplicaCount}-{.spec.maxReplicaCount}' 2>/dev/null || true)"
+  echo "worker_hpa=$(kubectl -n cloudjudge-judge get hpa -o json 2>/dev/null || true)"
+  echo "worker_resources=$(kubectl -n cloudjudge-judge get deploy grading-worker -o jsonpath='{range .spec.template.spec.containers[*]}{.name}: {.resources}; {end}')"
+  echo "metrics_server_args=$(kubectl -n kube-system get deploy metrics-server -o jsonpath='{.spec.template.spec.containers[0].args}')"
+  if [[ "${MINIKUBE_PROFILE:-minikube}" == cloudjudge-* ]] && command -v docker >/dev/null; then
+    echo "outer_docker_limits=$(docker inspect --format '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}' "$MINIKUBE_PROFILE" 2>/dev/null || true)"
+  fi
   echo "backend_hpa_min_max=$(kubectl -n cloudjudge get hpa backend -o jsonpath='{.spec.minReplicas}-{.spec.maxReplicas}')"
   echo "rate_limit_per_min=$(kubectl -n cloudjudge get cm -l app.kubernetes.io/part-of=cloudjudge -o jsonpath='{range .items[*]}{.data.SUBMISSION_RATE_LIMIT_PER_MIN}{end}')"
   echo "pending_before=$(redis_llen "$PENDING_KEY")"

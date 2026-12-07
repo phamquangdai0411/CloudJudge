@@ -1,0 +1,27 @@
+{
+  "runtime_pytest": [
+    [
+      "130",
+      "37",
+      "2.82"
+    ]
+  ],
+  "gvisor_pytest": [
+    [
+      "17",
+      "",
+      "57.48"
+    ],
+    [
+      "14",
+      "6",
+      "5.12"
+    ]
+  ],
+  "backend_frontend_vitest": [
+    "35",
+    "4"
+  ],
+  "runtime_entrypoint_sum_stop": true,
+  "scope": "counts parsed from actual local logs, skips are not passes"
+}

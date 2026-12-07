@@ -1,0 +1,32 @@
+[
+  {
+    "real_worker_network": [
+      {
+        "name": "redis",
+        "connected": true,
+        "expected": true
+      },
+      {
+        "name": "api",
+        "connected": true,
+        "expected": true
+      },
+      {
+        "name": "postgres",
+        "connected": false,
+        "expected": false
+      },
+      {
+        "name": "internet",
+        "connected": false,
+        "expected": false
+      },
+      {
+        "name": "kubernetes_api",
+        "connected": false,
+        "expected": false
+      }
+    ],
+    "dns_service_names": true
+  }
+]

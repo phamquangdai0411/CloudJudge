@@ -1,0 +1,10 @@
+{
+  "mode": "hpa",
+  "pilot": true,
+  "planned_submissions": 20,
+  "max_ready": 2,
+  "samples": 26,
+  "seconds": 190.04700000000048,
+  "returned_to_one": true,
+  "folder": "audit\\logs\\scaling-hpa-20261207T185130Z"
+}

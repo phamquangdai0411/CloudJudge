@@ -1,0 +1,106 @@
+{
+  "pilot_burst": [
+    {
+      "id": "c41988b1-b25f-4ce4-8ced-12d976fb7ee0",
+      "verdict": "accepted",
+      "end_to_end_ms": 1569.0
+    },
+    {
+      "id": "61d5c26a-9cae-43f2-aa1d-3196f5be3ce4",
+      "verdict": "accepted",
+      "end_to_end_ms": 2692.0
+    },
+    {
+      "id": "d096b0cb-6eda-4725-96d1-6772740e920b",
+      "verdict": "accepted",
+      "end_to_end_ms": 3911.0
+    },
+    {
+      "id": "71d1826c-cd7b-4a20-9035-3f42309c93dc",
+      "verdict": "accepted",
+      "end_to_end_ms": 9018.0
+    },
+    {
+      "id": "385d8e78-8da1-4cff-b6bb-6b2129c380f7",
+      "verdict": "accepted",
+      "end_to_end_ms": 12435.0
+    },
+    {
+      "id": "a6c1ba9a-24dd-465b-b712-c90bff9ced2c",
+      "verdict": "accepted",
+      "end_to_end_ms": 14633.0
+    },
+    {
+      "id": "581b4896-1202-4aab-b56b-d86a1ba0442a",
+      "verdict": "accepted",
+      "end_to_end_ms": 16482.0
+    },
+    {
+      "id": "da0a2a6a-70dd-47ae-bb94-5f71a7863841",
+      "verdict": "accepted",
+      "end_to_end_ms": 18564.0
+    },
+    {
+      "id": "f2a9340b-d674-4afe-b6b1-0aa91a194f9f",
+      "verdict": "accepted",
+      "end_to_end_ms": 20913.0
+    },
+    {
+      "id": "d590deec-56b1-4404-9d21-2774e3078b4e",
+      "verdict": "accepted",
+      "end_to_end_ms": 23085.0
+    },
+    {
+      "id": "c9466ab8-77d1-41f4-8067-86b86974c043",
+      "verdict": "accepted",
+      "end_to_end_ms": 25900.0
+    },
+    {
+      "id": "926b941e-5583-4125-9b56-27cf60d5e4a0",
+      "verdict": "accepted",
+      "end_to_end_ms": 26461.0
+    },
+    {
+      "id": "af6e53ba-177e-4d7d-a39a-acbd1c263280",
+      "verdict": "accepted",
+      "end_to_end_ms": 29897.0
+    },
+    {
+      "id": "4d099d39-bdca-4ac8-a2de-524773a5c010",
+      "verdict": "accepted",
+      "end_to_end_ms": 30221.0
+    },
+    {
+      "id": "81914e50-d65c-4f47-8386-d7a8397cd3a2",
+      "verdict": "accepted",
+      "end_to_end_ms": 32426.000000000004
+    },
+    {
+      "id": "ebf83317-6999-419a-b20d-e780c499ad57",
+      "verdict": "accepted",
+      "end_to_end_ms": 33106.0
+    },
+    {
+      "id": "776c0888-b6c8-4eba-84d1-7697eced5161",
+      "verdict": "accepted",
+      "end_to_end_ms": 34626.0
+    },
+    {
+      "id": "f8cf1b2e-8366-4ea4-9068-ade39ede2253",
+      "verdict": "accepted",
+      "end_to_end_ms": 36318.0
+    },
+    {
+      "id": "4e2a0a3b-fe37-49c4-b8ad-3931a3eb51ad",
+      "verdict": "accepted",
+      "end_to_end_ms": 38697.0
+    },
+    {
+      "id": "f6c3ae4a-b1fd-47f6-b5fe-c7fedfab6f98",
+      "verdict": "accepted",
+      "end_to_end_ms": 39121.0
+    }
+  ],
+  "expected": "accepted",
+  "mismatch": 0
+}

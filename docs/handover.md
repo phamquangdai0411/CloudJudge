@@ -1,5 +1,9 @@
 # Bàn giao — tiếp tục phần Web/API (Công)
 
+> Tài liệu dưới là bàn giao lịch sử 06/12. Bản nhánh `cong/complete-cloudjudge` ngày 08/12:
+> đọc [bàn giao khắc phục](remediation-handover.md) và [bằng chứng](../audit/REMEDIATION_VI.md).
+> Không dùng trạng thái CI/Vault/Gatekeeper hoặc số đo cũ dưới đây làm nghiệm thu bản mới.
+
 Cập nhật 2026-12-06. Tài liệu này giúp người tiếp nhận (Công) dựng lại toàn bộ hệ thống trên máy của mình, biết
 cái gì đã chạy thật và việc nào còn lại. Quy tắc làm việc của repo: [`CLAUDE.md`](../CLAUDE.md) — đọc trước.
 

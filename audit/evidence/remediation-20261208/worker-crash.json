@@ -1,0 +1,42 @@
+[
+  {
+    "cluster_e2e": [
+      {
+        "id": "09ac9077-d5ef-48af-97a6-da9d65e71acd",
+        "language": "python",
+        "verdict": "accepted",
+        "attempt": 1,
+        "end_to_end_ms": 37424.0
+      },
+      {
+        "id": "8242011f-a410-4f87-b029-7ef9dc5c4e15",
+        "language": "c",
+        "verdict": "accepted",
+        "attempt": 1,
+        "end_to_end_ms": 4226.0
+      },
+      {
+        "id": "38e93264-c428-4d16-a27a-44722d5ab7de",
+        "language": "cpp",
+        "verdict": "accepted",
+        "attempt": 1,
+        "end_to_end_ms": 7120.0
+      },
+      {
+        "id": "e0914d4d-580b-4ec1-be8c-f977de856616",
+        "language": "python",
+        "verdict": "wrong_answer",
+        "attempt": 1,
+        "end_to_end_ms": 2275.0
+      },
+      {
+        "id": "d0eeaee5-4971-44db-b7a9-d9750c7875a8",
+        "language": "c",
+        "verdict": "compile_error",
+        "attempt": 1,
+        "end_to_end_ms": 837.0
+      }
+    ],
+    "mode": "Node API + real gVisor worker"
+  }
+]

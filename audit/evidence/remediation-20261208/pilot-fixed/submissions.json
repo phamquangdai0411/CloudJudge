@@ -1,0 +1,106 @@
+{
+  "pilot_burst": [
+    {
+      "id": "18bdf2bd-ccc2-4619-8d49-d81ed4eee884",
+      "verdict": "accepted",
+      "end_to_end_ms": 1943.0
+    },
+    {
+      "id": "29b46990-b208-4393-beb9-fe95beeca13f",
+      "verdict": "accepted",
+      "end_to_end_ms": 3160.0
+    },
+    {
+      "id": "4bd0eef6-0a59-4820-94d1-5e891b3471b8",
+      "verdict": "accepted",
+      "end_to_end_ms": 4234.0
+    },
+    {
+      "id": "8bf27765-3f63-4836-bb96-73814f07f114",
+      "verdict": "accepted",
+      "end_to_end_ms": 7157.0
+    },
+    {
+      "id": "755617f9-d496-4337-89e1-b39c6b95ebe8",
+      "verdict": "accepted",
+      "end_to_end_ms": 8206.0
+    },
+    {
+      "id": "429f62fb-3f2c-44f3-b3d9-b62393282126",
+      "verdict": "accepted",
+      "end_to_end_ms": 9181.0
+    },
+    {
+      "id": "63982d3b-7767-460d-bdba-4fcafb3db4c9",
+      "verdict": "accepted",
+      "end_to_end_ms": 10521.0
+    },
+    {
+      "id": "f0473b45-d197-4382-a6f3-1064ef39a4a6",
+      "verdict": "accepted",
+      "end_to_end_ms": 12830.0
+    },
+    {
+      "id": "8bde7592-b550-4e5d-941f-25c94287c9e0",
+      "verdict": "accepted",
+      "end_to_end_ms": 14081.0
+    },
+    {
+      "id": "deb426b1-52e9-4442-83b3-b3bda034b550",
+      "verdict": "accepted",
+      "end_to_end_ms": 15701.0
+    },
+    {
+      "id": "0c8e9627-f56f-451e-a2c4-103f7e82a764",
+      "verdict": "accepted",
+      "end_to_end_ms": 17398.0
+    },
+    {
+      "id": "901b35aa-d918-4ed9-a149-58a0306048db",
+      "verdict": "accepted",
+      "end_to_end_ms": 19150.0
+    },
+    {
+      "id": "3273becd-18ad-4c18-a527-7a178828d02f",
+      "verdict": "accepted",
+      "end_to_end_ms": 20132.0
+    },
+    {
+      "id": "72de0a70-17f2-4a23-a867-5c7f4a23eb8f",
+      "verdict": "accepted",
+      "end_to_end_ms": 22712.0
+    },
+    {
+      "id": "b809910e-0b76-4e2f-a193-c400560b5e73",
+      "verdict": "accepted",
+      "end_to_end_ms": 23942.0
+    },
+    {
+      "id": "d7c36746-8a21-4318-833d-988a30d22171",
+      "verdict": "accepted",
+      "end_to_end_ms": 24897.0
+    },
+    {
+      "id": "10aa48a2-0d47-4c60-83b3-c63e2744f07b",
+      "verdict": "accepted",
+      "end_to_end_ms": 25996.0
+    },
+    {
+      "id": "0468e3a1-4d02-4cb7-aa6e-118651d45f2d",
+      "verdict": "accepted",
+      "end_to_end_ms": 27811.0
+    },
+    {
+      "id": "7bd48be7-8607-43b1-baef-c3f725064eab",
+      "verdict": "accepted",
+      "end_to_end_ms": 28922.0
+    },
+    {
+      "id": "ddb82fa0-4157-421a-a0e9-dddb3d325e59",
+      "verdict": "accepted",
+      "end_to_end_ms": 30017.0
+    }
+  ],
+  "expected": "accepted",
+  "mismatch": 0
+}

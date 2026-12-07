@@ -2,8 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'cong/complete-cloudjudge']
+    paths-ignore: ['docs/**', 'audit/**', 'README.md', '**/README.md']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

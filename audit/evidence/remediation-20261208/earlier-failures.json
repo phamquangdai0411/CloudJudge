@@ -1,0 +1,10 @@
+{
+  "hpa_60s_metric_no_increase": true,
+  "finite_fork_before_guard": [
+    {
+      "probe": "finite_process_limit",
+      "verdict": "wrong_answer"
+    }
+  ],
+  "limitations": "earlier pilot client used worker selector; no causal performance comparison; older root CSV names were reused, not exported as intact runs"
+}

@@ -4,7 +4,7 @@
 
 CloudJudge cho phép sinh viên viết mã ngay trên trình duyệt, nộp bài và nhận kết quả chấm tự động (điểm, thời gian chạy, bộ nhớ). Bài nộp được đưa vào hàng đợi Redis và chấm bởi các Worker chạy mã trong sandbox cô lập; số Worker tự động tăng/giảm theo độ dài hàng đợi trên Kubernetes.
 
-> **Trạng thái (2026-12-06):** hạ tầng Kubernetes (GĐ6), Worker + sandbox (GĐ3) và API nộp/chấm bài chạy thật trên minikube; đã có load test k6. **Giao diện web chưa có** (chỉ trang kiểm tra kết nối). Chi tiết: [lộ trình](docs/roadmap.md) · bàn giao: [docs/handover.md](docs/handover.md).
+> **Bản khắc phục 08/12/2026:** nhánh `cong/complete-cloudjudge`, API/queue/runner gVisor đã chạy E2E; ba mode fixed/HPA/KEDA và monitoring có kiểm chứng local. **Frontend vẫn là trang giới thiệu/kiểm tra kết nối**. Dựng lại và giới hạn: [bàn giao mới](docs/remediation-handover.md) · [bằng chứng khắc phục](audit/REMEDIATION_VI.md). Số đo nghiên cứu đầy đủ chưa hoàn thành.
 
 ## Kiến trúc tổng quan
 
@@ -119,7 +119,7 @@ docker build -f grading-worker/Dockerfile --target runtime -t cloudjudge-worker:
 ## Bảo mật
 
 - Không commit secret: `.env` bị `.gitignore`; chỉ `.env.example` chứa placeholder.
-- Mã nộp bài chỉ được thực thi trong sandbox của Worker — hiện **chưa bật** cho tới khi sandbox được kiểm chứng (GĐ3).
+- Image Worker mặc định `WORKER_EXECUTION_ENABLED=false`; manifest Kubernetes bật chấm qua runner riêng Isolate/gVisor. Chỉ dùng cụm đã xác minh runtime và giới hạn ngoài; xem [bàn giao](docs/remediation-handover.md).
 - Hạ tầng dev chỉ bind `127.0.0.1`.
 
 ## Giấy phép
