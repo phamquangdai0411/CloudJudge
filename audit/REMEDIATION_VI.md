@@ -71,3 +71,11 @@ Cụm test riêng cloudjudge-remediation dựng được Kubernetes1.37/containe
 metrics-server/Ingress Running. gVisor release20261130.0 kiểm SHA512, kernel Pod báo gvisor;
 11 ca sandbox AC/WA/CE/RE qua trong Pod gVisor,6 deselected. Namespace deny-all,1CPU/1GiB,
 no service-account token, read-only root. Chưa có chứng cứ đủ TLE/MLE/OLE/security/correctness dưới tải.
+
+## Chuẩn bị nghiên cứu và CI
+
+Commit0965f97 (Rust result slice + E2E/pilot) đã push. Quyết định giữ Node chính; chưa parity đầy đủ.
+Thêm research plan chính xác300 và60+240, seed/shuffle tái lập, schedule lag/accepted/terminal/falseTLE/errors.
+Hai Node plan tests, k6v2.4 inspect và bash -n đạt; chưa chạy nghiên cứu>=5 lượt/tổ hợp.
+Sampler sửa timestamp đầy đủ/pending/inflight, chờ drain+về min sau k6; analyzer không tạo dữ liệu giả.
+CI thêm Rust build(fmt/test/clippy), scaling invariants và plan test. CI remote chưa được xác minh xanh.
