@@ -1,6 +1,7 @@
 # Kiến trúc hệ thống CloudJudge
 
-> Phiên bản tài liệu: 0.1 (Giai đoạn 1 — Nền móng). Trạng thái từng thành phần được ghi rõ: **[Đã có]**, **[Thiết kế]**.
+> Cập nhật bản khắc phục08/12/2026: xem [bàn giao](remediation-handover.md) và
+> [bằng chứng](../audit/REMEDIATION_VI.md). Các số đo/ADR05–06/12 giữ làm lịch sử; không thay nghiệm thu mới.
 
 ## 1. Mục tiêu kiến trúc
 
@@ -8,8 +9,8 @@
 |---|---|
 | **An toàn** khi chạy mã không đáng tin cậy | Chỉ Worker được chạm vào mã người dùng, chạy trong sandbox Isolate bên trong Pod gVisor (2 lớp cô lập, ADR-04); Backend không bao giờ thực thi mã. |
 | **Mở rộng theo tải** | Tách nhận bài (API) và chấm bài (Worker) qua hàng đợi Redis; Worker scale theo độ dài hàng đợi (KEDA), API scale theo CPU (HPA). |
-| **Không mất bài nộp** | PostgreSQL là nguồn sự thật; mẫu *Transactional Outbox*; hàng đợi Redis bền (AOF) + chỉ xoá job sau khi chấm xong; list `dead` cho job lỗi. |
-| **Quan sát được** | Prometheus thu thập metrics (API, Redis, Worker), Grafana dashboard, log JSON có `request_id`. |
+| **Phục hồi bài nộp** | PostgreSQL/outbox là nguồn đối soát; Redis AOF everysec có thể mất đuôi chưa fsync; ACK sau completed/DB commit, reaper và operator replay. Delivery ít nhất một lần, cần backup; không cam kết RPO0. |
+| **Quan sát được** | Prometheus thu thập metrics (Ingress, Redis, Worker; Backend route metrics chưa có), Grafana dashboard, log JSON có `request_id`. |
 | **Dễ triển khai lại** | Mọi thành phần đóng gói Docker, khai báo bằng manifest Kubernetes, CI/CD GitHub Actions. |
 
 ## 2. Tổng quan thành phần
@@ -32,8 +33,8 @@ flowchart LR
             MQ[["Redis<br/>pending / processing / results / dead"]]
         end
         subgraph Judge["Namespace: cloudjudge-judge<br/>(node pool riêng, NetworkPolicy chặn egress)"]
-            W1["Grading Worker 1<br/>Python + Isolate"]
-            W2["Grading Worker N<br/>(KEDA theo độ dài queue)"]
+            W1["Queue worker + runner 1<br/>Python + Isolate/gVisor"]
+            W2["Pod worker + runner N<br/>(fixed/HPA/KEDA)"]
         end
         subgraph Obs["Namespace: monitoring"]
             PROM["Prometheus"]
@@ -56,9 +57,9 @@ flowchart LR
 | Thành phần | Công nghệ | Trách nhiệm | Trạng thái |
 |---|---|---|---|
 | Frontend | React 19, TypeScript 5.9, Vite 8, Tailwind 4 | Giao diện 3 vai trò, editor, theo dõi trạng thái chấm | **[Đã có]** khung + health card |
-| Backend API | Node 24, Express 5, TypeScript 5.9, zod, pino | REST API, xác thực JWT, phân quyền, ghi submission, outbox, consumer kết quả | **[Đã có]** khung + health check |
+| Backend API | Node 24, Express 5, TypeScript 5.9, zod, pino | REST API, xác thực JWT, phân quyền, ghi submission, outbox, consumer kết quả | **[Đã có]** health/auth/problems/submissions/outbox/results; xem docs/api.md |
 | PostgreSQL | 17 | Nguồn sự thật: người dùng, lớp, đề, test, bài nộp, kết quả | **[Đã có]** schema `001_init.sql` |
-| Redis | 8.x | Hàng đợi job/kết quả (list + `BLMOVE`), danh sách lỗi `dead`, ACL theo thành phần, AOF | **[Đã có]** Compose + K8s (ACL, AOF, KEDA đã kiểm chứng); tên khóa **[Đề xuất — chờ Worker/Backend xác nhận]** |
+| Redis | 8.x | Hàng đợi job/kết quả (list + `BLMOVE`), danh sách lỗi `dead`, ACL theo thành phần, AOF | **[Đã có]** Compose + K8s (ACL, AOF, KEDA đã kiểm chứng); tên khóa đã chốt trong worker-contract.md/schema1.0 |
 | Grading Worker | Python 3.13, jsonschema, Isolate | Nhận job, biên dịch, chạy test trong sandbox, so sánh output, gửi kết quả | **[Đã có]** consumer Redis, sandbox Isolate trong gVisor, checker, bộ test tấn công (GĐ3) |
 | Monitoring | kube-prometheus-stack (Prometheus, Grafana), redis_exporter | Metrics, dashboard (cảnh báo: chưa làm) | **[Đã có]** dashboard 6.4 — `monitoring/README.md` |
 | Hạ tầng | Docker, Kubernetes (minikube), HPA, KEDA, gVisor, cert-manager, OPA Gatekeeper, HashiCorp Vault | Triển khai, tự mở rộng, cô lập Worker, TLS, luật Pod, mã hoá mã nguồn | **[Đã có]** manifest + HPA/KEDA/NetworkPolicy, TLS ở Ingress, Gatekeeper, Vault Transit trên minikube (xem `infrastructure/kubernetes/README.md`); Backend gọi Vault **[Thiết kế — GĐ4]** |
@@ -125,8 +126,8 @@ flowchart TB
         API_DEP --> MQ_SS
     end
     subgraph ns2["namespace: cloudjudge-judge"]
-        W_DEP["Deployment grading-worker<br/>0–5 replicas<br/>nodeSelector: cloudjudge.io/judge=true"]
-        KEDA["KEDA ScaledObject<br/>trigger: redis listLength"] -. scale .-> W_DEP
+        W_DEP["Deployment grading-worker<br/>fixed1 hoặc min1/max2<br/>nodeSelector: cloudjudge.io/judge=true"]
+        KEDA["KEDA pending-only hoặc HPA CPU<br/>chỉ một controller worker"] -. scale .-> W_DEP
         NP["NetworkPolicy:<br/>chỉ cho phép tới Redis + API"]
     end
     W_DEP --> MQ_SS
@@ -135,11 +136,11 @@ flowchart TB
     subgraph ns3["namespace: monitoring"]
         PROM[Prometheus] --> GRAF[Grafana]
     end
-    PROM -. scrape .-> API_DEP & W_DEP & MQ_SS
+    PROM -. scrape .-> ING & W_DEP & MQ_SS
 ```
 
 - **Backend**: HPA theo CPU vì tải API chủ yếu là I/O + JSON, tăng tuyến tính theo số request.
-- **Worker**: KEDA theo độ dài list `cloudjudge:grading:pending` (mục tiêu 5 job/worker), cho phép scale về 0 khi không có bài — HPA thuần CPU không phản ánh được backlog của hàng đợi.
+- **Worker bản nghiên cứu**: fixed1, HPA Pod CPU70% hoặc KEDA pending-only (mục tiêu5job/worker), min1/max2, cùng resources. Runner cùng Pod nên CPU HPA gồm tải chấm. Mode minikube cũ0–5/pending+inflight không là mode nghiên cứu mới.
 - **Môi trường thực hành**: minikube trên Codespaces (2 vCPU, 7.8 GiB RAM) — đủ cho demo với 1 node; giới hạn tài nguyên mỗi Pod được đặt nhỏ (xem `docs/environment.md`).
 
 ## 5. Quyết định kiến trúc (ADR tóm tắt)
@@ -154,18 +155,19 @@ flowchart TB
 | ADR-06 | Hợp đồng message bằng JSON Schema trong `contracts/` | Ngôn ngữ trung lập, kiểm tra ở cả 2 phía, có `schema_version` | Protobuf — cần codegen, khó đọc khi debug |
 | ADR-07 | TypeScript 5.9 thay vì 7.x | `typescript-eslint` hiện chỉ hỗ trợ `typescript <6.1.0`; TS 7 (bản native) còn mới | TS 7.0.2 |
 | ADR-08 | Lint bằng oxlint | Template Vite 8 dùng sẵn; nhanh; không ràng buộc phiên bản TypeScript | ESLint + typescript-eslint |
+| ADR-09 (08/12) | Queue worker non-root và runner không credential cùng Pod gVisor, RPC Unix socket | Tách Redis secret khỏi runner; CPU HPA gồm runner. IPC cần gVisor mount hints. Runtime cj-run seccomp cấm tạo process; compiler vẫn Isolate riêng. RAM có headroom/maxRSS, chưa hard cgroup per-test; xem bàn giao | Tách Pod runner cần job scheduling và accounting CPU khác; chưa triển khai trong bản này |
 
 ## 6. Mô hình bảo mật
 
 | Mối đe doạ | Biện pháp |
 |---|---|
-| Mã người dùng thoát sandbox, đọc file hệ thống, gọi mạng | Isolate: mount namespace + chroot tối thiểu, network namespace rỗng, giới hạn tiến trình, rlimit CPU/bộ nhớ/file; lớp 2 là gVisor (kernel giả, syscall không chạm kernel node); 17 kiểu tấn công trong `grading-worker/tests/test_security.py`; NetworkPolicy chặn egress trừ DNS, Redis và Backend API; Pod không mount ServiceAccount token |
+| Mã người dùng thoát sandbox, đọc file hệ thống, gọi mạng | Isolate: mount namespace + chroot tối thiểu, network namespace rỗng, giới hạn tiến trình, rlimit CPU/bộ nhớ/file; lớp 2 là gVisor (kernel giả, syscall không chạm kernel node); bản08/12 đã chạy14kiểm tra hữu hạn trong `grading-worker/tests/test_security.py` (6ca khác không chạy); NetworkPolicy chặn egress trừ DNS, Redis và Backend API; Pod không mount ServiceAccount token |
 | Fork bomb, ghi file khổng lồ, output vô hạn | Giới hạn số tiến trình, quota đĩa (`--fsize`), `output_limit_kb`, wall-time limit |
 | Lộ secret | Secret chỉ qua biến môi trường / Kubernetes Secret; `.env` bị `.gitignore`; log pino redact `authorization`, `cookie`, `password`, `token` |
-| Lộ mã nguồn bài nộp khi CSDL/bản sao lưu bị lộ | Vault Transit (`aes256-gcm96`, khóa không xuất được, tự xoay 90 ngày): CSDL chỉ lưu bản mã; chỉ ServiceAccount Backend (token audience `vault`, TLS, NetworkPolicy) được mã hoá/giải mã; audit log không chứa bản rõ. Worker không giữ token Vault (chạy mã không tin cậy) — mã nguồn ở dạng rõ trong Redis lúc chờ chấm (Redis có ACL). Backend tích hợp ở GĐ4 |
+| Lộ mã nguồn bài nộp khi CSDL/bản sao lưu bị lộ | **Thiết kế chưa tích hợp**: DB hiện còn source_code bản rõ. Vault Transit (`aes256-gcm96`, khóa không xuất được, tự xoay 90 ngày): CSDL chỉ lưu bản mã; chỉ ServiceAccount Backend (token audience `vault`, TLS, NetworkPolicy) được mã hoá/giải mã; audit log không chứa bản rõ. Worker không giữ token Vault (chạy mã không tin cậy) — mã nguồn ở dạng rõ trong Redis lúc chờ chấm (Redis có ACL). Backend tích hợp ở GĐ4 |
 | Nghe lén / sửa dữ liệu trên đường truyền | TLS ở Ingress (cert-manager, CA nội bộ của cụm; HTTP → HTTPS 308). Trong cụm: lưu lượng giữa Pod chưa mã hoá (mTLS ngoài phạm vi), giới hạn bằng NetworkPolicy |
 | Tấn công API | helmet, CORS whitelist, giới hạn body 256 KB, rate limit nộp bài (GĐ2), JWT ngắn hạn, mật khẩu băm argon2id/bcrypt |
-| Leo thang quyền | Phân quyền theo role ở middleware + kiểm tra quyền sở hữu tài nguyên; container chạy user non-root (Backend uid 1000). Ngoại lệ: Pod Worker chạy root + privileged **bên trong gVisor** vì Isolate cần (namespace `cloudjudge-judge` PSA `privileged`). OPA Gatekeeper chặn ngay ở `kubectl apply`: Pod trong `cloudjudge-judge` phải có `runtimeClassName: gvisor`, container root chỉ được phép trong gVisor, mọi container phải có `limits.memory` (`infrastructure/kubernetes/policies/`). Webhook `failurePolicy: Ignore` — khi Gatekeeper ngừng thì luật tạm không được kiểm tra (đánh đổi trên cụm 1 node) |
+| Leo thang quyền | Phân quyền theo role ở middleware + kiểm tra quyền sở hữu tài nguyên; container chạy user non-root (Backend uid 1000). Ngoại lệ: chỉ container runner chạy root + privileged **bên trong gVisor** vì Isolate cần; queue worker UID10001/dropALL (namespace `cloudjudge-judge` PSA `privileged`). OPA Gatekeeper chặn ngay ở `kubectl apply`: Pod trong `cloudjudge-judge` phải có `runtimeClassName: gvisor`, container root chỉ được phép trong gVisor, mọi container phải có `limits.memory` (`infrastructure/kubernetes/policies/`). Webhook `failurePolicy: Ignore` — khi Gatekeeper ngừng thì luật tạm không được kiểm tra (đánh đổi trên cụm 1 node) |
 | Message giả mạo/hỏng | Redis ACL: tắt user `default`, mỗi thành phần một user chỉ được dùng đúng lệnh/khóa cần thiết; validate JSON Schema ở cả 2 phía; list `dead` |
 
 ## 7. Yêu cầu phi chức năng (mục tiêu, sẽ đo ở Giai đoạn 7)
@@ -175,4 +177,4 @@ flowchart TB
 - API `GET` p95 < 300 ms ở 50 người dùng đồng thời trên minikube.
 - Bài nộp được chuyển sang `running` trong < 5 s khi hàng đợi trống.
 - Không mất bài nộp khi xoá ngẫu nhiên một Pod Worker đang chấm.
-- Worker tự scale từ 1 lên ≥ 3 replicas khi backlog > 15 job và về lại khi hết tải.
+- Mục tiêu thiết kế cũ Worker1→≥3 chưa nghiệm thu trên lab2CPU; bản pilot mới min1/max2 đã kiểm tra1→2→1. Cần capacity/correctness review trước tăngmax.

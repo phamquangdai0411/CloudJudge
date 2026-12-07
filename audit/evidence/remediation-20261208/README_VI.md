@@ -19,3 +19,6 @@ CSV sampling là khoảng5s cộng chi phí kubectl, có gaps dài hơn; không 
 summary.seconds gồm drain/stabilization của sampler, không phải makespan. Đây là pilot chức năng;
 không suy ra so sánh tốc độ HPA/KEDA, không đủ nghiên cứu5lượt/tổ hợp hoặc bảo đảm mọi corpus không falseTLE.
 Điều kiện host và thời điểm giữa các lượt khác nhau; xem audit/REMEDIATION_VI.md và docs/remediation-handover.md.
+
+`ci.json`: GitHub Actions run47897587290, code5445d6b,8/8job success.
+`post-bootstrap.json`: helper chạy lại thành công trên profile có sẵn, E2E/monitoring/TLS kiểm lại; chưa thử profile trống thứ hai.

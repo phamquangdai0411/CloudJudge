@@ -174,9 +174,14 @@ Giữ Node, không xóa backend cũ hoặc deploy Rust production. Raw pilot/dig
 |fd4240b|Seeded research schedules + sample through drain|Đã push|
 |dbfbf43|Secret-free runner + process guard + live sandbox checks|Đã push|
 |377f1e8|Outbox reconciliation + safe invalid IDs + persistence procedure|Đã push|
+|5445d6b|Lab bootstrap/deploy,live scaling/monitoring,evidence,bàn giao|Đã push|
 
-Phần tooling lab/monitoring/evidence/bàn giao mới được commit và xác nhận push ở cập nhật tiếp theo.
-CI remote của commit hạ tầng cuối chưa xác minh; không dùng kết quả local để nói CI xanh.
+CI remote đã xác minh **8/8 job success** của commit code5445d6b:
+https://github.com/phamquangdai0411/CloudJudge/actions/runs/47897587290 .
+Có evidence/ci.json từ GitHub Actions API, không lấy test local thay cho CI.
+Bản chốt sau5445d6b chỉ cập nhật tài liệu/evidenceCI, không đổi code; workflow bỏ qua docs-only push.
+SHA của commit tài liệu chứa báo cáo này xem git log; không nhúng SHA tự tham chiếu vào nội dung commit.
+Các commit code hoàn thành đã push và HEAD được đối chiếu origin; không merge main.
 Workflow bổ sung trigger nhánh khắc phục/manual; worker sandbox cluster vẫn là bước local tường minh,
 CI pytest thường skip các ca cần Isolate/gVisor; runtime CI smoke chỉ chứng minh tương thích runc.
 
