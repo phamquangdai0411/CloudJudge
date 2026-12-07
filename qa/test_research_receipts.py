@@ -46,4 +46,74 @@ class ResearchObservation(unittest.TestCase):
   from research_observation import sampling_delay
   self.assertEqual(sampling_delay(100,102),3)
   self.assertEqual(sampling_delay(100,108),0)
+class ClusterObservation(unittest.TestCase):
+ def test_manifest_limits_named_read_permissions_and_private_network(self):
+  from research_cluster_observer import manifests,RESOURCES
+  root=Path(__file__).resolve().parents[1]
+  items=manifests(root,'observer-test','192.168.49.2','10.96.0.1')['items']
+  roles=[x for x in items if x['kind']=='Role']
+  self.assertEqual(len(roles),2)
+  self.assertEqual({tuple(x['rules'][0]['resourceNames']) for x in roles},{('backend',),('grading-worker',)})
+  for role in roles:
+   self.assertEqual(role['rules'][0]['verbs'],['get'])
+   self.assertEqual(role['rules'][0]['resources'],['deployments'])
+  pod=next(x for x in items if x['kind']=='Pod')['spec'];container=pod['containers'][0]
+  self.assertEqual(container['resources'],RESOURCES)
+  self.assertTrue(container['securityContext']['readOnlyRootFilesystem'])
+  self.assertFalse(container['securityContext']['allowPrivilegeEscalation'])
+  self.assertLessEqual(pod['activeDeadlineSeconds'],4900)
+  self.assertNotIn('0.0.0.0/0',json.dumps(items))
+ def test_drain_requires_fifty_seconds_of_actual_uninterrupted_samples(self):
+  from research_cluster_observer import ClusterObserver
+  from datetime import datetime,timezone,timedelta
+  observer=object.__new__(ClusterObserver);start=datetime.now(timezone.utc)
+  observer.frames=[{'type':'sample','time_utc':(start+timedelta(seconds=i*5)).isoformat(),'pending':0,'inflight':0,'worker_desired':1,'worker_ready':1} for i in range(11)]
+  self.assertTrue(observer.stable_minimum())
+  observer.frames[5]={'type':'error','error_class':'TimeoutError'}
+  self.assertFalse(observer.stable_minimum())
+ def test_export_retains_agent_timestamps_and_error_records(self):
+  from research_cluster_observer import ClusterObserver,FIELDS
+  from tempfile import TemporaryDirectory
+  import csv
+  observer=object.__new__(ClusterObserver);observer.name='observer-test';observer.exported=False
+  row={key:0 for key in FIELDS};row['time_utc']='2026-12-07T00:00:00+00:00'
+  frames=[{'type':'sample',**row},{'type':'error','utc':'2026-12-07T00:00:05+00:00','error_class':'TimeoutError'}]
+  raw='\n'.join(json.dumps(x) for x in frames)+'\n';observer.run=lambda *args,**kwargs:raw
+  with TemporaryDirectory() as directory:
+   out=Path(directory);observer.export(out)
+   rows=list(csv.DictReader((out/'samples.csv').read_text().splitlines()))
+   self.assertEqual(rows[0]['time_utc'],row['time_utc'])
+   self.assertEqual(len(rows),1)
+   self.assertEqual(json.loads((out/'observer-errors.jsonl').read_text())['error_class'],'TimeoutError')
+   self.assertEqual((out/'observer-raw.jsonl').read_text(),raw)
+   self.assertTrue(observer.exported)
+ def test_failed_export_preserves_bounded_pod_for_log_recovery(self):
+  from research_cluster_observer import ClusterObserver
+  from unittest.mock import Mock
+  observer=object.__new__(ClusterObserver);observer.close=Mock();observer.started=True;observer.exported=False
+  observer.__exit__(None,None,None);observer.close.assert_not_called()
+  observer.exported=True;observer.__exit__(None,None,None);observer.close.assert_called_once()
+ def test_export_window_is_replayed_and_tampering_is_rejected(self):
+  from research_cluster_observer import ClusterObserver,FIELDS,validate_export
+  from tempfile import TemporaryDirectory
+  from datetime import datetime,timezone,timedelta
+  import csv
+  observer=object.__new__(ClusterObserver);observer.name='observer-test';observer.exported=False
+  start=datetime(2026,12,7,tzinfo=timezone.utc)
+  observer.window_start=start.isoformat();observer.window_end=(start+timedelta(seconds=60)).isoformat()
+  observer.terminal_confirmed_at=(start+timedelta(seconds=10)).isoformat()
+  frames=[]
+  for i in range(-1,14):
+   row={key:0 for key in FIELDS};row.update(type='sample',time_utc=(start+timedelta(seconds=5*i)).isoformat(),worker_desired=1,worker_ready=1)
+   frames.append(row)
+  observer.run=lambda *args,**kwargs:'\n'.join(json.dumps(row) for row in frames)+'\n'
+  with TemporaryDirectory() as directory:
+   out=Path(directory);observer.export(out)
+   rows=list(csv.DictReader((out/'samples.csv').read_text().splitlines()))
+   conditions={'measurement_window_start':observer.window_start}
+   self.assertEqual(len(rows),13)
+   self.assertEqual(json.loads((out/'observer-window.json').read_text())['all_samples'],15)
+   self.assertTrue(validate_export(out,conditions,rows)['valid'])
+   rows[3]['pending']='99'
+   self.assertFalse(validate_export(out,conditions,rows)['valid'])
 if __name__=='__main__':unittest.main()

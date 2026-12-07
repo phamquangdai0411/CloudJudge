@@ -1,0 +1,13 @@
+{
+  "pilot": true,
+  "jobs": [
+    [
+      "keda",
+      "late",
+      43,
+      0
+    ]
+  ],
+  "minimum_repeats_per_combination": 5,
+  "halt_on_failure": true
+}

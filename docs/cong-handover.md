@@ -119,3 +119,15 @@ Phần queue/consumer không thay đổi trong đợt Web/bộ đề này; sử 
 | Lỗi Redis trước ACK | [test_consumer.py:221](../grading-worker/tests/test_consumer.py#L221) | Test requeue_own; chấm lặp có thể xảy ra, không cam kết exactly-once |
 
 Giới hạn vận hành đầy đủ ở [REMEDIATION_VI.md](../audit/REMEDIATION_VI.md) và [remediation-handover.md](remediation-handover.md). Những kiểm tra này không chứng minh RPO0 khi mất storage, không thay backup hoặc đối soát bài kẹt.
+
+## Collector v3: dữ liệu gốc trong cluster
+
+Pilot collector v2 seed43 cũng hoàn tất300/300 bài đúng verdict, nhưng gap15.292256s vượt gate15s; lưu tại `research/results/rejected-pilot-v2-keda-late-20261208`. Vẫn chưa có lượt chính thức đủ điều kiện. Không dùng pilot v1/v2 để mở ma trận v3.
+
+Bộ thu mẫu mới chạy trong một Pod riêng, dùng image worker đã cache nhưng chỉ chạy mã quan sát tin cậy; không nhận job, không chạy mã nộp. Quota request10m/32Mi, limit100m/64Mi, non-root/read-only/drop ALL/no privilege escalation. ServiceAccount chỉ GET đúng hai Deployment backend/grading-worker; Redis dùng userkeda chỉ đọc độ dài queue; NetworkPolicy mở DNS, Redis và API cluster, không sửa quyền mạng của worker/sandbox.
+
+Agent ghi timestamp và dữ liệu số vào stdout mỗi5s, timeout2s cho truy vấn. Host chỉ lấy log để theo dõi/drain; `host-observations.csv` là góc nhìn của host, `samples.csv` được xuất từ agent và là nguồn đo. `observer-raw.jsonl` giữ toàn bộ chuỗi gốc; `observer-window.json` khai báo từ mẫu trước client launch đến drain và >=50s sau xác nhận client kết thúc. Thời gian chờ baseline/backend nguội được loại theo cửa sổ đã định trước, không chọn mẫu sau khi thấy số xấu. Đối soát phát lại raw/hash/cửa sổ, yêu cầu CSV khớp toàn bộ mẫu trong cửa sổ và giữ gate gap15s.
+
+Smoke runtime đã đạt: [observer-v3-smoke.json](../qa/results/observer-v3-smoke.json). API/Redis trả dữ liệu thật; auth can-i cho phép GET hai Deployment và từ chối GET Secret/GET frontend/PATCH backend; cửa sổ nguyên vẹn và dọn hết Pod/SA/Role/Binding/ConfigMap/Policy đã được kiểm trên cả hai namespace. Đây chỉ là smoke lúc nhàn rỗi; chưa thay pilot đủ300bài của hai profile. Công cụ có12test đạt.
+
+Nếu lấy log cuối thất bại, observer được giữ trong deadline4900s để thu hồi log, tênPod ở conditions; cần lấy đủ bằng chứng rồi dọn đúng tài nguyên có label `cloudjudge.dev/research-observer=<tênPod>` trên lab. Không tự xóa Pod trước khi export thành công. Bình thường context manager dọn các tài nguyên của đúng phiên quan sát sau export.

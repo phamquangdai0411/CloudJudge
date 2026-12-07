@@ -1,0 +1,67 @@
+{
+  "pod": "cj-observer-54a768609d23",
+  "resources": {
+    "requests": {
+      "cpu": "10m",
+      "memory": "32Mi"
+    },
+    "limits": {
+      "cpu": "100m",
+      "memory": "64Mi"
+    }
+  },
+  "image_ids": [
+    "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3"
+  ],
+  "permissions": "get named backend/grading-worker Deployments; Redis keda ACL only; no writes",
+  "raw_source": "agent stdout timestamps; host fetch timing is not the sampling clock",
+  "idle_smoke_only": true,
+  "measurement_protocol": {
+    "name": "cluster-log-observations-v3",
+    "interval_seconds": 5,
+    "request_timeout_seconds": 2,
+    "max_sample_gap_seconds": 15,
+    "observer_resources": {
+      "requests": {
+        "cpu": "10m",
+        "memory": "32Mi"
+      },
+      "limits": {
+        "cpu": "100m",
+        "memory": "64Mi"
+      }
+    },
+    "source_hashes": {
+      "research_observation.py": "5306cf7853d1baced56ea3b2132b5e58d920f065be5d679154bcd4d2d32bf3dc",
+      "research_observer_agent.py": "b55142b8ce95617390e56c674e1f31f25e5f626ebcc75cfb3721714a1d817218",
+      "research_cluster_observer.py": "81db24422a4a2cc05525b4601c74c5e57d6f7994cbc27b6f8fa2a8b0b3cd7362"
+    }
+  },
+  "rbac_checks": {
+    "cloudjudge/get/deployments/backend": "yes",
+    "cloudjudge-judge/get/deployments/grading-worker": "yes",
+    "cloudjudge/get/secrets": "no",
+    "cloudjudge/patch/deployments/backend": "no",
+    "cloudjudge/get/deployments/frontend": "no"
+  },
+  "window_quality": {
+    "valid": true,
+    "checks": {
+      "raw_sha256_verified": true,
+      "csv_matches_raw_window": true,
+      "window_matches_conditions": true,
+      "boundary_samples_present": true,
+      "post_terminal_50s": true,
+      "stable_minimum_50s": true
+    },
+    "stable_minimum_seconds": 64.702759,
+    "start": "2026-12-07T22:47:54.345052+00:00",
+    "end": "2026-12-07T22:48:59.047811+00:00",
+    "raw_sha256": "0b40182a916add1adcc68268b2c5f76192b7978c9c8cf73eb3c18614cfd9c468"
+  },
+  "actual_samples": 14,
+  "max_gap_seconds": 5.092253,
+  "max_observation_span_ms": 305.096,
+  "cleanup_verified_empty": true,
+  "scope": "Idle instrumentation smoke only; not a full workload pilot or formal performance comparison."
+}

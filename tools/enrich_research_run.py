@@ -3,6 +3,7 @@ import argparse,ast,csv,hashlib,io,json,math,re,subprocess
 from datetime import datetime
 from pathlib import Path
 from research_receipts import metric_values,metric_rate
+from research_cluster_observer import validate_export
 ROOT=Path(__file__).resolve().parents[1];p=argparse.ArgumentParser();p.add_argument('run_dir',type=Path);a=p.parse_args();folder=a.run_dir.resolve()
 assert folder.is_relative_to((ROOT/'audit/logs/research-matrix').resolve())
 conditions=json.loads((folder/'conditions.json').read_text(encoding='utf-8'));receipt=json.loads((folder/'verdict.json').read_text(encoding='utf-8'));run_id=conditions['run_id'];assert re.fullmatch('[a-z0-9-]+',run_id)
@@ -60,8 +61,10 @@ known_finished=[stamp(row['finished_at']) for row in rows if row['finished_at']]
 coverage=bool(sample_times and known_created and known_finished and sample_times[0]<=min(known_created) and sample_times[-1]>=max(known_finished))
 sampler_valid=len(sample_times)>=3 and invalid_samples==0 and all(0<gap<=15 for gap in sample_gaps) and coverage
 arrival_span=(max(known_created)-min(known_created)).total_seconds() if known_created else None
-valid=schedule_valid and sampler_valid and raw_metric_gate and len(rows)==300 and len({r['id'] for r in rows})==300 and not any([unknown,mismatches,false_tle,system_errors,invalid])
+window_quality=validate_export(folder,conditions,samples) if conditions.get('measurement_protocol',{}).get('name')=='cluster-log-observations-v3' else None
+valid=schedule_valid and sampler_valid and (window_quality is None or window_quality['valid']) and raw_metric_gate and len(rows)==300 and len({r['id'] for r in rows})==300 and not any([unknown,mismatches,false_tle,system_errors,invalid])
 analysis={'run_id':run_id,'pilot':receipt['pilot'],'workload_hashes':conditions['workload_hashes'],'measurement_protocol':conditions.get('measurement_protocol'),'initial_receipt_passed':receipt['passed'],'raw_metric_gate':raw_metric_gate,'parser_note':'Legacy k6 summary Rate uses value, structured summaries may use rate. Original receipt retained; independent analysis validates raw metrics plus DB.','mode':receipt['mode'],'profile':receipt['profile'],'independent_passed':valid,'sampler_quality':{'valid':sampler_valid,'samples':len(sample_times),'invalid_samples':invalid_samples,'max_gap_seconds':max(sample_gaps) if sample_gaps else None,'covers_all_submission_times':coverage,'declared_max_gap_seconds':15},'actual_first_to_last_accept_seconds':arrival_span,'http_requests':metric('http_reqs').get('count'),'http_error_rate':metric_rate(summary,'http_req_failed'),'schedule_lag_max_ms':lag,'declared_max_schedule_lag_ms':1000,'submissions':len(rows),'terminal':sum(bool(r['finished_at']) for r in rows),'source_corpus':corpus,'distribution':distribution,'unknown_corpus_ids':unknown,'mismatch_ids':mismatches,'false_tle_ids':false_tle,'system_error_ids':system_errors,'invalid_timeline_ids':invalid,'end_to_end':quantiles(e2e),'queue_wait':quantiles(wait),'grading':quantiles(grade),'quantile_definition':'Linear interpolation at (n-1)*p on sorted exact DB intervals; ms. No invalid row silently converted to zero.','timestamp_resolution_note':'DB CSV retains microseconds; API Date serialization truncates to milliseconds. Small sub-ms differences from k6 API intervals are expected.', 'source_md5_usage':'Synthetic fixture identifier only, not encryption or a security guarantee.'}
+analysis['observer_window_quality']=window_quality
 (folder/'independent-analysis.json').write_text(json.dumps(analysis,indent=2)+'\n',encoding='utf-8')
 print(json.dumps({k:analysis[k] for k in ['run_id','pilot','independent_passed','submissions','terminal','distribution','end_to_end']}))
 assert valid,'Independent receipt failed: keep this run and do not proceed to official comparisons'
