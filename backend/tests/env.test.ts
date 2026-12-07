@@ -4,6 +4,8 @@ import { ConfigError, loadConfig } from '../src/config/env.js';
 describe('loadConfig', () => {
   it('áp dụng giá trị mặc định an toàn', () => {
     const config = loadConfig({});
+    expect(config.RESULT_CONSUMER_ENABLED).toBe(true);
+    expect(loadConfig({ RESULT_CONSUMER_ENABLED: 'false' }).RESULT_CONSUMER_ENABLED).toBe(false);
     expect(config.BACKEND_PORT).toBe(4000);
     expect(config.NODE_ENV).toBe('development');
     expect(config.CORS_ORIGINS).toEqual(['http://localhost:5173']);
