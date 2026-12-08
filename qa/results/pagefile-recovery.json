@@ -1,0 +1,62 @@
+{
+  "observed_at": "2026-12-08T07:46:31.274267+00:00",
+  "reason": "Authorized increase after Windows WinError1455 and resource-exhaustion event2004 during the sixth official attempt.",
+  "before": {
+    "automatic": true,
+    "observed_at": "2026-12-08T07:42:44.4536026Z",
+    "usage": [
+      {
+        "Name": "F:\\pagefile.sys",
+        "AllocatedBaseSize": 22528,
+        "CurrentUsage": 2785,
+        "PeakUsage": 5156
+      }
+    ],
+    "settings": []
+  },
+  "configuration_after": {
+    "usage": [
+      {
+        "Name": "F:\\pagefile.sys",
+        "AllocatedBaseSize": 65536,
+        "CurrentUsage": 2785
+      }
+    ],
+    "automatic": false,
+    "initial_mib": 65536,
+    "reboot_performed": false,
+    "settings": [
+      {
+        "Name": "C:\\pagefile.sys",
+        "InitialSize": 0,
+        "MaximumSize": 0
+      },
+      {
+        "Name": "F:\\pagefile.sys",
+        "InitialSize": 65536,
+        "MaximumSize": 65536
+      }
+    ],
+    "target": "F:\\pagefile.sys",
+    "finished_at": "2026-12-08T07:42:44.8171643Z",
+    "status": "configured_restart_required",
+    "maximum_mib": 65536
+  },
+  "runtime_after": {
+    "platform": "nt",
+    "physical_total_bytes": 16867037184,
+    "physical_available_bytes": 2217050112,
+    "commit_limit_bytes": 85586513920,
+    "commit_available_bytes": 56043732992,
+    "paging_files": [
+      "C:\\pagefile.sys 0 0",
+      "F:\\pagefile.sys 65536 65536"
+    ],
+    "scope": "Host-wide snapshot, not a per-application attribution or dedicated benchmark host"
+  },
+  "runtime_effective": true,
+  "reboot_performed": false,
+  "verification": "Win32_PageFileUsage reports F pagefile AllocatedBaseSize65536MiB and GlobalMemoryStatusEx reports increased live commit limit; configured_restart_required was conservative script status, superseded by runtime verification.",
+  "event2004_at": "2026-12-08T07:35:30.905Z",
+  "limits": "More commit capacity does not increase physical RAM, eliminate paging latency, or prove the root cause of every false TLE. Full-profile pilots are still required. Worker/node quotas remain2CPU/6GiB."
+}

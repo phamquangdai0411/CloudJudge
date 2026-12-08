@@ -105,3 +105,41 @@ Lượt v3 đầu đã bị gián đoạn bởi node/controller dừng khi clien
 Pilot v3 fixed/steady đã đạt và có archive `research/results/pilot-v3-fixed-steady-20261208`. Launcher bị interruption0xC000013A khi kiểmGitstatus giữa phase; pilot đã hoàn tất và không bị vô hiệu bởi lỗi launcher. Git guard mới dùng CREATE_NO_WINDOW, timeout20s, tối đa3thử với interruption/timeout; không đổi lỗi thành output rỗng, không bỏ kiểm tra source sạch.
 
 `--pipeline late-matrix` chạy KEDA/late rồima trận, dùng steady đã đạt nếu exact measurement_protocol và workload hashes vẫn khớp. Chỉ thaylauncher không thay phép đo; gate sẽ từ chối pilot cũ nếu sửa driver/agent/analyzers. Không loại trial đã lỗi khỏi lịch sử.
+
+## Thiếu bộ nhớ host và điều kiện chạy lại
+
+Ma trận ở7df8209 có5lượt đạt, lượt6dừng vì WinError1455; sau drain235/235bài terminal nhưng1false wall-clock TLE.
+Xem [archive chưa hoàn tất](../research/results/incomplete-matrix-20261208/README_VI.md), không coi đủ30lượt.
+Windows Event2004 xác nhận host thiếu bộ nhớ ảo cùng giai đoạn. Công đã cho phép tăng pagefile F lên64GiB;
+runtime xác nhận tăng commit limit ngay, không reboot, không đổi quota node2CPU/6GiB hoặc app image.
+
+`research_host_resources.py` đọc commit headroom trực tiếp bằng GlobalMemoryStatusEx, không cần tạo subprocess.
+Controller yêu cầu còn>=16GiB commit trước lượt tải và ngay trước client; lưu cấu hình pagefile/capacity
+vào conditions và so cố định giữa các lượt. Đây là guard đầu vào, không bảo đảm host không bị app khác dùng hết
+bộ nhớ giữa lượt hoặc tránh mọi paging latency. Không điều chỉnh CPU/wall limit của bài để che lỗi.
+
+`tools/check_memory_recovery.py` dùng lại input194444444vòng/500ms, không recalibrate;
+20lượt python-ac với đủ3test sample-sum và13lượt CPU gần giới hạn, tuần tự/đồng thời trên hai runner thật.
+Kết quả33/33đạt ở `qa/results/memory-recovery.json`; đây chưa phải full-load pilot.
+Gate mới yêu cầu receipt này cùng cấu hình bộ nhớ, rồi hai pilot đủ10phút với exact measurement_protocol mới.
+Chạy `--pipeline all --seed 42 --repeats 5` sau commit sạch. Ma trận sau đổi bộ nhớ là cohort mới;
+không ghép5lượt cũ với25lượt mới để đủ30. Thu thập đầy đủ cả các lần thất bại.
+
+Export chỉ sau khi controller thực sự dừng; không thay source trong lúc đo:
+
+```powershell
+python -X utf8 tools/export_research_evidence.py audit/logs/research-matrix/protocol-<id>.json --head <sha> --output research/results/<new-archive>
+python -X utf8 tools/verify_research_evidence.py research/results/<new-archive>
+```
+
+Nếu ma trận bị gián đoạn, `--allow-incomplete-report` chỉ cho xuất báo cáo ghi rõ incomplete;
+không biến trial lỗi hoặc số lần lặp thiếu thành pass. Export từ chối receipt sai, drift hoặc replay không khớp.
+
+### Quyền riêng tư của summary
+
+Không dùng default `--summary-export`: k6 có thể ghi cả setup_data chứa JWT tài khoản thử.
+`research-submit.js/handleSummary` chỉ lưu metrics tới/results/summary.json; đã smoke bằng chính image k6,
+không mạng, có setup marker và xác nhận marker không xuất hiện trong output. Exporter có allowlist thứ hai.
+Các summary đã bàn giao được bỏ trường ngoài metrics và cập nhật hash minh bạch, không sửa metrics.
+120JWT từng push đều đã hết hạn, token hết hạn muộn nhất được API trả401; chi tiết ở
+`qa/results/research-privacy-recovery.json`. Lịch sử Git chưa được rewrite; không nói rằng đã xóa token khỏi lịch sử.

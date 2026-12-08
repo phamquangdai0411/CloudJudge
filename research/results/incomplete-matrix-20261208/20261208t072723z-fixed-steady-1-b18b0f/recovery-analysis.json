@@ -1,0 +1,63 @@
+{
+  "run_id": "20261208t072723z-fixed-steady-1-b18b0f",
+  "recovered_at": "2026-12-08T07:41:10.226055+00:00",
+  "qualifies_for_matrix": false,
+  "reason": "Windows CreateProcess failed with WinError 1455 (paging/commit limit); controller stopped client in finally; missing complete measurement window and terminal confirmation. No reconstructed pass.",
+  "expected_submissions": 300,
+  "persisted": 235,
+  "terminal": 235,
+  "unknown_corpus_ids": [],
+  "terminal_mismatch_ids": [
+    "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af"
+  ],
+  "unfinished_ids": [],
+  "system_error_ids": [],
+  "source_exported": false,
+  "mismatch_details": [
+    {
+      "id": "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af",
+      "language": "python",
+      "status": "time_limit_exceeded",
+      "created_at": "2026-12-08 07:32:51.064361+00",
+      "started_at": "2026-12-08 07:34:43.978+00",
+      "finished_at": "2026-12-08 07:35:13.666+00",
+      "max_time_ms": "240",
+      "max_memory_kb": "14268",
+      "attempt": "1",
+      "fixture": "python-ac",
+      "expected": "accepted"
+    }
+  ],
+  "false_tle_test_details": [
+    {
+      "submission_id": "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af",
+      "ord": "1",
+      "verdict": "accepted",
+      "time_ms": "240",
+      "memory_kb": "14268",
+      "exit_code": "0",
+      "signal": "",
+      "message": ""
+    },
+    {
+      "submission_id": "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af",
+      "ord": "2",
+      "verdict": "accepted",
+      "time_ms": "190",
+      "memory_kb": "12792",
+      "exit_code": "0",
+      "signal": "",
+      "message": ""
+    },
+    {
+      "submission_id": "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af",
+      "ord": "3",
+      "verdict": "time_limit_exceeded",
+      "time_ms": "240",
+      "memory_kb": "13676",
+      "exit_code": "",
+      "signal": "",
+      "message": "Time limit exceeded (wall clock)"
+    }
+  ]
+}
