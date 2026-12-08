@@ -1,0 +1,11 @@
+{
+  "start": "2026-12-08T08:19:30.498120+00:00",
+  "end": "2026-12-08T08:35:25.737676+00:00",
+  "terminal_confirmed_at": "2026-12-08T08:33:50.061887+00:00",
+  "all_samples": 207,
+  "included_samples": 192,
+  "all_errors": 0,
+  "included_errors": 0,
+  "raw_sha256": "d7a1a4676e2cc1d38682bf5fa4e720c51273e6e8348abbf7eb44a6eeb45c3b9e",
+  "definition": "Last agent sample before client launch through first sample satisfying drain and >=50s after confirmed client terminal. Startup/idle cooldown is excluded prospectively; all raw agent records retained locally."
+}

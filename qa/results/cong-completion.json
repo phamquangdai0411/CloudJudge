@@ -1,0 +1,41 @@
+{
+  "observed_at": "2026-12-08T23:28:40.742622+00:00",
+  "measurement_head": "f951ff7ed075f7dd35ed61973bb5ee01f575b35d",
+  "matrix_qualified_runs": 30,
+  "repeats_per_condition": 5,
+  "unique_submissions": 9000,
+  "actual_verdict_distribution": {
+    "time_limit_exceeded": 900,
+    "accepted": 6750,
+    "compile_error": 450,
+    "wrong_answer": 900
+  },
+  "correctness_meaning": "Every verdict matches its known fixture; not9000AC. DeliberateWA/CE/TLE are expected.",
+  "matrix_replay": "All30 raw/window/CSV/timelines/exactDBquantiles replayed by tools/verify_research_evidence.py; fixedconditions equal; full original30protocol covers4pre-reboot+26resumed.",
+  "new_unique_problems": 30,
+  "bank_api_runs": 124,
+  "bank_api_cross_account_checks": 124,
+  "unique_sandbox_security_tests": 37,
+  "targeted_memory_recovery_runs": 33,
+  "research_python_tests": 19,
+  "research_node_tests": 2,
+  "lab_state_evidence": "qa/results/final-lab-state.json",
+  "handover": "docs/cong-handover.md",
+  "report_original_preserved": true,
+  "browser_e2e_verified": false,
+  "browser_condition": "Requested if tools available; latest CUA inventory has no apps/browsers. Responsivecode and Reactcontracttests do not constitute visual/mobile E2E.",
+  "remaining_outside_scope": [
+    "Vault/encryption/OPA ownership and completion",
+    "Class survey and research paper",
+    "Production/HA validation",
+    "Server-side JWTrevocation",
+    "Per-test hard-cgroup memory enforcement"
+  ],
+  "limits_documented": [
+    "Shared2CPU/6GiBWindowsDockerlab",
+    "Hostshutdown/resume and identicalfixedconditions guard",
+    "AdditionaladvisoryMonitorDBreadsevery15s frommidtrial5; notprovenzerooverhead",
+    "Finitecorrectnesscorpus and coarse5s observations",
+    "HistoricalexpiredsyntheticJWTs inGit history; currentexportsmetrics-only"
+  ]
+}

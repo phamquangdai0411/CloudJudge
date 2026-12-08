@@ -1,0 +1,153 @@
+{
+  "run_id": "20261208t141721z-keda-steady-2-2a13b7",
+  "pilot": false,
+  "workload_hashes": {
+    "load-tests/lib/common.js": "06a43ec13c1fbe815020f92f6bd2dc287a6cd6b8e2e6a19ce4f94cc4fb931ff9",
+    "load-tests/lib/metrics.js": "735b2060cc643c2aae1d97f5e60ea6790ba598635e24511b45612ec3112d1b1c",
+    "load-tests/lib/research-plan.js": "2fef38cf36c0a797275df3e41582f087ed055a887fe04a4bb3311d9b7f90a11f",
+    "load-tests/lib/util.js": "e010fadadead0ab12f7a76fe6b294773ff164840641ff25d502328465090f67b",
+    "load-tests/research-submit.js": "24b40ecafe66c8b717c66e24e9869c2fa6fa2dda15321c1f96b7caa234db2ad0"
+  },
+  "measurement_protocol": {
+    "name": "cluster-log-observations-v3",
+    "interval_seconds": 5,
+    "request_timeout_seconds": 2,
+    "max_sample_gap_seconds": 15,
+    "observer_resources": {
+      "requests": {
+        "cpu": "10m",
+        "memory": "32Mi"
+      },
+      "limits": {
+        "cpu": "100m",
+        "memory": "64Mi"
+      }
+    },
+    "source_hashes": {
+      "research_observation.py": "5306cf7853d1baced56ea3b2132b5e58d920f065be5d679154bcd4d2d32bf3dc",
+      "research_observer_agent.py": "b55142b8ce95617390e56c674e1f31f25e5f626ebcc75cfb3721714a1d817218",
+      "research_cluster_observer.py": "81db24422a4a2cc05525b4601c74c5e57d6f7994cbc27b6f8fa2a8b0b3cd7362"
+    },
+    "controller_sha256": "77a84665061699266d3a96dcfdebeaceb45184393fa34b4a78174982d191b8b9",
+    "host_guard_sha256": "8cabe2a7e8c4a0772fc1dcfe1b520c00380fc8aceb05aafc61904f13ee85b9ce",
+    "analyzer_hashes": {
+      "enrich_research_run.py": "06a29e95f0c4b8bc66bf42c2a3d1640ae69582653c8b46fbd6e3f5098f39b686",
+      "analyze_research.py": "43830448ce18ae54dd09d49a7e57307a18c4e0525d836636d291ba14318b6361",
+      "research_receipts.py": "2c51166d2a41412c00a6652d6fa66df1244306cc34a2cba170b14980d965dcae"
+    }
+  },
+  "initial_receipt_passed": true,
+  "raw_metric_gate": true,
+  "parser_note": "Legacy k6 summary Rate uses value, structured summaries may use rate. Original receipt retained; independent analysis validates raw metrics plus DB.",
+  "mode": "keda",
+  "profile": "steady",
+  "independent_passed": true,
+  "sampler_quality": {
+    "valid": true,
+    "samples": 133,
+    "invalid_samples": 0,
+    "max_gap_seconds": 5.081409,
+    "covers_all_submission_times": true,
+    "declared_max_gap_seconds": 15
+  },
+  "actual_first_to_last_accept_seconds": 597.963755,
+  "http_requests": 1341,
+  "http_error_rate": 0,
+  "schedule_lag_max_ms": 1,
+  "declared_max_schedule_lag_ms": 1000,
+  "submissions": 300,
+  "terminal": 300,
+  "source_corpus": [
+    {
+      "name": "python-ac",
+      "language": "python",
+      "expected": "accepted",
+      "source_md5": "b902d449531beaaf8ae55d7d86c42e6a",
+      "source_sha256": "ab2634cc39988d7e345f867d9c1026f0a06b0663ed0d86ca43fceb6bc78541f6"
+    },
+    {
+      "name": "c-ac",
+      "language": "c",
+      "expected": "accepted",
+      "source_md5": "9529163d5b39f3379c5db2e064e698fa",
+      "source_sha256": "e237c603b184fda848a4b9ab03e88d7bb581c72bee38cc77fab076d921e6aefc"
+    },
+    {
+      "name": "cpp-ac",
+      "language": "cpp",
+      "expected": "accepted",
+      "source_md5": "049f1633403cefe76787f80748ac3899",
+      "source_sha256": "704fa61aae911881a42e2ffb330f44a6e388efb52ed2ba42c07df1f538c8faf5"
+    },
+    {
+      "name": "python-wa",
+      "language": "python",
+      "expected": "wrong_answer",
+      "source_md5": "cad343a2c2dc89d52f15b1c51b259926",
+      "source_sha256": "5544245334ce521f8497406cee6b6197a054cc04325ddfb171874c61a7bb97ba"
+    },
+    {
+      "name": "c-ce",
+      "language": "c",
+      "expected": "compile_error",
+      "source_md5": "afb08c5e1c06784b95a434542c99c068",
+      "source_sha256": "4dc939e6115825633844083f6ceaf90cee547baf1654df59dc127e8266ab38eb"
+    },
+    {
+      "name": "python-tle",
+      "language": "python",
+      "expected": "time_limit_exceeded",
+      "source_md5": "cccdd40a5a4cd7ff040d5c98ab35f701",
+      "source_sha256": "d8b5c4b6751d495e5ffef53e4af21891adb500da0df28dc19727ca0cda213d8b"
+    }
+  ],
+  "distribution": {
+    "python-ac": 90,
+    "c-ac": 75,
+    "cpp-ac": 60,
+    "python-wa": 30,
+    "c-ce": 15,
+    "python-tle": 30
+  },
+  "unknown_corpus_ids": [],
+  "mismatch_ids": [],
+  "false_tle_ids": [],
+  "system_error_ids": [],
+  "invalid_timeline_ids": [],
+  "end_to_end": {
+    "n": 300,
+    "p50_ms": 744.168,
+    "p95_ms": 10053.292,
+    "max_ms": 16725.705
+  },
+  "queue_wait": {
+    "n": 300,
+    "p50_ms": 8.971,
+    "p95_ms": 8025.878,
+    "max_ms": 14739.236
+  },
+  "grading": {
+    "n": 300,
+    "p50_ms": 333.5,
+    "p95_ms": 6888.35,
+    "max_ms": 7139.0
+  },
+  "quantile_definition": "Linear interpolation at (n-1)*p on sorted exact DB intervals; ms. No invalid row silently converted to zero.",
+  "timestamp_resolution_note": "DB CSV retains microseconds; API Date serialization truncates to milliseconds. Small sub-ms differences from k6 API intervals are expected.",
+  "source_md5_usage": "Synthetic fixture identifier only, not encryption or a security guarantee.",
+  "observer_window_quality": {
+    "valid": true,
+    "checks": {
+      "raw_sha256_verified": true,
+      "csv_matches_raw_window": true,
+      "window_matches_conditions": true,
+      "boundary_samples_present": true,
+      "post_terminal_50s": true,
+      "stable_minimum_50s": true
+    },
+    "stable_minimum_seconds": 59.999187,
+    "start": "2026-12-08T14:17:33.021290+00:00",
+    "end": "2026-12-08T14:28:32.995472+00:00",
+    "raw_sha256": "c33d3cf646c2a10e7682eaa8479ef4f199f5df7b2b1c657c71587f9700e1639b"
+  }
+}

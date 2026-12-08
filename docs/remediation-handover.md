@@ -9,8 +9,9 @@ Các số đo 05–06/12 trong tài liệu cũ là lịch sử, không phải ng
 API Node → transaction PostgreSQL/submission + outbox → Redis → queue worker non-root →
 runner Isolate/gVisor → Redis results → result consumer → PostgreSQL → API đã chạy thật.
 C/C++/Python AC, WA, CE; quyền sở hữu; restart dữ liệu; thu hồi job khi Worker chết đã có kiểm tra riêng.
-Frontend hiện vẫn là trang giới thiệu/kiểm tra Backend; danh sách tính năng trên trang chưa là chức năng đã triển khai.
-Công có thể phát triển UI bằng API hiện tại, thêm đề và QA ngay trong môi trường test.
+Ở thời điểm bản khắc phục hạ tầng này, frontend chỉ là trang giới thiệu/kiểm tra Backend.
+Đợt Web/API và bộ đề sau đó đã hoàn tất trên cùng nhánh: xem [bàn giao của Công ngày 09/12](cong-handover.md)
+cho luồng sinh viên thật, 30 bài mới, QA và kết quả 30 lượt. Không dùng mô tả frontend lịch sử làm trạng thái hiện tại.
 
 Đọc [`api.md`](api.md) **chỉ các endpoint đánh dấu đã có**, [`worker-contract.md`](worker-contract.md),
 [`database.md`](database.md), `contracts/*.schema.json` và `contracts/examples/`.

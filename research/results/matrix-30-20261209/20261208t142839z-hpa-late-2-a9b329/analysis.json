@@ -1,0 +1,43 @@
+{
+  "sample_count": 194,
+  "skipped_samples": 0,
+  "excluded_gap_seconds": 0,
+  "max_pending": 126,
+  "ready_pod_minutes_trapezoid": 22.74971070090931,
+  "end_to_end": {
+    "avg": 61712.46,
+    "min": 46,
+    "med": 42569.5,
+    "p(90)": 144964,
+    "p(95)": 153582,
+    "p(99)": 156791.91999999998,
+    "max": 161976
+  },
+  "accepted_submissions": {
+    "count": 300,
+    "rate": 0.3945862864647157
+  },
+  "terminal_submissions": {
+    "count": 300,
+    "rate": 0.3945862864647157
+  },
+  "mismatch": {
+    "passes": 0,
+    "fails": 300,
+    "rate": 0
+  },
+  "false_tle": {
+    "count": 0,
+    "rate": 0
+  },
+  "system_errors": {
+    "count": 0,
+    "rate": 0
+  },
+  "scale_to_2_ready_seconds": 510.13600492477417,
+  "definitions": {
+    "pod_minutes": "trapezoid integration of Ready replicas between retained samples; not billed pod lifetime",
+    "scale_to_2_ready_seconds": "first sample Ready>=2 minus first retained sample; null if never reached; not time from arbitrary trigger",
+    "limitations": "coarse polling; missing samples not interpolated across unknown readiness; historical time-only CSV is rejected; pilot unless repetitions/control conditions documented"
+  }
+}

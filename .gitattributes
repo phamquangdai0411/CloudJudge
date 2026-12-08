@@ -8,3 +8,4 @@ Dockerfile text eol=lf
 research/results/** text eol=lf
 # Compressed numeric receipts must never undergo newline conversion.
 research/results/**/*.gz binary
+research/results/**/*.png binary

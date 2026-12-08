@@ -1,0 +1,2 @@
+{"type": "error", "utc": "2026-12-08T09:04:59.330922+00:00", "error_class": "URLError", "component": "worker", "http_status": null}
+{"type": "error", "utc": "2026-12-08T09:05:19.435699+00:00", "error_class": "TimeoutError", "component": "worker", "http_status": null}

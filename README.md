@@ -4,7 +4,7 @@
 
 CloudJudge cho phép sinh viên viết mã ngay trên trình duyệt, nộp bài và nhận kết quả chấm tự động (điểm, thời gian chạy, bộ nhớ). Bài nộp được đưa vào hàng đợi Redis và chấm bởi các Worker chạy mã trong sandbox cô lập; số Worker tự động tăng/giảm theo độ dài hàng đợi trên Kubernetes.
 
-> **Bản khắc phục 08/12/2026:** nhánh `cong/complete-cloudjudge`, API/queue/runner gVisor đã chạy E2E; ba mode fixed/HPA/KEDA và monitoring có kiểm chứng local. **Frontend vẫn là trang giới thiệu/kiểm tra kết nối**. Dựng lại và giới hạn: [bàn giao mới](docs/remediation-handover.md) · [bằng chứng khắc phục](audit/REMEDIATION_VI.md). Số đo nghiên cứu đầy đủ chưa hoàn thành.
+> **Bàn giao 09/12/2026:** nhánh `cong/complete-cloudjudge` có Web sinh viên kết nối API Node, 30 bài mới ngoài sample-sum, QA qua worker/gVisor thật và **30/30 lượt thử tải chính thức** (9.000 bài, không mismatch/false TLE/system error khi chấm). Đọc [bàn giao của Công](docs/cong-handover.md), [kết quả và raw data](research/results/matrix-30-20261209/README_VI.md), [biểu đồ](research/results/matrix-30-20261209/results.png). Browser/mobile visual E2E chưa xác minh; các giới hạn lab và quan sát phụ được công bố. Cách dựng hạ tầng: [remediation-handover](docs/remediation-handover.md); [kiểm định lịch sử](audit/REMEDIATION_VI.md) giữ riêng.
 
 ## Kiến trúc tổng quan
 

@@ -1,0 +1,16 @@
+{
+  "observed_at": "2026-12-08T12:59:12.986646+00:00",
+  "old_reference_run": "20261208t091119z-fixed-late-1-eab7c8",
+  "first_resumed_run": "20261208t125555z-hpa-steady-1-185fc5",
+  "fixed_conditions_equal": true,
+  "workload_and_measurement_protocol_equal": true,
+  "comparison": "All app container imageIDs, worker/backend resources, backendHPA, publicrateconfig, runtime/kernel, CAhash, clientimage/limits, metricsserverargs, observerimageIDs, host physicaltotal/commitlimit/pagingconfiguration and exactmeasurementprotocol. Availablememory and timestamps intentionallynotfixed; capturedraw.",
+  "wrapper_pid": 16760,
+  "controller_pid": 8276,
+  "monitor_shell_pid": 22760,
+  "windows_terminal_title": "CloudJudge Monitor",
+  "original_qualified_runs_retained": 4,
+  "remaining_schedule_tuples": 26,
+  "actual_first_client": "cj-k6-a7939175dfd1",
+  "status": "Resumed client alive; correctness of this run still pending receipt."
+}
