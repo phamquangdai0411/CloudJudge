@@ -1,0 +1,76 @@
+{
+  "observed_at": "2026-12-08T12:39:17.869447+00:00",
+  "user_report": "Machine shut down while user was away; user requested restoration and completion.",
+  "actual_controllers_running": false,
+  "stale_launcher_state_not_liveness_proof": true,
+  "qualified_current_cohort_runs": [
+    {
+      "run_id": "20261208t081813z-keda-late-1-4bb911",
+      "mode": "keda",
+      "profile": "late",
+      "seed": 43,
+      "repeat": 1,
+      "received": 300,
+      "terminal": 300,
+      "p95_ms": 237615.254
+    },
+    {
+      "run_id": "20261208t083536z-keda-steady-1-a601e2",
+      "mode": "keda",
+      "profile": "steady",
+      "seed": 43,
+      "repeat": 1,
+      "received": 300,
+      "terminal": 300,
+      "p95_ms": 12021.869
+    },
+    {
+      "run_id": "20261208t084858z-hpa-late-1-3ace0e",
+      "mode": "hpa",
+      "profile": "late",
+      "seed": 43,
+      "repeat": 1,
+      "received": 300,
+      "terminal": 300,
+      "p95_ms": 534678.405
+    },
+    {
+      "run_id": "20261208t091119z-fixed-late-1-eab7c8",
+      "mode": "fixed",
+      "profile": "late",
+      "seed": 43,
+      "repeat": 1,
+      "received": 300,
+      "terminal": 300,
+      "p95_ms": 301745.733
+    }
+  ],
+  "interrupted_preparation_run": "20261208t092909z-hpa-steady-1-4cae13",
+  "interrupted_run_has_conditions": false,
+  "last_progress": {
+    "run_id": "20261208t092909z-hpa-steady-1-4cae13",
+    "phase": "idle_observation_unavailable",
+    "error_class": "RuntimeError"
+  },
+  "prior_node_finished_at": "2026-12-08T09:29:31.057216831Z",
+  "prior_node_exit": 137,
+  "prior_oom_killed": false,
+  "restored_node_quota": {
+    "nano_cpus": 2000000000,
+    "memory_bytes": 6442450944
+  },
+  "host_memory_now": {
+    "platform": "nt",
+    "physical_total_bytes": 16867037184,
+    "physical_available_bytes": 552050688,
+    "commit_limit_bytes": 94276481024,
+    "commit_available_bytes": 72953098240,
+    "paging_files": [
+      "C:\\pagefile.sys 0 0",
+      "F:\\pagefile.sys 65536 65536"
+    ],
+    "scope": "Host-wide snapshot, not a per-application attribution or dedicated benchmark host"
+  },
+  "decision_pending": "Extra runtime system-managed C pagefile after reboot changes commit capacity; never silently equate it to prior host conditions. Preserve four valid receipts.",
+  "db_or_pvc_deleted": false
+}

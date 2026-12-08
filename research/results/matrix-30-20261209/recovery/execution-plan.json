@@ -1,0 +1,217 @@
+{
+  "observed_at": "2026-12-08T12:55:42.084793+00:00",
+  "head": "f951ff7ed075f7dd35ed61973bb5ee01f575b35d",
+  "source_protocol": "F:\\cloud\\CloudJudge\\audit\\logs\\research-matrix\\protocol-20261208T081811Z.json",
+  "source_protocol_sha256": "3c1f9190211c993cb3a715906d069ab2b82fa95c1d002dfcf1bcb3f58886c206",
+  "adapter_sha256": "0ee12785d542a7c90f5a23bc3e0a47a6b2370ac9a3eb7d4de57509d93c5bbea5",
+  "completed": [
+    {
+      "job": [
+        "keda",
+        "late",
+        43,
+        1
+      ],
+      "run_id": "20261208t081813z-keda-late-1-4bb911"
+    },
+    {
+      "job": [
+        "keda",
+        "steady",
+        43,
+        1
+      ],
+      "run_id": "20261208t083536z-keda-steady-1-a601e2"
+    },
+    {
+      "job": [
+        "hpa",
+        "late",
+        43,
+        1
+      ],
+      "run_id": "20261208t084858z-hpa-late-1-3ace0e"
+    },
+    {
+      "job": [
+        "fixed",
+        "late",
+        43,
+        1
+      ],
+      "run_id": "20261208t091119z-fixed-late-1-eab7c8"
+    }
+  ],
+  "remaining": [
+    [
+      "hpa",
+      "steady",
+      43,
+      1
+    ],
+    [
+      "fixed",
+      "steady",
+      43,
+      1
+    ],
+    [
+      "hpa",
+      "steady",
+      44,
+      2
+    ],
+    [
+      "fixed",
+      "late",
+      44,
+      2
+    ],
+    [
+      "keda",
+      "late",
+      44,
+      2
+    ],
+    [
+      "fixed",
+      "steady",
+      44,
+      2
+    ],
+    [
+      "keda",
+      "steady",
+      44,
+      2
+    ],
+    [
+      "hpa",
+      "late",
+      44,
+      2
+    ],
+    [
+      "keda",
+      "late",
+      45,
+      3
+    ],
+    [
+      "fixed",
+      "steady",
+      45,
+      3
+    ],
+    [
+      "fixed",
+      "late",
+      45,
+      3
+    ],
+    [
+      "keda",
+      "steady",
+      45,
+      3
+    ],
+    [
+      "hpa",
+      "late",
+      45,
+      3
+    ],
+    [
+      "hpa",
+      "steady",
+      45,
+      3
+    ],
+    [
+      "fixed",
+      "late",
+      46,
+      4
+    ],
+    [
+      "keda",
+      "steady",
+      46,
+      4
+    ],
+    [
+      "hpa",
+      "steady",
+      46,
+      4
+    ],
+    [
+      "keda",
+      "late",
+      46,
+      4
+    ],
+    [
+      "hpa",
+      "late",
+      46,
+      4
+    ],
+    [
+      "fixed",
+      "steady",
+      46,
+      4
+    ],
+    [
+      "keda",
+      "steady",
+      47,
+      5
+    ],
+    [
+      "fixed",
+      "late",
+      47,
+      5
+    ],
+    [
+      "keda",
+      "late",
+      47,
+      5
+    ],
+    [
+      "hpa",
+      "late",
+      47,
+      5
+    ],
+    [
+      "fixed",
+      "steady",
+      47,
+      5
+    ],
+    [
+      "hpa",
+      "steady",
+      47,
+      5
+    ]
+  ],
+  "changes": "Selection of uncompleted original schedule tuples only. Unchanged committed driver, workload, observer, analyzers, per-run environmental guards and all measurement rules. No pilot/QA rerun; exact old receipts/protocol reused.",
+  "mode": "execute",
+  "preflight_memory": {
+    "platform": "nt",
+    "physical_total_bytes": 16867037184,
+    "physical_available_bytes": 556785664,
+    "commit_limit_bytes": 85586513920,
+    "commit_available_bytes": 60481007616,
+    "paging_files": [
+      "C:\\pagefile.sys 0 0",
+      "F:\\pagefile.sys 65536 65536"
+    ],
+    "scope": "Host-wide snapshot, not a per-application attribution or dedicated benchmark host"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "observed_at": "2026-12-08T13:13:55.979290+00:00",
+  "completed": 5,
+  "remaining": 25,
+  "samples_per_profile": {
+    "steady": 2,
+    "late": 3
+  },
+  "mean_total_s_by_profile": {
+    "steady": 846.9653235,
+    "late": 1147.33369
+  },
+  "matrix_remaining_central_s": 24597.5741955,
+  "matrix_central_finish_local": "2026-12-09T03:03:53.553486+07:00",
+  "final_replay_packaging_docs_push_ci_budget_s": [
+    1800,
+    3600
+  ],
+  "not_a_guarantee": "Only5completed trials; later seeds, backlog, CPU-HPA and shared-host load can vary. Failures halt and require investigation; no experiment shortened.",
+  "fifth_run_replayed": true
+}

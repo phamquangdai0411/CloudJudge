@@ -1,0 +1,13 @@
+{
+  "first_verified_read_utc": "2026-12-08T13:02:07.423015+00:00",
+  "user_request": "Make submitted/completed counts of the current run easy to follow",
+  "implementation": "audit/monitor_submission_counts.py, one aggregate SELECT in BEGIN READ ONLY with statement_timeout1000ms and lock_timeout100ms; kubectl exec timeout8s, update every15s plus query duration",
+  "scope": "Advisory live display, not the primary sampler or final verdict/DB receipt. No source, hidden test data, credentials or account identities exported.",
+  "overhead_disclosure": "Additional observational DB/kubectl activity starts during the fifth overall official run after reboot. It is bounded but not proven to have zero resource overhead; retain this note with final experiment limitations. Primary measurement hashes, load schedule and application/resources are unchanged.",
+  "monitor_only_restarted": true,
+  "new_monitor_shell_pid": 24712,
+  "unchanged_pipeline_wrapper_pid": 16760,
+  "unchanged_pipeline_controller_pid": 8276,
+  "first_counts": {"submitted": 111, "terminal": 110, "queued": 0, "running": 1},
+  "semantics": "Submitted300/300 ends acceptance, terminal300/300 ends grading; neither alone proves the trial qualifies. Required scale-down/stable window, raw replay and verdict checks still apply. Accepted verdict count is not submitted count."
+}

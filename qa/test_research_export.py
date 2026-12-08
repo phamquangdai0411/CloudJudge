@@ -25,6 +25,21 @@ class MemoryGuard(unittest.TestCase):
 
 
 class RetainedEvidence(unittest.TestCase):
+    def test_final_matrix_replays_all_thirty_runs_and_nine_thousand_distinct_ids(self):
+        import csv,gzip
+        from collections import Counter
+        folder=ROOT/'research/results/matrix-30-20261209'
+        result=verify(folder)
+        self.assertTrue(result['matrix_complete'])
+        self.assertEqual(len(result['verified_runs']),30)
+        rows=list(csv.DictReader((folder/'runs.csv').read_text(encoding='utf-8').splitlines()))
+        self.assertEqual(set(Counter((r['mode'],r['profile']) for r in rows).values()),{5})
+        ids=[]
+        for path in folder.glob('*/submissions-with-corpus.csv.gz'):
+            ids.extend(r['id'] for r in csv.DictReader(gzip.decompress(path.read_bytes()).decode().splitlines()))
+        self.assertEqual(len(ids),9000)
+        self.assertEqual(len(set(ids)),9000)
+
     def test_summary_allowlist_excludes_setup_data_and_preserves_metrics(self):
         metrics={'cj_submissions_accepted':{'count':300},'cj_verdict_mismatch':{'value':0}}
         value={'metrics':metrics,'setup_data':{'users':[{'token':'sensitive-placeholder'}]},'unknown':'private'}

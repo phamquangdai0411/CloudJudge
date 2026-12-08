@@ -1,0 +1,885 @@
+{
+  "head": "f951ff7ed075f7dd35ed61973bb5ee01f575b35d",
+  "validation": {
+    "complete": true,
+    "expected": 30,
+    "finished": 30,
+    "incomplete": [],
+    "missing": [],
+    "anomalies": [],
+    "extra": []
+  },
+  "groups": [
+    {
+      "mode": "fixed",
+      "profile": "late",
+      "repeats": 5,
+      "metrics": {
+        "e2e_p50_ms": {
+          "n": 5,
+          "median": 61627.779,
+          "min": 39313.867,
+          "max": 110907.152
+        },
+        "e2e_p95_ms": {
+          "n": 5,
+          "median": 196524.863,
+          "min": 155709.598,
+          "max": 301745.733
+        },
+        "wait_p95_ms": {
+          "n": 5,
+          "median": 195933.339,
+          "min": 150076.904,
+          "max": 301186.633
+        },
+        "max_pending": {
+          "n": 5,
+          "median": 142,
+          "min": 126,
+          "max": 160
+        },
+        "ready_pod_minutes": {
+          "n": 5,
+          "median": 14.416588914394373,
+          "min": 13.999997480710347,
+          "max": 16.418647766113285
+        },
+        "scale_to_2_ready_s": {
+          "n": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "desired_to_2_ready_s": {
+          "n": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "http_requests": {
+          "n": 5,
+          "median": 24604,
+          "min": 18861,
+          "max": 38035
+        },
+        "http_error_rate": {
+          "n": 5,
+          "median": 0,
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "mode": "fixed",
+      "profile": "steady",
+      "repeats": 5,
+      "metrics": {
+        "e2e_p50_ms": {
+          "n": 5,
+          "median": 809.533,
+          "min": 781.127,
+          "max": 977.88
+        },
+        "e2e_p95_ms": {
+          "n": 5,
+          "median": 8598.78,
+          "min": 7609.619,
+          "max": 10275.66
+        },
+        "wait_p95_ms": {
+          "n": 5,
+          "median": 6604.653,
+          "min": 5595.565,
+          "max": 8285.683
+        },
+        "max_pending": {
+          "n": 5,
+          "median": 5,
+          "min": 4,
+          "max": 9
+        },
+        "ready_pod_minutes": {
+          "n": 5,
+          "median": 11.081876516342167,
+          "min": 11.0003000497818,
+          "max": 11.16650946537654
+        },
+        "scale_to_2_ready_s": {
+          "n": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "desired_to_2_ready_s": {
+          "n": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "http_requests": {
+          "n": 5,
+          "median": 1313,
+          "min": 1251,
+          "max": 1422
+        },
+        "http_error_rate": {
+          "n": 5,
+          "median": 0,
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "mode": "hpa",
+      "profile": "late",
+      "repeats": 5,
+      "metrics": {
+        "e2e_p50_ms": {
+          "n": 5,
+          "median": 51244.39,
+          "min": 42568.962,
+          "max": 227063.783
+        },
+        "e2e_p95_ms": {
+          "n": 5,
+          "median": 153581.03,
+          "min": 133606.294,
+          "max": 534678.405
+        },
+        "wait_p95_ms": {
+          "n": 5,
+          "median": 152303.154,
+          "min": 132702.437,
+          "max": 533980.393
+        },
+        "max_pending": {
+          "n": 5,
+          "median": 129,
+          "min": 119,
+          "max": 178
+        },
+        "ready_pod_minutes": {
+          "n": 5,
+          "median": 22.74971070090931,
+          "min": 21.332680080334345,
+          "max": 29.570838715632753
+        },
+        "scale_to_2_ready_s": {
+          "n": 5,
+          "median": 545.0229609012604,
+          "min": 510.13600492477417,
+          "max": 580.3338220119476
+        },
+        "desired_to_2_ready_s": {
+          "n": 5,
+          "median": 4.969208,
+          "min": 4.90591,
+          "max": 20.096862
+        },
+        "http_requests": {
+          "n": 5,
+          "median": 19417,
+          "min": 16427,
+          "max": 56705
+        },
+        "http_error_rate": {
+          "n": 5,
+          "median": 0,
+          "min": 0,
+          "max": 0.00047614848778767307
+        }
+      }
+    },
+    {
+      "mode": "hpa",
+      "profile": "steady",
+      "repeats": 5,
+      "metrics": {
+        "e2e_p50_ms": {
+          "n": 5,
+          "median": 541.862,
+          "min": 447.746,
+          "max": 2013.35
+        },
+        "e2e_p95_ms": {
+          "n": 5,
+          "median": 7632.809,
+          "min": 7621.412,
+          "max": 30624.793
+        },
+        "wait_p95_ms": {
+          "n": 5,
+          "median": 2227.165,
+          "min": 1597.591,
+          "max": 26513.237
+        },
+        "max_pending": {
+          "n": 5,
+          "median": 3,
+          "min": 2,
+          "max": 18
+        },
+        "ready_pod_minutes": {
+          "n": 5,
+          "median": 23.08541771968206,
+          "min": 21.99935024182001,
+          "max": 23.999550131956724
+        },
+        "scale_to_2_ready_s": {
+          "n": 5,
+          "median": 89.99818992614746,
+          "min": 54.99957990646362,
+          "max": 104.99865579605103
+        },
+        "desired_to_2_ready_s": {
+          "n": 5,
+          "median": 5.000076,
+          "min": 4.921631,
+          "max": 14.889646
+        },
+        "http_requests": {
+          "n": 5,
+          "median": 982,
+          "min": 972,
+          "max": 2331
+        },
+        "http_error_rate": {
+          "n": 5,
+          "median": 0,
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "mode": "keda",
+      "profile": "late",
+      "repeats": 5,
+      "metrics": {
+        "e2e_p50_ms": {
+          "n": 5,
+          "median": 38929.099,
+          "min": 29996.043,
+          "max": 83727.613
+        },
+        "e2e_p95_ms": {
+          "n": 5,
+          "median": 128997.747,
+          "min": 124964.524,
+          "max": 237615.254
+        },
+        "wait_p95_ms": {
+          "n": 5,
+          "median": 127926.024,
+          "min": 119917.11,
+          "max": 234685.33
+        },
+        "max_pending": {
+          "n": 5,
+          "median": 118,
+          "min": 108,
+          "max": 152
+        },
+        "ready_pod_minutes": {
+          "n": 5,
+          "median": 18.749688084920244,
+          "min": 18.33402601480483,
+          "max": 22.42224684953689
+        },
+        "scale_to_2_ready_s": {
+          "n": 5,
+          "median": 509.99741888046265,
+          "min": 504.992388010025,
+          "max": 515.0700278282166
+        },
+        "desired_to_2_ready_s": {
+          "n": 5,
+          "median": 4.99943,
+          "min": 4.998436,
+          "max": 5.013625
+        },
+        "http_requests": {
+          "n": 5,
+          "median": 16401,
+          "min": 14689,
+          "max": 27441
+        },
+        "http_error_rate": {
+          "n": 5,
+          "median": 0,
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "mode": "keda",
+      "profile": "steady",
+      "repeats": 5,
+      "metrics": {
+        "e2e_p50_ms": {
+          "n": 5,
+          "median": 963.188,
+          "min": 744.168,
+          "max": 3114.547
+        },
+        "e2e_p95_ms": {
+          "n": 5,
+          "median": 11231.691,
+          "min": 8454.427,
+          "max": 12298.791
+        },
+        "wait_p95_ms": {
+          "n": 5,
+          "median": 8856.828,
+          "min": 6461.943,
+          "max": 10307.596
+        },
+        "max_pending": {
+          "n": 5,
+          "median": 8,
+          "min": 4,
+          "max": 11
+        },
+        "ready_pod_minutes": {
+          "n": 5,
+          "median": 11.788749585549034,
+          "min": 10.999569698174794,
+          "max": 12.415885525941848
+        },
+        "scale_to_2_ready_s": {
+          "n": 3,
+          "median": 522.456050157547,
+          "min": 80.09366798400879,
+          "max": 549.9904952049255
+        },
+        "desired_to_2_ready_s": {
+          "n": 3,
+          "median": 10.025829,
+          "min": 4.939979,
+          "max": 14.888343
+        },
+        "http_requests": {
+          "n": 5,
+          "median": 1442,
+          "min": 1237,
+          "max": 1861
+        },
+        "http_error_rate": {
+          "n": 5,
+          "median": 0,
+          "min": 0,
+          "max": 0
+        }
+      }
+    }
+  ],
+  "status": "complete",
+  "interrupted_attempts": [],
+  "fixed_conditions": {
+    "worker_resources": {
+      "worker": {
+        "limits": {
+          "cpu": "200m",
+          "memory": "128Mi"
+        },
+        "requests": {
+          "cpu": "50m",
+          "memory": "64Mi"
+        }
+      },
+      "runner": {
+        "limits": {
+          "cpu": "1",
+          "memory": "1Gi"
+        },
+        "requests": {
+          "cpu": "500m",
+          "memory": "128Mi"
+        }
+      }
+    },
+    "outer_node_quota": "2000000000 6442450944",
+    "backend_resources": {
+      "backend": {
+        "limits": {
+          "cpu": "500m",
+          "memory": "256Mi"
+        },
+        "requests": {
+          "cpu": "100m",
+          "memory": "128Mi"
+        }
+      }
+    },
+    "backend_hpa": {
+      "behavior": {
+        "scaleDown": {
+          "policies": [
+            {
+              "periodSeconds": 60,
+              "type": "Pods",
+              "value": 1
+            }
+          ],
+          "selectPolicy": "Max",
+          "stabilizationWindowSeconds": 120
+        },
+        "scaleUp": {
+          "policies": [
+            {
+              "periodSeconds": 30,
+              "type": "Pods",
+              "value": 2
+            }
+          ],
+          "selectPolicy": "Max",
+          "stabilizationWindowSeconds": 0
+        }
+      },
+      "maxReplicas": 4,
+      "metrics": [
+        {
+          "resource": {
+            "name": "cpu",
+            "target": {
+              "averageUtilization": 70,
+              "type": "Utilization"
+            }
+          },
+          "type": "Resource"
+        }
+      ],
+      "minReplicas": 1,
+      "scaleTargetRef": {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "backend"
+      }
+    },
+    "backend_public_config": {
+      "SUBMISSION_RATE_LIMIT_PER_MIN": "10",
+      "ALLOW_REGISTRATION": "true"
+    },
+    "runtime_class": "runsc",
+    "runner_kernel": "4.19.0-gvisor",
+    "tls_ca_sha256": "2ab1b16b11bead0d8c5987644a38f2b3d198b78259174fe6a30d72444c13b2ca",
+    "measurement_protocol": {
+      "name": "cluster-log-observations-v3",
+      "interval_seconds": 5,
+      "request_timeout_seconds": 2,
+      "max_sample_gap_seconds": 15,
+      "observer_resources": {
+        "requests": {
+          "cpu": "10m",
+          "memory": "32Mi"
+        },
+        "limits": {
+          "cpu": "100m",
+          "memory": "64Mi"
+        }
+      },
+      "source_hashes": {
+        "research_observation.py": "5306cf7853d1baced56ea3b2132b5e58d920f065be5d679154bcd4d2d32bf3dc",
+        "research_observer_agent.py": "b55142b8ce95617390e56c674e1f31f25e5f626ebcc75cfb3721714a1d817218",
+        "research_cluster_observer.py": "81db24422a4a2cc05525b4601c74c5e57d6f7994cbc27b6f8fa2a8b0b3cd7362"
+      },
+      "controller_sha256": "77a84665061699266d3a96dcfdebeaceb45184393fa34b4a78174982d191b8b9",
+      "host_guard_sha256": "8cabe2a7e8c4a0772fc1dcfe1b520c00380fc8aceb05aafc61904f13ee85b9ce",
+      "analyzer_hashes": {
+        "enrich_research_run.py": "06a29e95f0c4b8bc66bf42c2a3d1640ae69582653c8b46fbd6e3f5098f39b686",
+        "analyze_research.py": "43830448ce18ae54dd09d49a7e57307a18c4e0525d836636d291ba14318b6361",
+        "research_receipts.py": "2c51166d2a41412c00a6652d6fa66df1244306cc34a2cba170b14980d965dcae"
+      }
+    },
+    "images": [
+      [
+        "cloudjudge",
+        "backend",
+        "sha256:302df944724c9c9722250292808420079792c80f0e76ee309c8568aa6fd24ae8"
+      ],
+      [
+        "cloudjudge",
+        "frontend",
+        "sha256:05a52371dce74cc5c67934b46ff2c182503c77034ad4969a45442f55afb95a9d"
+      ],
+      [
+        "cloudjudge",
+        "postgres",
+        "docker.io/library/postgres@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73"
+      ],
+      [
+        "cloudjudge",
+        "redis",
+        "docker.io/library/redis@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434"
+      ],
+      [
+        "cloudjudge",
+        "redis-exporter",
+        "docker.io/oliver006/redis_exporter@sha256:7c3fbd30b73ffa151654f092713ff7b39a98dcbf35266439c4e8f08ad93b005e"
+      ],
+      [
+        "cloudjudge-judge",
+        "observer",
+        "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3"
+      ],
+      [
+        "cloudjudge-judge",
+        "runner",
+        "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3"
+      ],
+      [
+        "cloudjudge-judge",
+        "worker",
+        "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3"
+      ]
+    ],
+    "client_image": "sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276",
+    "client_limits": {
+      "cpu": 1,
+      "memory": "1GiB",
+      "pids": 128
+    },
+    "metric_server_args": [
+      "--cert-dir=/tmp",
+      "--secure-port=4443",
+      "--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname",
+      "--kubelet-use-node-status-port",
+      "--metric-resolution=60s",
+      "--kubelet-insecure-tls"
+    ],
+    "observer_images": [
+      "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3"
+    ],
+    "host_memory": {
+      "platform": "nt",
+      "physical_total_bytes": 16867037184,
+      "commit_limit_bytes": 85586513920,
+      "paging_files": [
+        "C:\\pagefile.sys 0 0",
+        "F:\\pagefile.sys 65536 65536"
+      ]
+    }
+  },
+  "other_attempts_not_counted": [
+    {
+      "run_id": "20261207t212648z-fixed-steady-0-255082",
+      "pilot": true,
+      "head": "6f5b3cf68ecfaae579aafc0d0e89de6729d65516",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 122,
+        "invalid_samples": 0,
+        "max_gap_seconds": 6.315187,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261207t213902z-keda-late-0-030a7d",
+      "pilot": true,
+      "head": "6f5b3cf68ecfaae579aafc0d0e89de6729d65516",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 183,
+        "invalid_samples": 0,
+        "max_gap_seconds": 11.907792,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261207t220153z-keda-late-1-7f1748",
+      "pilot": false,
+      "head": "a06bef67f78deb93f1972476f1469fd02d4af1d5",
+      "independent_passed": false,
+      "sampler_quality": {
+        "valid": false,
+        "samples": 200,
+        "invalid_samples": 0,
+        "max_gap_seconds": 38.50215,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261207t222653z-keda-late-0-c7bcf9",
+      "pilot": true,
+      "head": "a10fde39a7f00749feff8c91b5912bdd4c7c66bd",
+      "independent_passed": false,
+      "sampler_quality": {
+        "valid": false,
+        "samples": 231,
+        "invalid_samples": 0,
+        "max_gap_seconds": 15.292256,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261207t225159z-fixed-steady-0-3f4e54",
+      "pilot": true,
+      "head": "6533453df82f81f916722621ba6cd33d0a359382",
+      "independent_passed": null,
+      "sampler_quality": null,
+      "recovery": {
+        "run_id": "20261207t225159z-fixed-steady-0-3f4e54",
+        "classification": "interrupted before drain window receipt and export completed",
+        "qualifies_as_pilot": false,
+        "recovered_at": "2026-12-08T05:28:16.296422+00:00",
+        "original_head": "6533453df82f81f916722621ba6cd33d0a359382",
+        "submissions": 300,
+        "terminal": 300,
+        "mismatch_ids": [],
+        "false_tle_ids": [],
+        "system_error_ids": [],
+        "end_to_end": {
+          "p50_ms": 4052.929,
+          "p95_ms": 14906.645
+        },
+        "recovered_agent_samples": 136,
+        "last_agent_sample": "2026-12-07T23:03:18.797548+00:00",
+        "missing_proof": [
+          "completed measurement window",
+          "post-terminal stable drain receipt",
+          "normal controller completion"
+        ],
+        "cause_evidence": "Host controller no longer present. Docker node exited137 at 2026-12-07T23:03:28.04554761Z, OOMKilled=false. Root cause of stop unproven. Client exited0; complete DB identities/verdicts recovered after restoring the same lab."
+      },
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261208t053332z-fixed-steady-0-53d6f9",
+      "pilot": true,
+      "head": "5efc57ed0f80bdeb4149930a22151904c6b0acec",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 136,
+        "invalid_samples": 0,
+        "max_gap_seconds": 5.226958,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261208t054910z-keda-late-0-6ea3c0",
+      "pilot": true,
+      "head": "7df820951360affafcfbc5f1f542e89e35630187",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 204,
+        "invalid_samples": 0,
+        "max_gap_seconds": 10.991012,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261208t060626z-keda-late-1-4fdc74",
+      "pilot": false,
+      "head": "7df820951360affafcfbc5f1f542e89e35630187",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 206,
+        "invalid_samples": 0,
+        "max_gap_seconds": 5.482981,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261208t062546z-keda-steady-1-4a6f11",
+      "pilot": false,
+      "head": "7df820951360affafcfbc5f1f542e89e35630187",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 133,
+        "invalid_samples": 0,
+        "max_gap_seconds": 5.08837,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261208t063845z-hpa-late-1-ffa63b",
+      "pilot": false,
+      "head": "7df820951360affafcfbc5f1f542e89e35630187",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 209,
+        "invalid_samples": 0,
+        "max_gap_seconds": 7.664681,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261208t065625z-fixed-late-1-9dd99b",
+      "pilot": false,
+      "head": "7df820951360affafcfbc5f1f542e89e35630187",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 183,
+        "invalid_samples": 0,
+        "max_gap_seconds": 5.191948,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261208t071155z-hpa-steady-1-c13d5c",
+      "pilot": false,
+      "head": "7df820951360affafcfbc5f1f542e89e35630187",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 154,
+        "invalid_samples": 0,
+        "max_gap_seconds": 5.394088,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261208t072723z-fixed-steady-1-b18b0f",
+      "pilot": false,
+      "head": "7df820951360affafcfbc5f1f542e89e35630187",
+      "independent_passed": null,
+      "sampler_quality": null,
+      "recovery": {
+        "run_id": "20261208t072723z-fixed-steady-1-b18b0f",
+        "recovered_at": "2026-12-08T07:41:10.226055+00:00",
+        "qualifies_for_matrix": false,
+        "reason": "Windows CreateProcess failed with WinError 1455 (paging/commit limit); controller stopped client in finally; missing complete measurement window and terminal confirmation. No reconstructed pass.",
+        "expected_submissions": 300,
+        "persisted": 235,
+        "terminal": 235,
+        "unknown_corpus_ids": [],
+        "terminal_mismatch_ids": [
+          "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af"
+        ],
+        "unfinished_ids": [],
+        "system_error_ids": [],
+        "source_exported": false,
+        "mismatch_details": [
+          {
+            "id": "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af",
+            "language": "python",
+            "status": "time_limit_exceeded",
+            "created_at": "2026-12-08 07:32:51.064361+00",
+            "started_at": "2026-12-08 07:34:43.978+00",
+            "finished_at": "2026-12-08 07:35:13.666+00",
+            "max_time_ms": "240",
+            "max_memory_kb": "14268",
+            "attempt": "1",
+            "fixture": "python-ac",
+            "expected": "accepted"
+          }
+        ],
+        "false_tle_test_details": [
+          {
+            "submission_id": "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af",
+            "ord": "1",
+            "verdict": "accepted",
+            "time_ms": "240",
+            "memory_kb": "14268",
+            "exit_code": "0",
+            "signal": "",
+            "message": ""
+          },
+          {
+            "submission_id": "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af",
+            "ord": "2",
+            "verdict": "accepted",
+            "time_ms": "190",
+            "memory_kb": "12792",
+            "exit_code": "0",
+            "signal": "",
+            "message": ""
+          },
+          {
+            "submission_id": "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af",
+            "ord": "3",
+            "verdict": "time_limit_exceeded",
+            "time_ms": "240",
+            "memory_kb": "13676",
+            "exit_code": "",
+            "signal": "",
+            "message": "Time limit exceeded (wall clock)"
+          }
+        ]
+      },
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261208t075112z-fixed-steady-0-a02852",
+      "pilot": true,
+      "head": "f951ff7ed075f7dd35ed61973bb5ee01f575b35d",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 137,
+        "invalid_samples": 0,
+        "max_gap_seconds": 5.484069,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261208t080251z-keda-late-0-18de8b",
+      "pilot": true,
+      "head": "f951ff7ed075f7dd35ed61973bb5ee01f575b35d",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 181,
+        "invalid_samples": 0,
+        "max_gap_seconds": 5.302905,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    }
+  ],
+  "paired_design": "Within each profile/repeat/seed, compare HPA and KEDA to fixed. Differences are descriptive paired observations, not significance tests.",
+  "definitions": "Per-run exact DB quantiles, then median/range across repetitions. No pooling of submission latencies across trials. Null scaling time means Ready>=2 never observed, not zero.",
+  "scaling_definitions": "scale_to_2_ready_s is measured from the first retained experiment sample. desired_to_2_ready_s is first Ready>=2 minus first desired>=2, an observed availability delay, not CPU/queue-trigger decision latency. Zero can mean the same coarse sample; precision is limited by sample gaps and observation spans.",
+  "accepted_definition": "accepted is the number of submissions received/persisted, not the number with the AC verdict. HTTP requests additionally include registration/login/polling.",
+  "scope": "Shared Windows/Docker local lab; outer node quota 2 CPU/6 GiB; six sample-sum solutions. No claim of production or 30-problem workload performance."
+}

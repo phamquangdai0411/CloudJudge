@@ -1,0 +1,27 @@
+{
+  "pid": 16760,
+  "started_at": "2026-12-08T12:54:22.740870+00:00",
+  "phase_started_at": "2026-12-08T12:55:41.545073+00:00",
+  "head": "f951ff7ed075f7dd35ed61973bb5ee01f575b35d",
+  "status": "completed",
+  "phase": "official-matrix-resume",
+  "controller_pid": 8276,
+  "mutex": "Local\\CloudJudgeResearch-39c3aa51b828cbf0bd6a930a",
+  "temporary_keep_awake": false,
+  "qualified_before_resume": 4,
+  "remaining": 26,
+  "preflight_memory": {
+    "platform": "nt",
+    "physical_total_bytes": 16867037184,
+    "physical_available_bytes": 810811392,
+    "commit_limit_bytes": 85586513920,
+    "commit_available_bytes": 60956524544,
+    "paging_files": [
+      "C:\\pagefile.sys 0 0",
+      "F:\\pagefile.sys 65536 65536"
+    ],
+    "scope": "Host-wide snapshot, not a per-application attribution or dedicated benchmark host"
+  },
+  "last_exit_code": 0,
+  "finished_at": "2026-12-08T18:58:01.961070+00:00"
+}

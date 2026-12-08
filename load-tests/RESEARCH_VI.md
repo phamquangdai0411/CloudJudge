@@ -1,4 +1,9 @@
-﻿# Kịch bản nghiên cứu có seed (chưa có kết quả 5 lượt/tổ hợp)
+# Kịch bản nghiên cứu có seed
+
+**Kết quả chốt 09/12/2026:** đủ 30 lượt chính thức, 5 lần cho mỗi tổ hợp; 9.000 bài đúng verdict dự kiến,
+raw/window/DB đã phát lại độc lập. Xem [archive và giới hạn](../research/results/matrix-30-20261209/README_VI.md)
+và [bàn giao](../docs/cong-handover.md). Các phần lỗi/pilot bên dưới giữ lịch sử cải tiến phép đo,
+không phải trạng thái còn thiếu của ma trận đã hoàn tất. Không chạy lại ma trận chỉ để xem kết quả; dùng verifier offline.
 
 Hai profile research-submit.js dùng cùng corpus theo SEED:
 - PROFILE=steady:300 bài/600s, mỗi2s một bài ở giữa khoảng.

@@ -1,0 +1,8 @@
+{
+  "pid": 16760,
+  "created_at": "2026-12-08T12:54:22.509304+00:00",
+  "head": "f951ff7ed075f7dd35ed61973bb5ee01f575b35d",
+  "command": "audit/resume_background.py --execute",
+  "adapter_sha256": "0ee12785d542a7c90f5a23bc3e0a47a6b2370ac9a3eb7d4de57509d93c5bbea5",
+  "launcher_sha256": "0df5c49dbecab2bdf4ea2d8e2efe884adb99cd7d1be646aae4a5fa62b4a3cbd5"
+}

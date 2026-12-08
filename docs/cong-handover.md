@@ -1,195 +1,225 @@
-# Bàn giao Web/API, bộ đề và QA — đợt triển khai tiếp theo
+# Bàn giao phần Web/API, bộ đề và QA của Công
 
-Nhánh cong/complete-cloudjudge, điểm xuất phát0861145. Báo cáo này theo dõi bằng chứng từng mốc;
-không coi danh sách tính năng hay dữ liệu mẫu là kết quả nghiệm thu.
+Bàn giao ngày 09/12/2026. Đã hoàn tất 30/30 lượt chính thức lúc 01:58 (Asia/Saigon);
+9.000 bài nộp duy nhất, 0 mismatch/false TLE/system error khi chấm. Dữ liệu đã phát lại độc lập.
+Nhánh `cong/complete-cloudjudge`; giữ backend Node, Rust result-consumer ở mức pilot.
+Không merge main hoặc force push. Báo cáo kiểm định gốc giữ nguyên SHA256
+`655dc338019c50bbb1e5990d1fa00a52c4edb1f36cde2f89697584b8e75be5b2`.
 
-## Web/API
+## 1. Web/API
 
-Frontend đang triển khai trên API Node hiện có: đăng nhập, logout cục bộ (JWT hiện chưa có revoke server),
-phiên chỉ trong bộ nhớ; danh sách/chi tiết đề, ví dụ công khai; submit C/C++/Python theo allowedLanguages;
-poll bounded/backoff và lịch sử/chi tiết kết quả. Statement hiển thị text an toàn, không chèn HTML.
-Có lỗi/loading/empty, Retry-After, chống double submit. Thêm deadline15s mỗi request và bỏ phản hồi thuộc phiên cũ.
-React integration kiểm chuỗi login/problem/submit/result/history/logout và401;9frontend tests đạt, lint/typecheck/build đạt.
-Đây là test với response hợp đồng mô phỏng, không thay nghiệm thu trình duyệt/two-account UI.
-Backend quyền sở hữu vẫn là nguồn kiểm soát, không thay bằng ẩn nút. Rust không mở rộng.
+Web kết nối API thật cho đăng nhập, danh sách/chi tiết đề, ví dụ công khai, chọn C/C++/Python,
+nộp mã, theo dõi queued/running, kết quả cuối, lịch sử và chi tiết bài nộp. Có loading/empty/error,
+khóa gửi trùng, xử lý 401/403/404/409/413/429 và Retry-After. Poll tối đa 120 lần, backoff tối đa 10s,
+request deadline 15s; bỏ phản hồi phiên cũ, dừng khi terminal/rời trang. JWT chỉ giữ trong bộ nhớ;
+logout cục bộ, chưa có revoke token server. Statement hiển thị plaintext an toàn.
 
-## Bộ đề
+Quyền sở hữu được kiểm ở backend. Trong 124 lượt bank API, tài khoản khác truy cập từng bài đều nhận 404.
+API không trả source hoặc test ẩn; frontend build không chứa thư mục test/lời giải. Client không kết nối Redis.
+Kết quả trên Web dùng trường API; không đưa thông tin Kubernetes/queue nội bộ vào luồng sinh viên.
+Code responsive có breakpoint; chưa nghiệm thu browser/mobile visual vì CUA inventory apps[]/browsers[].
+React integration là test hợp đồng mô phỏng, không gọi thành browser E2E thật.
 
-Đã tạo30bài mới ngoài sample-sum, tại problems/<slug>; qa/reference và qa/wrong giữ lời giải ngoài frontend.
-Bộ test nhỏ đầu tiên qua runner thật:60/60 lượt đúng dự kiến (30AC/30WA). Bộ bổ sung biên10000phần tử/ký tự cũng60/60đúng dự kiến; xem qa/results/bank-sequential.json.
-Golden output khai báo riêng, không sinh bằng cách chạy lời giải chuẩn; kết quả runner đối chiếu golden này.
-Lần đầu sinh nguồn bị lỗi escape nên CE, đã giữ bank-initial-generator-syntax.json và sửa; không coi đó là lỗi sandbox.
-Importer trên DB test riêng đã kiểm tra31slug (gồm sample-sum), import lại unchanged/không tăng số bản ghi; đổi một bộ test chỉ tăng version bài đó.
-Đã seed lab cloudjudge-remediation và kiểm qua API→queue→worker→DB:62/62tuần tự fixed1 và62/62khi8client/KEDA2worker đều đúng verdict, gồm C/C++ đại diện; đối chiếu đúng test count từng đề.
-Mỗi submission đã kiểm tài khoản khác trả404; API chỉ trả1sample công khai, không testCases/sourceCode.
-Dữ liệu ở qa/results/bank-api.json; đây là parity chức năng, không phải benchmark kiểm soát nhiễu.
-Output limit128KiB cho phép in10000số có dấu (tối đa120000byte); limitCPU1000ms/RAM256MiB cho bài cơ bản, còn cần QA dưới tải.
+Bằng chứng: `frontend/src/App.tsx`, `frontend/src/lib/judge-api.ts`, `frontend/src/index.css`,
+9 frontend tests và lint/typecheck/build; 35 backend tests với DB/Redis test riêng;
+`qa/results/bank-api.json`. Commit Web chính `4cac7e4`, `b888e62`; bộ đề `f53dc44`; API QA `a9794e6`.
 
-## QA và thử nghiệm
+## 2. Bộ 30 bài mới
 
-37skip ở runtime smoke trước:17sandbox integration +20security cases; trong20security đã chạy riêng14ca hữu hạn,
-6ca còn lại gồm fork bomb, hai loop/sleep, huge-file, memory bomb, kill-all.
-Đợt này đã chạy đủ37/37ca trên Pod gVisor dùng một lần,1CPU/1GiB,deny-all,noSA,deadline300s;86.45s, không bỏ assertion.
-Có preflight xác nhận kernelgVisor và fork hữu hạn bị chặn trước nhóm nguy hiểm; không chạy mã này trên host/runc.
-Danh mục đủ 37 ca, điều kiện và yêu cầu: [qa/SKIPPED_TESTS_VI.md](../qa/SKIPPED_TESTS_VI.md).
-Kết quả qa/results/full-security.json;37skip ở smoke thường vẫn đúng điều kiện, không đổi chúng thành pass trong môi trường thiếu sandbox.
-Bằng chứng37ca không thay thế kiểm tra bài sát giới hạn/cleanup và thử nghiệm nghiên cứu. Corpus30bài qua API đã so tuần tự/đồng thời, không mismatch trong124lượt đó.
-Research schedules/3mode có ở load-tests/RESEARCH_VI.md và docs/scaling-modes.md; trạng thái các pilot/lượt chính thức được ghi ở cuối tài liệu này.
-Chỉ chạy pilot/ma trận sau corpus/mismatch và phép đo đạt. Không gọi pilot là NCKH chính thức.
+Có 30 slug duy nhất ngoài sample-sum, tổng 31 bài được import vào lab. Mỗi bài có đề tiếng Việt,
+input/output/ràng buộc/ví dụ, mức độ, checker token, limits và test thường/biên/phân biệt lỗi phổ biến.
+Lời giải chuẩn/sai ở `qa/reference` và `qa/wrong`, không đóng gói vào frontend/API công khai.
+Golden outputs khai báo riêng, không chạy reference trên host để tự sinh expected;
+đối chiếu bằng worker thật và các phép toán hữu hạn. Không tuyên bố oracle có chứng minh hình thức.
 
-## Trạng thái Git và bằng chứng
+Bộ đầu 60/60 đúng dự kiến; bộ biên lớn sau bổ sung cũng 60/60 (30 AC/30 WA),
+`qa/results/bank-sequential.json`. Lỗi escape generator lần đầu gây CE đã sửa và giữ riêng tại
+`qa/results/bank-initial-generator-syntax.json`; không quy lỗi đó cho sandbox.
 
-Nhóm nối Web với API đã qua npm run check trong Node24 với PostgreSQL17/Redis8 test riêng:
-lint/typecheck/test/build đạt. Commit nhóm này ghi trong git log; browser/two-account UI chưa nghiệm thu.
-Log local audit/logs/cong-web-build.log và cong-web-check.log, không commit log.
-Web commit4cac7e4 đã push. Image frontend mới build/load/rollout thành công.
-Browser inventory hiện rỗng, createBrowserTab(iab) trả Browser is not available: iab; chưa có kiểm chứng UI bằng trình duyệt.
-Không đổi hạn chế bảo mật/certificate để vượt bước này; vẫn tiếp tục kiểm tra độc lập bộ đề/worker.
-Vault/OPA/mã hóa/khảo sát/bài báo chưa được coi là hoàn thành trong đợt này.
+| Slug | B?i | S? test | Reference / sai |
+|---|---|---:|---|
+| difference | Hiệu hai số | 4 | AC / WA |
+| product | Tích hai số | 4 | AC / WA |
+| max-two | Số lớn hơn | 4 | AC / WA |
+| parity | Chẵn hay lẻ | 4 | AC / WA |
+| sign | Dấu của số | 4 | AC / WA |
+| leap-year | Năm nhuận | 4 | AC / WA |
+| triangle | Kiểm tra tam giác | 4 | AC / WA |
+| min-three | Nhỏ nhất trong ba số | 4 | AC / WA |
+| sum-n | Tổng từ một đến n | 4 | AC / WA |
+| factorial | Giai thừa | 4 | AC / WA |
+| digit-sum | Tổng chữ số | 4 | AC / WA |
+| reverse-number | Đảo số nguyên | 4 | AC / WA |
+| gcd | Ước chung lớn nhất | 5 | AC / WA |
+| lcm | Bội chung nhỏ nhất | 5 | AC / WA |
+| prime | Kiểm tra số nguyên tố | 6 | AC / WA |
+| divisor-count | Đếm ước dương | 4 | AC / WA |
+| fibonacci | Số Fibonacci | 4 | AC / WA |
+| power-two | Lũy thừa của hai | 4 | AC / WA |
+| array-max | Phần tử lớn nhất | 5 | AC / WA |
+| array-sum | Tổng mảng | 5 | AC / WA |
+| count-even | Đếm phần tử chẵn | 5 | AC / WA |
+| reverse-array | Đảo mảng | 5 | AC / WA |
+| sort-array | Sắp xếp tăng dần | 5 | AC / WA |
+| first-index | Tìm vị trí đầu tiên | 5 | AC / WA |
+| distinct-count | Đếm giá trị phân biệt | 5 | AC / WA |
+| second-largest | Giá trị lớn thứ hai | 5 | AC / WA |
+| palindrome | Chuỗi đối xứng | 5 | AC / WA |
+| vowel-count | Đếm nguyên âm | 5 | AC / WA |
+| word-count | Đếm từ | 5 | AC / WA |
+| balanced-parentheses | Ngoặc đơn cân bằng | 5 | AC / WA |
 
-## Danh sách30bài mới đã kiểm qua runner thật
+CPU 1000ms/RAM 256MiB cho thuật toán cơ bản, input tối đa 10000 phần tử/ký tự hoặc công thức số có chặn;
+output 128KiB bao phủ tối đa 120000 byte cho 10000 số có dấu. Đã thử trên corpus hữu hạn,
+không bảo đảm mọi cách cài đặt kém hiệu quả đều AC. Import lại 31 slug không tăng bản ghi;
+thay test chỉ tăng version bài đó.
 
-|Slug|Bài|Số test|Chuẩn|Sai tiêu biểu|
-|---|---|---|---|---|
-|difference|Hiệu hai số|4|AC|WA|
-|product|Tích hai số|4|AC|WA|
-|max-two|Số lớn hơn|4|AC|WA|
-|parity|Chẵn hay lẻ|4|AC|WA|
-|sign|Dấu của số|4|AC|WA|
-|leap-year|Năm nhuận|4|AC|WA|
-|triangle|Kiểm tra tam giác|4|AC|WA|
-|min-three|Nhỏ nhất trong ba số|4|AC|WA|
-|sum-n|Tổng từ một đến n|4|AC|WA|
-|factorial|Giai thừa|4|AC|WA|
-|digit-sum|Tổng chữ số|4|AC|WA|
-|reverse-number|Đảo số nguyên|4|AC|WA|
-|gcd|Ước chung lớn nhất|5|AC|WA|
-|lcm|Bội chung nhỏ nhất|5|AC|WA|
-|prime|Kiểm tra số nguyên tố|6|AC|WA|
-|divisor-count|Đếm ước dương|4|AC|WA|
-|fibonacci|Số Fibonacci|4|AC|WA|
-|power-two|Lũy thừa của hai|4|AC|WA|
-|array-max|Phần tử lớn nhất|5|AC|WA|
-|array-sum|Tổng mảng|5|AC|WA|
-|count-even|Đếm phần tử chẵn|5|AC|WA|
-|reverse-array|Đảo mảng|5|AC|WA|
-|sort-array|Sắp xếp tăng dần|5|AC|WA|
-|first-index|Tìm vị trí đầu tiên|5|AC|WA|
-|distinct-count|Đếm giá trị phân biệt|5|AC|WA|
-|second-largest|Giá trị lớn thứ hai|5|AC|WA|
-|palindrome|Chuỗi đối xứng|5|AC|WA|
-|vowel-count|Đếm nguyên âm|5|AC|WA|
-|word-count|Đếm từ|5|AC|WA|
-|balanced-parentheses|Ngoặc đơn cân bằng|5|AC|WA|
+API → PostgreSQL/outbox → Redis → worker → gVisor → results → DB đã kiểm 62 lượt fixed tuần tự
+và 62 lượt với 8 client/KEDA 2 worker: 124/124 verdict đúng, có C/C++ đại diện; đủ test count theo manifest.
+Đây là parity chức năng, không phải benchmark kiểm soát nhiễu. `tools/verify_bank_api.py` có thể tái lập.
 
-## QA sát giới hạn và cleanup
+## 3. Sandbox và độ đúng
 
-qa/results/limits-cleanup.json:10lượt liên tiếp không tăng process (giữ3), không để lại file box; RAM12MiB/20MiB dưới/trên limit16MiB trả AC/MLE; wall1.8s/2.2s quanh wall2s trả AC/TLE; output65536/65537byte quanh64KiB trả AC/OLE. RAM phân loại maxRSS sau chạy, chưa hard cgroup kill đúng ngưỡng đề.
-qa/results/cpu-parity.json:calibrate input rồi cố định194444444vòng lặp và limit500ms;3baseline +10chạy theo cặp trên2runner đềuAC. Không giảm input hoặc tăng limit sau khi thấy mismatch. Đây là kiểm chứng corpus hữu hạn trên lab, không bảo đảm mọi bài sát limit.
+Danh mục chính xác 37 skip: `qa/SKIPPED_TESTS_VI.md`, `qa/skipped-tests-inventory.json`.
+Đã chạy 37/37 unique (17 integration + 20 security) trong Pod gVisor dùng một lần, 1 CPU/1GiB,
+network deny-all/noSA, deadline 300s; có preflight kernel và finite fork denial trước nhóm nguy hiểm.
+Không tắt assertion, không chạy payload nguy hiểm trên host/runc; Pod được dọn sau test.
+`qa/results/full-security.json`: 86.45s. Runtime smoke thiếu sandbox vẫn giữ skip đúng điều kiện.
 
-## Điều phối thử nghiệm mới
+Corpus hỗ trợ AC/WA/CE/RE/TLE/MLE/OLE theo suite. `qa/results/limits-cleanup.json`:
+10 lượt giữ process count 3 và box không còn file; RAM 12/20MiB quanh 16MiB cho AC/MLE;
+wall 1.8/2.2s quanh 2s cho AC/TLE; output 65536/65537 byte quanh 64KiB cho AC/OLE.
+RAM hiện phân loại maxRSS sau chạy, chưa hard per-test cgroup kill đúng ngưỡng đề.
+`qa/results/cpu-parity.json`: cố định 194444444 vòng và 500ms sau calibrate;
+3 baseline và 10 lượt theo cặp trên 2 runner đều AC. Không tăng limit hoặc giảm input sau mismatch.
 
-tools/run_research_matrix.py chuẩn bịpilot/ma trận fixed-HPA-KEDA×steady-late, guard QA/seed/context/CA thật; ma trận yêu cầu code sạch và2pilot đạt cùng workload.
-Pilot fixed/steady đã đủ300/300terminal vàdrain; đối soát độc lập0mismatch/falseTLE/system_error, maxlag1ms, p50/p95DB1484.771/10931.608ms.
-Giữreceiptlỗi ban đầu do đọc Ratekeyrate thay vìvalue, đã sửa parser vàtest2format; xem research/results/pilot-fixed-steady-20261208.
-Pilot KEDA/late60+240 đạt300/300terminal,0mismatch/falseTLE/system_error,lag1ms,observedmaxqueue178,worker1→2→1; p95khoảng410giây.
-Hai profile đã có pilot đạt cùngworkload hashes; không so sánh hai mode chỉ từ hai pilot khác profile. Ma trận đầu đã mở ở commit a06bef6 và dừng ở lượt đầu do chất lượng sampler, chi tiết bên dưới. Xem load-tests/RESEARCH_VI.md.
+Recovery/job trùng/retry/kết quả khác thứ tự dùng lại bằng chứng trước, không gọi là fault injection mới trong benchmark:
 
-## Lượt chính thức đầu bị loại và sửa phép đo
-
-Commit `a06bef6` đã push và CI đạt 8/8 job. Protocol 30 lượt đã chạy lượt đầu KEDA/late, seed 43, ngày 2026-12-07 UTC. Lượt này nhận đủ 300 bài và chấm xong 300 bài, không mismatch/false TLE/system error. p95 DB là 584239.514 ms; HTTP lỗi khoảng 0.07986% trên 65116 request, khác với số submission và lỗi hệ thống khi chấm.
-
-Bộ đối soát đã dừng ma trận vì một gap sampler 38.50215 giây vượt ngưỡng 15 giây. Chưa có lượt chính thức đủ điều kiện, 29 lượt còn lại chưa chạy. Bằng chứng đầy đủ ở `research/results/rejected-keda-late-20261208`; giữ cả receipt độ đúng true và receipt chất lượng đo false.
-
-Collector được sửa để ba truy vấn độc lập chạy song song, timeout 3 giây mỗi lệnh, chu kỳ khởi đầu mẫu 5 giây; ghi `observation_span_ms` và lấy một mẫu trước khi khởi động client. Nếu không đọc được, ghi lỗi và bỏ mẫu đó, không coi queue bằng 0. Gate gap 15 giây và phủ hết timeline vẫn giữ nguyên. Chưa định vị được lệnh nào gây gap trong phiên bản cũ vì không có log thời lượng từng lệnh.
-
-Bản sửa qua 7 test công cụ. Điều kiện mở ma trận yêu cầu hai profile pilot đạt cùng workload và cùng `measurement_protocol` mới; hai pilot cũ không tự động được tái sử dụng để vượt gate này. Không đổi image, tài nguyên hoặc lịch tải nhằm che lỗi quan sát.
-
-## Retry, job trùng, worker restart và sự kiện khác thứ tự
-
-Phần queue/consumer không thay đổi trong đợt Web/bộ đề này; sử dụng lại bằng chứng kiểm định trước, không gọi đó là một lần fault-injection mới trong lúc benchmark.
-
-| Tình huống | Bằng chứng | Phạm vi/giới hạn |
+| Tình huống | Bằng chứng | Giới hạn |
 |---|---|---|
-| Worker bị xóa khi có processing claim | [worker-crash.json](../audit/evidence/remediation-20261208/worker-crash.json) | Năm bài C/C++/Python sau phục hồi đúng AC/WA/CE; bài đầu E2E 37.424s, không phải thời gian reaper thuần |
-| Worker chết/restart, heartbeat hết hạn | [test_consumer_redis.py:83](../grading-worker/tests/test_consumer_redis.py#L83), [122](../grading-worker/tests/test_consumer_redis.py#L122) | Redis ACL thật trong suite trước; không chứng minh mọi instruction crash window |
-| Hai reaper và job trùng | [test_reaper.py:63](../grading-worker/tests/test_reaper.py#L63) | Reaper không phát trùng trong test; mô hình tổng thể vẫn at-least-once |
-| Completed rồi started/duplicate | [api.test.ts:178](../backend/tests/integration/api.test.ts#L178) | DB thật giữ trạng thái terminal, không bị sự kiện cũ ghi đè; CI a06bef6 đạt |
-| Retry vượt giới hạn | [test_consumer.py:159](../grading-worker/tests/test_consumer.py#L159) | Kết thúc system_error/dead thay vì retry vô hạn; chưa có delayed backoff riêng cho outage |
-| Lỗi Redis trước ACK | [test_consumer.py:221](../grading-worker/tests/test_consumer.py#L221) | Test requeue_own; chấm lặp có thể xảy ra, không cam kết exactly-once |
+| Worker chết khi giữ claim | `audit/evidence/remediation-20261208/worker-crash.json` | 5 bài C/C++/Python phục hồi đúng; E2E 37.424s không phải riêng latency reaper |
+| Heartbeat hết hạn, requeue | `grading-worker/tests/test_consumer_redis.py` | Redis ACL thật; chưa chứng minh mọi crash instruction window |
+| Hai reaper/job trùng | `grading-worker/tests/test_reaper.py` | At-least-once, không cam kết exactly-once |
+| Completed rồi started/duplicate | `backend/tests/integration/api.test.ts` | DB terminal không bị sự kiện cũ ghi đè |
+| Retry vượt giới hạn/lỗi trước ACK | `grading-worker/tests/test_consumer.py` | Có dead/system_error; chưa có delayed backoff riêng cho outage |
 
-Giới hạn vận hành đầy đủ ở [REMEDIATION_VI.md](../audit/REMEDIATION_VI.md) và [remediation-handover.md](remediation-handover.md). Những kiểm tra này không chứng minh RPO0 khi mất storage, không thay backup hoặc đối soát bài kẹt.
+Không suy ra RPO0 hoặc thay backup storage. Xem `audit/REMEDIATION_VI.md`, `docs/remediation-handover.md`.
 
-## Collector v3: dữ liệu gốc trong cluster
+## 4. Môi trường và quyền riêng tư
 
-Pilot collector v2 seed43 cũng hoàn tất300/300 bài đúng verdict, nhưng gap15.292256s vượt gate15s; lưu tại `research/results/rejected-pilot-v2-keda-late-20261208`. Vẫn chưa có lượt chính thức đủ điều kiện. Không dùng pilot v1/v2 để mở ma trận v3.
+Lab cloudjudge-remediation trên Windows/Docker/Minikube. Node outer quota 2 CPU/6GiB;
+Kubernetes hiển thị CPU/RAM của VM lớn hơn, không được gọi thành cluster 12 CPU dedicated.
+Kubernetes 1.37.0, containerd 2.3.4, Calico, metrics-server 15s, gVisor release 20261130.0;
+runner kernel 4.19.0-gvisor thực. KEDA 2.21.1, cert-manager 1.21.3, kube-prometheus-stack 94.5.0,
+Grafana 13.3.2, PostgreSQL 17/Redis 8 PVC, Node 24. ImageID thực lưu trong conditions từng run;
+tag remediation không thay thế digest. Không đổi app image/quota trong cohort đo.
 
-Bộ thu mẫu mới chạy trong một Pod riêng, dùng image worker đã cache nhưng chỉ chạy mã quan sát tin cậy; không nhận job, không chạy mã nộp. Quota request10m/32Mi, limit100m/64Mi, non-root/read-only/drop ALL/no privilege escalation. ServiceAccount chỉ GET đúng hai Deployment backend/grading-worker; Redis dùng userkeda chỉ đọc độ dài queue; NetworkPolicy mở DNS, Redis và API cluster, không sửa quyền mạng của worker/sandbox.
+Cohort `7df8209` gặp WinError1455 và Windows Event2004 cùng giai đoạn thiếu bộ nhớ ảo;
+một false wall-clock TLE của Python chuẩn, CPU 240ms ở test lỗi. Chưa chứng minh đây là nguyên nhân duy nhất.
+Công cho phép tăng bộ nhớ: F pagefile 64GiB có hiệu lực ngay, tổng commit 85586513920 byte, không reboot;
+RAM vật lý vẫn 16GiB, quota node giữ nguyên. `qa/results/pagefile-recovery.json`.
+Kiểm mục tiêu sau thay đổi 33/33 đạt, 20 Python + 13 CPU giữ input/limit cũ:
+`qa/results/memory-recovery.json`. Guard yêu cầu ≥16GiB free commit trước client, không bảo đảm ứng dụng khác
+không dùng hết RAM/commit giữa lượt. Hai full-profile pilot mới vẫn bắt buộc.
 
-Agent ghi timestamp và dữ liệu số vào stdout mỗi5s, timeout2s cho truy vấn. Host chỉ lấy log để theo dõi/drain; `host-observations.csv` là góc nhìn của host, `samples.csv` được xuất từ agent và là nguồn đo. `observer-raw.jsonl` giữ toàn bộ chuỗi gốc; `observer-window.json` khai báo từ mẫu trước client launch đến drain và >=50s sau xác nhận client kết thúc. Thời gian chờ baseline/backend nguội được loại theo cửa sổ đã định trước, không chọn mẫu sau khi thấy số xấu. Đối soát phát lại raw/hash/cửa sổ, yêu cầu CSV khớp toàn bộ mẫu trong cửa sổ và giữ gate gap15s.
+K6 default summary-export từng chứa setup_data/JWT tài khoản thử. Đã đính chính, bỏ trường ngoài metrics
+khỏi 13 summary, giữ nguyên metrics và cập nhật hash. 120 JWT từng push đều hết hạn, muộn nhất
+06:33:56Z ngày 08/12/2026; JWT muộn nhất bị API từ chối 401. Không signing key bị xuất.
+Không rewrite history nên token test hết hạn còn trong Git history. `handleSummary` và exporter mới chỉ giữ metrics;
+finite network-none k6 smoke đạt. Xem `qa/results/research-privacy-recovery.json` để đối chiếu hash và phép kiểm.
 
-Smoke runtime đã đạt: [observer-v3-smoke.json](../qa/results/observer-v3-smoke.json). API/Redis trả dữ liệu thật; auth can-i cho phép GET hai Deployment và từ chối GET Secret/GET frontend/PATCH backend; cửa sổ nguyên vẹn và dọn hết Pod/SA/Role/Binding/ConfigMap/Policy đã được kiểm trên cả hai namespace. Đây chỉ là smoke lúc nhàn rỗi; chưa thay pilot đủ300bài của hai profile. Công cụ có12test đạt.
+## 5. Thí nghiệm
 
-Nếu lấy log cuối thất bại, observer được giữ trong deadline4900s để thu hồi log, tênPod ở conditions; cần lấy đủ bằng chứng rồi dọn đúng tài nguyên có label `cloudjudge.dev/research-observer=<tênPod>` trên lab. Không tự xóa Pod trước khi export thành công. Bình thường context manager dọn các tài nguyên của đúng phiên quan sát sau export.
+Đã hoàn tất đúng 30 lượt, 5 lần cho mỗi tổ hợp, tại commit đo `f951ff7`.
+Đối soát 9.000 ID duy nhất, 9.000 terminal đúng fixture; không thiếu/trùng tuple, 0 mismatch,
+0 false TLE, 0 system error khi chấm. Max sampler gap 12,498411s (<15s), max schedule lag 21ms (<1000ms).
+Lỗi HTTP request và lỗi quan sát từng lượt được giữ trong raw/receipt, không gọi chúng là bằng 0.
 
-## Gián đoạn lab và chạy nền dài hạn
+| Kịch bản | Mode | p95 E2E (s), median [min–max] | Max pending median | Ready pod-phút median |
+|---|---|---:|---:|---:|
+| Tải đều | Fixed | 8,599 [7,610–10,276] | 5 | 11,082 |
+| Tải đều | CPU-HPA | 7,633 [7,621–30,625] | 3 | 23,085 |
+| Tải đều | KEDA | 11,232 [8,454–12,299] | 8 | 11,789 |
+| Dồn cuối | Fixed | 196,525 [155,710–301,746] | 142 | 14,417 |
+| Dồn cuối | CPU-HPA | 153,581 [133,606–534,678] | 129 | 22,750 |
+| Dồn cuối | KEDA | 128,998 [124,965–237,615] | 118 | 18,750 |
 
-Lượt v3 fixed/steady tại commit6533453 bị dừng sau khi client nộp và chấm xong300bài, trước receipt drain/export cuối. Không còn controller host; nodeDocker dừng137, OOMKilled=false, nguyên nhân cụ thể chưa chứng minh. Lượt KEDA/late nối sau không chạy. Đã thu hồi136mẫu agent và đủ300dòngDB, đối chiếu từngfixture cho0mismatch/falseTLE/system_error, nhưng thiếu completed measurement window nên không tính pilot đạt. Xem [bằng chứng gián đoạn](../research/results/interrupted-pilot-v3-fixed-steady-20261208/README_VI.md).
+Mỗi ô p95 là trung vị của 5 p95 theo lượt; không gộp 1.500 bài thành một mẫu lớn.
 
-Lab đã phục hồi cùng node/PVC: Web/API/Redis/PostgreSQL/worker Ready, runner kernel4.19.0-gVisor; worker kết nốiRedis được nhưng TCPPostgreSQL/APIcluster bị timeout sau khi DNS phân giải thành công; DBkhông còn queued/running; đã dọn đúng tài nguyên observer/client cũ. Cấu hình containerd giữ hash và quota2CPU/6GiB. Đây là kiểm tra phục hồi mục tiêu, không gọi thành một lần full-suite37ca mới.
+![Toàn bộ 5 lần lặp: p95 và Ready pod-phút](../research/results/matrix-30-20261209/results.png)
+KEDA có median p95 thấp nhất ở tải dồn trong lab này, nhưng không tốt nhất ở tải đều.
+Lượt CPU-HPA/late p95 534,678s vẫn được giữ nguyên; không loại lượt chậm để cải thiện kết luận.
+`paired-differences.csv` giữ chênh lệch HPA/KEDA so fixed theo cùng profile/seed/repeat, chỉ mô tả.
+Không kết luận ý nghĩa thống kê, production hoặc quan hệ nhân quả từ lab shared với n=5.
 
-`tools/research_background.py --start --pipeline all --seed 42 --repeats 5` tạo tiến trình Windows tách khỏi terminal/job cha, dùng mutex chống hai launcher cùng workspace. Parent yêu cầu hệ thống giữ thức trong thời gian chạy, vẫn cho màn hình tắt; bỏ yêu cầu khi kết thúc, không đổi power plan. Primitive smoke đã xác nhận child sống sau khi parent thoát, mutex và execution-state hoạt động; xem [research-background-smoke.json](../qa/results/research-background-smoke.json). Chưa lấy đó làm bằng chứng cả pipeline đã hoàn tất.
+Bốn lượt trước shutdown và 26 lượt sau phục hồi được nối theo protocol 30 gốc, không chạy lại lượt đạt.
+Runtime memory, image/resources và toàn bộ invariant khớp; source bộ đo không đổi. Adapter chỉ lọc lịch còn thiếu.
+Lượt chuẩn bị bị ngắt chưa nộp bài được lưu riêng, không tính là trial. Có lỗi task logon/finite TLS preflight
+trước khi load được khởi chạy; đều được giữ trong lịch sử phục hồi.
+Từ giữa lượt thứ 5 có thêm bộ đếm Monitor READ ONLY mỗi 15s theo yêu cầu người dùng; chưa chứng minh zero overhead.
+Phân biệt quan sát phụ này với các cấu hình cố định đã so khớp; không khẳng định mọi nhiễu host đều được kiểm soát.
+
+Dữ liệu gọn, nguồn phục hồi và hướng dẫn phát lại: [matrix-30-20261209](../research/results/matrix-30-20261209/README_VI.md).
+Hai pilot cùng phiên bản trước ma trận: [fixed/steady](../research/results/pilot-memory-fixed-steady-20261208/README_VI.md),
+[KEDA/late](../research/results/pilot-memory-keda-late-20261208/README_VI.md). Pilot không tính vào 30 lượt.
+Lịch sử lượt bị loại/gián đoạn vẫn ở research/results, gồm false TLE khi host cạn commit trong cohort cũ.
+Không trộn 5 lượt thuộc cohort7df8209 trước đổi môi trường vào 30 lượt chính thức này.
+
+Thiết kế fixed/CPU-HPA/KEDA × steady/late, 5 repeat, seed 42; mỗi round dùng chung seed cho 6 tổ hợp,
+order ngẫu nhiên có thể tái lập, seeds 43–47. Mỗi run 300 submission, khác số HTTP request gồm login/poll.
+Steady 300/600s; late 60/480s + 240/120s; 20 user, public rate 10/min không tắt.
+Corpus tải 6 lời giải sample-sum: 90 Python AC/75 C AC/60 CPP AC/30 Py WA/15 C CE/30 Py TLE;
+khác bộ 30 bài QA.
+
+Ba mode độc quyền. Trước tải queue/inflight 0, worker/backend desired/Ready 1 và DB không queued/running.
+Đo tới queue 0/worker 1 ổn định 50s và ≥50s sau xác nhận container client terminal. Không flush DB/Redis.
+TLS CA/hostname thật qua Ingress, không insecure flags. Client 1 CPU/1GiB/pids128/read-only/nonroot.
+Observer request 10m/32Mi, limit 100m/64Mi; SA chỉ GET 2 Deployment, Redis ACL đọc LLEN, không Secret/write/job.
+Agent timestamps mỗi 5s, giữ raw/window; max gap 15s, max schedule lag 1000ms; missing không biến thành 0.
+DB CSV giữ microseconds, quantile nội suy `(n-1)*p`; E2E từ created_at tới finished_at,
+wait từ created_at tới started_at.
+
+Max pending là đỉnh quan sát; Ready pod-phút tích phân hình thang, không phải hóa đơn cloud.
+First-sample→Ready2 khác desired2→Ready2; không tự thành latency quyết định autoscaler.
+Null nếu chưa quan sát scale. Chỉ mô tả trên lab shared, không suy ra production hoặc nhân quả từ n=1.
+
+## 6. Tái lập và việc ngoài đợt
+
+Dựng/khôi phục đúng profile/PVC và build/load/rollout theo `docs/remediation-handover.md`;
+đoạn nói frontend chỉ là landing ở tài liệu cũ là lịch sử trước đợt Web này.
+API/queue/schema: `docs/api.md`, `docs/worker-contract.md`, `docs/database.md`, `contracts/`.
+Connection/Secret local không đưa vào Git; không seed production.
+Chạy `tools/check_problem_bank.py`, `tools/verify_bank_api.py`, `tools/check_memory_recovery.py`
+chỉ khi lab idle, không cùng benchmark. Chi tiết `load-tests/RESEARCH_VI.md`, `docs/scaling-modes.md`.
+
+Rà soát thời gian: [research-timing-review.md](research-timing-review.md). Không có build/install/seed lặp;
+giữ đủ 300 phút tải danh định, drain và quy tắc ổn định. Có 4,998s trễ so với mẫu đủ điều kiện ở một lượt,
+không phải bằng chứng cho khoảng nghỉ cố định tùy tiện. Không chạy lại 4 lượt hợp lệ sau reboot.
 
 ```powershell
 python -X utf8 tools/research_background.py --start --pipeline all --seed 42 --repeats 5
+python -X utf8 tools/export_research_evidence.py audit/logs/research-matrix/protocol-<id>.json --head <sha> --output research/results/<new-archive>
+python -X utf8 tools/verify_research_evidence.py research/results/<new-archive>
 ```
 
-Pipeline `all` lần lượt fixed/steady pilot, KEDA/late pilot, rồi ma trận30lượt; một phase lỗi sẽ dừng các phase sau. `pilots` hoặc `matrix` chỉ chọn đoạn tương ứng; `matrix` vẫn phải qua gate hai full-duration pilot cùng phiên bản phép đo, không bypass được bằng launcher. Log vàstate ở thư mục local `audit/logs/research-background/<id>` bị ignore. Khi kiểm tiến độ phải đối chiếuPID/CreationDate/CommandLine thực vàcontainer/node; state/progress file không đủ chứng minh liveness. Nếu máy hoặc Docker dừng, giữ bằng chứng lượt dở, xác minh process thực đã dừng trước khi quyết định chạy lại. Không tự nhận đủ30lượt từ trạng thái launcher.
+Launcher Windows detached/mutex/giữ thức tạm, không đổi power plan. State/logs local ignored.
+Đối chiếu PID/CreationDate/CommandLine và Docker thực; progress file/timeout quan sát không chứng minh tiến trình chết.
+Không sửa source/đổi image/quota khi đang đo. Export dữ liệu số/gzip raw đã lọc credentials,
+SHA đối chiếu Git bytes; `--allow-incomplete-report` chỉ báo rõ incomplete, không biến thiếu thành pass.
 
-Khi resume node đã dừng, dùng đúng `MINIKUBE_HOME`, `KUBECONFIG` riêng và `minikube start -p cloudjudge-remediation` như helper bootstrap. Lần phục hồi này khởi động dịch vụ thủ công trước khi Minikube khôi phục aliascontrol-plane nên phải tạo lại Podkube-proxy; không đổi quy tắcNetworkPolicy hoặc cấu hình containerd để vượt kiểm tra.
+Vault/mã hóa/OPA, khảo sát lớp và bài báo chưa được coi hoàn thành; cần thống nhất người phụ trách.
+Không quy trách nhiệm cá nhân từ commit count hoặc lỗi môi trường. Công dùng được Web/API/bộ đề và QA đã kiểm;
+ma trận đã đủ 30 receipt đạt và phát lại offline. CI của commit bàn giao cuối được ghi trong GitHub Actions.
 
-## Pilot steady v3 đạt; tiếp tục từ late
+## 7. Các mốc và giới hạn bàn giao
 
-Pilot `20261208t053332z-fixed-steady-0-53d6f9` đã hoàn tất bình thường:300/300 bài đúng verdict,0mismatch/falseTLE/system_error, p50/p95DB1341.676/10708.509ms. Có136mẫu, gapmax5.226958s, window/raw/hash/CSV khớp vàdrain/post-terminal50s đạt. Dữ liệu nén đã replay hợp lệ từ archive [pilot-v3-fixed-steady-20261208](../research/results/pilot-v3-fixed-steady-20261208/README_VI.md). Đây là pilot, không tính vào30lượt chính thức.
+Các commit đã push: `4cac7e4` Web; `f53dc44` bộ 30 bài; `b888e62` timeout/phiên;
+`a9794e6` API bank/full sandbox; `6f5b3cf` near-limit/cleanup; `12bc1ec` danh mục 37 skip;
+`6533453` sampler trong cluster; `5efc57e` launcher tách terminal; `7df8209` Git guard;
+`f951ff7` phục hồi bộ nhớ, bảo vệ summary và công cụ phát lại. Commit đo vẫn là `f951ff7`,
+không gán kết quả benchmark cho commit tài liệu tạo sau khi đo.
 
-Sau khi pilot exit0, launcher dừng ởGitstatus giữa hai phase, mã0xC000013A; chưa cólate/matrix workload được khởi chạy. Giữ trạng thái launcher vàchi tiết lỗi trong cùng archive. Chưa xác định tác nhân gây interruption. Launcher được sửa để Git trênWindows không tạo console và retry tối đa3lần chỉ với interruption này/timeout; lỗi khác hoặc lỗi lặp vẫn dừng, dirty output vẫn không rỗng.14test công cụ đạt. Driver/agent/analyzers không thay đổi, đã so exact measurement_protocol với pilot đạt.
-
-```powershell
-python -X utf8 tools/research_background.py --start --pipeline late-matrix --seed 42 --repeats 5
-```
-
-`late-matrix` chỉ tiếp tục pilotKEDA/late (seed43) rồi gọima trận. Gate cũ vẫn yêu cầu cả hai profile pilot đạt đúng hash công cụ hiện tại; không bypass bằng trạng tháilauncher. Không chạy lại steady đã đủ bằng chứng chỉ để tạo receipt mới.
-
-## Cập nhật sau lỗi bộ nhớ host
-
-Pilot KEDA/late v3 tại7df8209 đã đạt300/300,0mismatch/falseTLE/system_error; raw/window đã replay.
-Archive [pilot-v3-keda-late-20261208](../research/results/pilot-v3-keda-late-20261208/README_VI.md).
-Sau hai pilot đạt, ma trận đã có5lượt đủ bằng chứng; lượt6bị Windows WinError1455 ở CreateProcess và dừng pipeline.
-Lượt dở nhận235bài, sau drain235terminal; có1false wall-clock TLE của python-ac, CPU240ms ở test lỗi.
-Không còn được phát biểu độ đúng luôn đạt dưới mọi điều kiện tải; không nâng time limit để bỏ lỗi.
-
-Năm lượt đạt, lượt lỗi và24lượt chưa chạy được công bố ở
-[incomplete-matrix-20261208](../research/results/incomplete-matrix-20261208/README_VI.md).
-Archive ghi rõ complete=false; không phải ma trận30lượt hoàn chỉnh hay kết luận so sánh NCKH.
-Windows Event2004 và259668KiBfree virtual sau lỗi xác nhận host thiếu bộ nhớ ảo cùng giai đoạn;
-chưa chứng minh đây là nguyên nhân duy nhất của false TLE.
-
-Công đã cho phép cấp thêm bộ nhớ. Pagefile F64GiB đã có hiệu lực runtime ngay, không khởi động lại;
-giữ quota node2CPU/6GiB và image ứng dụng. [pagefile-recovery.json](../qa/results/pagefile-recovery.json)
-phân biệt cấu hình với runtime. Kiểm mục tiêu sau sửa môi trường33/33đạt:
-20Python AC và13CPU sát500ms, input194444444vòng giữ nguyên, có tuần tự/chạy theo cặp;
-[memory-recovery.json](../qa/results/memory-recovery.json). Đây không thay full-profile pilot.
-
-Controller bổ sung guard>=16GiBfree commit trước tải, lưu/so cấu hình host giữa các lượt và yêu cầu hai pilot mới
-đúng measurement_protocol. Chạy lại cohort30lượt sau thay đổi môi trường; không ghép5lượt cũ vào cohort mới.
-Kết quả cuối của cohort mới vẫn đang chờ thực hiện. Browser inventory kiểm lại vẫn apps[]/browsers[];
-chưa có nghiệm thu browser/mobile visual, không gọi React contract tests là UI E2E thật.
-
-Rà soát staged artifact phát hiện k6 summary mặc định chứa setup_data/users/JWT. Đã sửa:
-chỉ giữ metrics trong các summary bàn giao, cập nhật SHA công khai, không đổi số liệu đo;
-`handleSummary` mới chỉ ghi metrics và bỏ `--summary-export`. Export-only smoke bằng image k6 thật đạt,
-không mạng/không nộp bài; bộ đóng gói có allowlist và từ chối mẫu credential trong metrics.
-120JWT test từng push đều đã hết hạn, muộn nhất06:33:56Z; JWT muộn nhất được API từ chối401.
-Không signing key nào bị xuất. Không rewrite lịch sử/force push nên token test hết hạn vẫn có trong Git history.
-Đính chính nhận định trước đây rằng các summary không có token; xem
-[research-privacy-recovery.json](../qa/results/research-privacy-recovery.json).
+Công có thể dùng Web/API, 31 đề gồm 30 bài mới và corpus QA; dùng bộ số liệu 30 lượt cho báo cáo có nêu giới hạn.
+Còn giới hạn: chưa browser/mobile visual E2E, logout chưa revoke JWT, memory maxRSS không hard per-test cgroup,
+local lab dùng chung host, phục hồi sau shutdown và thay đổi Monitor phụ giữa lượt 5; không thay nghiệm thu production.
+Mã hóa/Vault/OPA, khảo sát lớp và bài báo cần thống nhất người phụ trách, không tự coi đã hoàn thành.

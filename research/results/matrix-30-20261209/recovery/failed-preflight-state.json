@@ -1,0 +1,13 @@
+{
+  "pid": 3980,
+  "started_at": "2026-12-08T12:50:21.509389+00:00",
+  "phase_started_at": "2026-12-08T12:50:21.509389+00:00",
+  "head": "f951ff7ed075f7dd35ed61973bb5ee01f575b35d",
+  "status": "failed",
+  "phase": "lab-recovery",
+  "controller_pid": null,
+  "mutex": "Local\\CloudJudgeResearch-39c3aa51b828cbf0bd6a930a",
+  "temporary_keep_awake": false,
+  "finished_at": "2026-12-08T12:53:16.861292+00:00",
+  "error_class": "AssertionError"
+}

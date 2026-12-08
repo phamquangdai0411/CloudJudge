@@ -1,0 +1,12 @@
+{
+  "observed_at": "2026-12-08T12:39:41.027716+00:00",
+  "run_id": "20261208t092909z-hpa-steady-1-4cae13",
+  "qualifies_for_matrix": false,
+  "phase": "preparation before conditions/client launch",
+  "has_conditions": false,
+  "has_summary": false,
+  "source": "Last progress idle_observation_unavailable; no conditions or summary; host shutdown reported by user.",
+  "workload_launched_evidence": false,
+  "counted_submissions": null,
+  "note": "No submission count invented. Verify DB global unfinished before new load."
+}

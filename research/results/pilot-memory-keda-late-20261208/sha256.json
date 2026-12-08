@@ -1,0 +1,12 @@
+{
+  "analysis.json": "478861248cad1ca4d8762fbf8a3a6187071842c16d1931fcadcf376b2cd3cf0d",
+  "conditions.json": "940ca403d1a5d374d01e378e876205080fc8f5dd6b9cda767f080c2ee5d7f3c0",
+  "independent-analysis.json": "9e15644ada2d36bd30406575c057e2f9816cb67e11e772100334b59a8e1af60f",
+  "observer-raw.jsonl.gz": "61aed20cc7ad948b4fb68e7a2ef2e3765c33dddaaacd8f5cf53e689fb16c0175",
+  "observer-window.json": "8379be5b5640ba4da4063e0213a6d8f0ccdb12623acd8f151071d662597788f4",
+  "README_VI.md": "c6eb3eb9a96bcaff864a0265b19f8a67d25b4ad481974402c98dbc546d00c1b6",
+  "samples.csv.gz": "019445768c37adb858bd3f0bd34fbcacb9c6dc6ef9a0deac6262d85e144bed7e",
+  "submissions-with-corpus.csv.gz": "f24f4b7ceaf12eef452376bb5690b67077cfd27c1d80bafe03bdbe68ff2ca3f1",
+  "summary.json": "4bb68ad4ee8285c7ce1e0c7b2f658fd9c4b35f3e9f83b3b97693e5ff4b2915f5",
+  "verdict.json": "b5cdf2b76734c2e30c79749faf2b53276a1756d6fec4e84e8fd7c1e06d276f42"
+}

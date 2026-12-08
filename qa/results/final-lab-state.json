@@ -1,0 +1,21 @@
+{
+  "observed_at": "2026-12-08T23:25:49.737691+00:00",
+  "queues": {
+    "pending": 0,
+    "inflight": 0,
+    "results": 0
+  },
+  "db_unfinished": 0,
+  "worker_desired": 1,
+  "worker_ready": 1,
+  "observer_pods": 0,
+  "live_k6_clients": 0,
+  "pipeline_status": "completed",
+  "execution_state_released": true,
+  "storage_deleted": false,
+  "browser_inventory": {
+    "apps": [],
+    "browsers": []
+  },
+  "browser_e2e_verified": false
+}

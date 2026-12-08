@@ -1,0 +1,386 @@
+{
+  "run_id": "20261208t142839z-hpa-late-2-a9b329",
+  "started_at": "2026-12-08T14:28:52.259201+00:00",
+  "pilot": false,
+  "mode": "hpa",
+  "profile": "late",
+  "seed": 44,
+  "repeat": 2,
+  "head": "f951ff7ed075f7dd35ed61973bb5ee01f575b35d",
+  "tracked_dirty": false,
+  "workload_hashes": {
+    "load-tests/lib/common.js": "06a43ec13c1fbe815020f92f6bd2dc287a6cd6b8e2e6a19ce4f94cc4fb931ff9",
+    "load-tests/lib/metrics.js": "735b2060cc643c2aae1d97f5e60ea6790ba598635e24511b45612ec3112d1b1c",
+    "load-tests/lib/research-plan.js": "2fef38cf36c0a797275df3e41582f087ed055a887fe04a4bb3311d9b7f90a11f",
+    "load-tests/lib/util.js": "e010fadadead0ab12f7a76fe6b294773ff164840641ff25d502328465090f67b",
+    "load-tests/research-submit.js": "24b40ecafe66c8b717c66e24e9869c2fa6fa2dda15321c1f96b7caa234db2ad0"
+  },
+  "tool_hash": "77a84665061699266d3a96dcfdebeaceb45184393fa34b4a78174982d191b8b9",
+  "source_corpus": "six versioned sample-sum solutions in load-tests/lib/common.js; 30-problem bank is separate correctness corpus",
+  "node_capacity": {
+    "cpu": "12",
+    "ephemeral-storage": "1081101176832",
+    "hugepages-1Gi": "0",
+    "hugepages-2Mi": "0",
+    "memory": "7981864Ki",
+    "pods": "110"
+  },
+  "outer_node_quota": "2000000000 6442450944",
+  "worker_resources": {
+    "worker": {
+      "limits": {
+        "cpu": "200m",
+        "memory": "128Mi"
+      },
+      "requests": {
+        "cpu": "50m",
+        "memory": "64Mi"
+      }
+    },
+    "runner": {
+      "limits": {
+        "cpu": "1",
+        "memory": "1Gi"
+      },
+      "requests": {
+        "cpu": "500m",
+        "memory": "128Mi"
+      }
+    }
+  },
+  "worker_runtime": "gvisor",
+  "worker_hpa": [
+    {
+      "apiVersion": "autoscaling/v2",
+      "kind": "HorizontalPodAutoscaler",
+      "metadata": {
+        "annotations": {
+          "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"autoscaling/v2\",\"kind\":\"HorizontalPodAutoscaler\",\"metadata\":{\"annotations\":{},\"name\":\"grading-worker-cpu\",\"namespace\":\"cloudjudge-judge\"},\"spec\":{\"behavior\":{\"scaleDown\":{\"policies\":[{\"periodSeconds\":30,\"type\":\"Pods\",\"value\":1}],\"stabilizationWindowSeconds\":60},\"scaleUp\":{\"policies\":[{\"periodSeconds\":15,\"type\":\"Pods\",\"value\":1}],\"stabilizationWindowSeconds\":0}},\"maxReplicas\":2,\"metrics\":[{\"resource\":{\"name\":\"cpu\",\"target\":{\"averageUtilization\":70,\"type\":\"Utilization\"}},\"type\":\"Resource\"}],\"minReplicas\":1,\"scaleTargetRef\":{\"apiVersion\":\"apps/v1\",\"kind\":\"Deployment\",\"name\":\"grading-worker\"}}}\n"
+        },
+        "creationTimestamp": "2026-12-08T14:28:42Z",
+        "generation": 1,
+        "name": "grading-worker-cpu",
+        "namespace": "cloudjudge-judge",
+        "resourceVersion": "79910",
+        "uid": "f4bd2a57-db24-493a-a2ef-301b04e3131d"
+      },
+      "spec": {
+        "behavior": {
+          "scaleDown": {
+            "policies": [
+              {
+                "periodSeconds": 30,
+                "type": "Pods",
+                "value": 1
+              }
+            ],
+            "selectPolicy": "Max",
+            "stabilizationWindowSeconds": 60
+          },
+          "scaleUp": {
+            "policies": [
+              {
+                "periodSeconds": 15,
+                "type": "Pods",
+                "value": 1
+              }
+            ],
+            "selectPolicy": "Max",
+            "stabilizationWindowSeconds": 0
+          }
+        },
+        "maxReplicas": 2,
+        "metrics": [
+          {
+            "resource": {
+              "name": "cpu",
+              "target": {
+                "averageUtilization": 70,
+                "type": "Utilization"
+              }
+            },
+            "type": "Resource"
+          }
+        ],
+        "minReplicas": 1,
+        "scaleTargetRef": {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "name": "grading-worker"
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "lastTransitionTime": "2026-12-08T14:28:42Z",
+            "message": "recommended size matches current size",
+            "reason": "ReadyForNewScale",
+            "status": "True",
+            "type": "AbleToScale"
+          },
+          {
+            "lastTransitionTime": "2026-12-08T14:28:42Z",
+            "message": "the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)",
+            "reason": "ValidMetricFound",
+            "status": "True",
+            "type": "ScalingActive"
+          },
+          {
+            "lastTransitionTime": "2026-12-08T14:28:42Z",
+            "message": "the desired count is within the acceptable range",
+            "reason": "DesiredWithinRange",
+            "status": "False",
+            "type": "ScalingLimited"
+          }
+        ],
+        "currentMetrics": [
+          {
+            "resource": {
+              "current": {
+                "averageUtilization": 66,
+                "averageValue": "367m"
+              },
+              "name": "cpu"
+            },
+            "type": "Resource"
+          }
+        ],
+        "currentReplicas": 1,
+        "desiredReplicas": 1,
+        "observedGeneration": 1
+      }
+    }
+  ],
+  "worker_scaledobjects": [],
+  "metric_server_args": [
+    "--cert-dir=/tmp",
+    "--secure-port=4443",
+    "--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname",
+    "--kubelet-use-node-status-port",
+    "--metric-resolution=60s",
+    "--kubelet-insecure-tls"
+  ],
+  "images": [
+    {
+      "namespace": "cloudjudge-judge",
+      "pod": "cj-observer-88897572529b",
+      "containers": [
+        {
+          "name": "observer",
+          "image": "docker.io/library/cloudjudge-worker:remediation",
+          "imageID": "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3"
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge-judge",
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "containers": [
+        {
+          "name": "runner",
+          "image": "docker.io/library/cloudjudge-worker:remediation",
+          "imageID": "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3"
+        },
+        {
+          "name": "worker",
+          "image": "docker.io/library/cloudjudge-worker:remediation",
+          "imageID": "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3"
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "pod": "backend-65d5478575-kpfct",
+      "containers": [
+        {
+          "name": "backend",
+          "image": "docker.io/library/cloudjudge-api:remediation",
+          "imageID": "sha256:302df944724c9c9722250292808420079792c80f0e76ee309c8568aa6fd24ae8"
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "pod": "frontend-77fc8fc99c-llwzx",
+      "containers": [
+        {
+          "name": "frontend",
+          "image": "docker.io/library/cloudjudge-frontend:remediation",
+          "imageID": "sha256:05a52371dce74cc5c67934b46ff2c182503c77034ad4969a45442f55afb95a9d"
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "pod": "postgres-0",
+      "containers": [
+        {
+          "name": "postgres",
+          "image": "docker.io/library/postgres:17-alpine",
+          "imageID": "docker.io/library/postgres@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73"
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "pod": "redis-0",
+      "containers": [
+        {
+          "name": "redis",
+          "image": "docker.io/library/redis:8-alpine",
+          "imageID": "docker.io/library/redis@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434"
+        },
+        {
+          "name": "redis-exporter",
+          "image": "docker.io/oliver006/redis_exporter:v1.99.0-alpine",
+          "imageID": "docker.io/oliver006/redis_exporter@sha256:7c3fbd30b73ffa151654f092713ff7b39a98dcbf35266439c4e8f08ad93b005e"
+        }
+      ]
+    }
+  ],
+  "client_image": "sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276",
+  "client_limits": {
+    "cpu": 1,
+    "memory": "1GiB",
+    "pids": 128
+  },
+  "tls": "CA and hostname verified, direct test Ingress via private Docker network",
+  "tls_ca_sha256": "2ab1b16b11bead0d8c5987644a38f2b3d198b78259174fe6a30d72444c13b2ca",
+  "backend_public_config": {
+    "SUBMISSION_RATE_LIMIT_PER_MIN": "10",
+    "ALLOW_REGISTRATION": "true"
+  },
+  "backend_hpa": {
+    "behavior": {
+      "scaleDown": {
+        "policies": [
+          {
+            "periodSeconds": 60,
+            "type": "Pods",
+            "value": 1
+          }
+        ],
+        "selectPolicy": "Max",
+        "stabilizationWindowSeconds": 120
+      },
+      "scaleUp": {
+        "policies": [
+          {
+            "periodSeconds": 30,
+            "type": "Pods",
+            "value": 2
+          }
+        ],
+        "selectPolicy": "Max",
+        "stabilizationWindowSeconds": 0
+      }
+    },
+    "maxReplicas": 4,
+    "metrics": [
+      {
+        "resource": {
+          "name": "cpu",
+          "target": {
+            "averageUtilization": 70,
+            "type": "Utilization"
+          }
+        },
+        "type": "Resource"
+      }
+    ],
+    "minReplicas": 1,
+    "scaleTargetRef": {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "name": "backend"
+    }
+  },
+  "backend_resources": {
+    "backend": {
+      "limits": {
+        "cpu": "500m",
+        "memory": "256Mi"
+      },
+      "requests": {
+        "cpu": "100m",
+        "memory": "128Mi"
+      }
+    }
+  },
+  "runtime_class": "runsc",
+  "runner_kernel": "4.19.0-gvisor",
+  "client_repo_digests": [
+    "grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276"
+  ],
+  "observer": {
+    "pod": "cj-observer-88897572529b",
+    "resources": {
+      "requests": {
+        "cpu": "10m",
+        "memory": "32Mi"
+      },
+      "limits": {
+        "cpu": "100m",
+        "memory": "64Mi"
+      }
+    },
+    "image_ids": [
+      "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3"
+    ],
+    "permissions": "get named backend/grading-worker Deployments; Redis keda ACL only; no writes",
+    "raw_source": "agent stdout timestamps; host fetch timing is not the sampling clock"
+  },
+  "host_memory_before": {
+    "platform": "nt",
+    "physical_total_bytes": 16867037184,
+    "physical_available_bytes": 1440407552,
+    "commit_limit_bytes": 85586513920,
+    "commit_available_bytes": 57440907264,
+    "paging_files": [
+      "C:\\pagefile.sys 0 0",
+      "F:\\pagefile.sys 65536 65536"
+    ],
+    "scope": "Host-wide snapshot, not a per-application attribution or dedicated benchmark host"
+  },
+  "measurement_protocol": {
+    "name": "cluster-log-observations-v3",
+    "interval_seconds": 5,
+    "request_timeout_seconds": 2,
+    "max_sample_gap_seconds": 15,
+    "observer_resources": {
+      "requests": {
+        "cpu": "10m",
+        "memory": "32Mi"
+      },
+      "limits": {
+        "cpu": "100m",
+        "memory": "64Mi"
+      }
+    },
+    "source_hashes": {
+      "research_observation.py": "5306cf7853d1baced56ea3b2132b5e58d920f065be5d679154bcd4d2d32bf3dc",
+      "research_observer_agent.py": "b55142b8ce95617390e56c674e1f31f25e5f626ebcc75cfb3721714a1d817218",
+      "research_cluster_observer.py": "81db24422a4a2cc05525b4601c74c5e57d6f7994cbc27b6f8fa2a8b0b3cd7362"
+    },
+    "controller_sha256": "77a84665061699266d3a96dcfdebeaceb45184393fa34b4a78174982d191b8b9",
+    "host_guard_sha256": "8cabe2a7e8c4a0772fc1dcfe1b520c00380fc8aceb05aafc61904f13ee85b9ce",
+    "analyzer_hashes": {
+      "enrich_research_run.py": "06a29e95f0c4b8bc66bf42c2a3d1640ae69582653c8b46fbd6e3f5098f39b686",
+      "analyze_research.py": "43830448ce18ae54dd09d49a7e57307a18c4e0525d836636d291ba14318b6361",
+      "research_receipts.py": "2c51166d2a41412c00a6652d6fa66df1244306cc34a2cba170b14980d965dcae"
+    }
+  },
+  "host_memory_before_client": {
+    "platform": "nt",
+    "physical_total_bytes": 16867037184,
+    "physical_available_bytes": 1444319232,
+    "commit_limit_bytes": 85586513920,
+    "commit_available_bytes": 57482190848,
+    "paging_files": [
+      "C:\\pagefile.sys 0 0",
+      "F:\\pagefile.sys 65536 65536"
+    ],
+    "scope": "Host-wide snapshot, not a per-application attribution or dedicated benchmark host"
+  },
+  "measurement_window_start": "2026-12-08T14:28:51.399796+00:00"
+}
