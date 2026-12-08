@@ -159,3 +159,37 @@ python -X utf8 tools/research_background.py --start --pipeline late-matrix --see
 ```
 
 `late-matrix` chỉ tiếp tục pilotKEDA/late (seed43) rồi gọima trận. Gate cũ vẫn yêu cầu cả hai profile pilot đạt đúng hash công cụ hiện tại; không bypass bằng trạng tháilauncher. Không chạy lại steady đã đủ bằng chứng chỉ để tạo receipt mới.
+
+## Cập nhật sau lỗi bộ nhớ host
+
+Pilot KEDA/late v3 tại7df8209 đã đạt300/300,0mismatch/falseTLE/system_error; raw/window đã replay.
+Archive [pilot-v3-keda-late-20261208](../research/results/pilot-v3-keda-late-20261208/README_VI.md).
+Sau hai pilot đạt, ma trận đã có5lượt đủ bằng chứng; lượt6bị Windows WinError1455 ở CreateProcess và dừng pipeline.
+Lượt dở nhận235bài, sau drain235terminal; có1false wall-clock TLE của python-ac, CPU240ms ở test lỗi.
+Không còn được phát biểu độ đúng luôn đạt dưới mọi điều kiện tải; không nâng time limit để bỏ lỗi.
+
+Năm lượt đạt, lượt lỗi và24lượt chưa chạy được công bố ở
+[incomplete-matrix-20261208](../research/results/incomplete-matrix-20261208/README_VI.md).
+Archive ghi rõ complete=false; không phải ma trận30lượt hoàn chỉnh hay kết luận so sánh NCKH.
+Windows Event2004 và259668KiBfree virtual sau lỗi xác nhận host thiếu bộ nhớ ảo cùng giai đoạn;
+chưa chứng minh đây là nguyên nhân duy nhất của false TLE.
+
+Công đã cho phép cấp thêm bộ nhớ. Pagefile F64GiB đã có hiệu lực runtime ngay, không khởi động lại;
+giữ quota node2CPU/6GiB và image ứng dụng. [pagefile-recovery.json](../qa/results/pagefile-recovery.json)
+phân biệt cấu hình với runtime. Kiểm mục tiêu sau sửa môi trường33/33đạt:
+20Python AC và13CPU sát500ms, input194444444vòng giữ nguyên, có tuần tự/chạy theo cặp;
+[memory-recovery.json](../qa/results/memory-recovery.json). Đây không thay full-profile pilot.
+
+Controller bổ sung guard>=16GiBfree commit trước tải, lưu/so cấu hình host giữa các lượt và yêu cầu hai pilot mới
+đúng measurement_protocol. Chạy lại cohort30lượt sau thay đổi môi trường; không ghép5lượt cũ vào cohort mới.
+Kết quả cuối của cohort mới vẫn đang chờ thực hiện. Browser inventory kiểm lại vẫn apps[]/browsers[];
+chưa có nghiệm thu browser/mobile visual, không gọi React contract tests là UI E2E thật.
+
+Rà soát staged artifact phát hiện k6 summary mặc định chứa setup_data/users/JWT. Đã sửa:
+chỉ giữ metrics trong các summary bàn giao, cập nhật SHA công khai, không đổi số liệu đo;
+`handleSummary` mới chỉ ghi metrics và bỏ `--summary-export`. Export-only smoke bằng image k6 thật đạt,
+không mạng/không nộp bài; bộ đóng gói có allowlist và từ chối mẫu credential trong metrics.
+120JWT test từng push đều đã hết hạn, muộn nhất06:33:56Z; JWT muộn nhất được API từ chối401.
+Không signing key nào bị xuất. Không rewrite lịch sử/force push nên token test hết hạn vẫn có trong Git history.
+Đính chính nhận định trước đây rằng các summary không có token; xem
+[research-privacy-recovery.json](../qa/results/research-privacy-recovery.json).

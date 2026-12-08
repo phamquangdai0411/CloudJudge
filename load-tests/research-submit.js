@@ -34,6 +34,11 @@ export function setup() {
   const users = createUsers(20);
   return { users, problemId: getProblemId(users[0].token), seed, profile };
 }
+// k6's default --summary-export can include setup_data (and its JWTs).
+// Persist numeric metrics only, while preserving structured values/thresholds for replay.
+export function handleSummary(data) {
+  return { '/results/summary.json': JSON.stringify({ metrics: data.metrics }, null, 2) };
+}
 export default function (data) {
   const item = plan[exec.scenario.iterationInTest];
   const target = exec.scenario.startTime + item.offsetS * 1000;

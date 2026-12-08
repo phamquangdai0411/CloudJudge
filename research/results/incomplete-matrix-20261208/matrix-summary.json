@@ -1,0 +1,843 @@
+{
+  "head": "7df820951360affafcfbc5f1f542e89e35630187",
+  "validation": {
+    "complete": false,
+    "expected": 30,
+    "finished": 5,
+    "incomplete": [
+      "20261208t072723z-fixed-steady-1-b18b0f"
+    ],
+    "missing": [
+      [
+        "hpa",
+        "steady",
+        44,
+        2
+      ],
+      [
+        "fixed",
+        "late",
+        44,
+        2
+      ],
+      [
+        "keda",
+        "late",
+        44,
+        2
+      ],
+      [
+        "fixed",
+        "steady",
+        44,
+        2
+      ],
+      [
+        "keda",
+        "steady",
+        44,
+        2
+      ],
+      [
+        "hpa",
+        "late",
+        44,
+        2
+      ],
+      [
+        "keda",
+        "late",
+        45,
+        3
+      ],
+      [
+        "fixed",
+        "steady",
+        45,
+        3
+      ],
+      [
+        "fixed",
+        "late",
+        45,
+        3
+      ],
+      [
+        "keda",
+        "steady",
+        45,
+        3
+      ],
+      [
+        "hpa",
+        "late",
+        45,
+        3
+      ],
+      [
+        "hpa",
+        "steady",
+        45,
+        3
+      ],
+      [
+        "fixed",
+        "late",
+        46,
+        4
+      ],
+      [
+        "keda",
+        "steady",
+        46,
+        4
+      ],
+      [
+        "hpa",
+        "steady",
+        46,
+        4
+      ],
+      [
+        "keda",
+        "late",
+        46,
+        4
+      ],
+      [
+        "hpa",
+        "late",
+        46,
+        4
+      ],
+      [
+        "fixed",
+        "steady",
+        46,
+        4
+      ],
+      [
+        "keda",
+        "steady",
+        47,
+        5
+      ],
+      [
+        "fixed",
+        "late",
+        47,
+        5
+      ],
+      [
+        "keda",
+        "late",
+        47,
+        5
+      ],
+      [
+        "hpa",
+        "late",
+        47,
+        5
+      ],
+      [
+        "fixed",
+        "steady",
+        47,
+        5
+      ],
+      [
+        "hpa",
+        "steady",
+        47,
+        5
+      ]
+    ],
+    "anomalies": [],
+    "extra": []
+  },
+  "groups": [
+    {
+      "mode": "fixed",
+      "profile": "late",
+      "repeats": 1,
+      "metrics": {
+        "e2e_p50_ms": {
+          "n": 1,
+          "median": 123637.343,
+          "min": 123637.343,
+          "max": 123637.343
+        },
+        "e2e_p95_ms": {
+          "n": 1,
+          "median": 236963.184,
+          "min": 236963.184,
+          "max": 236963.184
+        },
+        "wait_p95_ms": {
+          "n": 1,
+          "median": 236215.544,
+          "min": 236215.544,
+          "max": 236215.544
+        },
+        "max_pending": {
+          "n": 1,
+          "median": 165,
+          "min": 165,
+          "max": 165
+        },
+        "ready_pod_minutes": {
+          "n": 1,
+          "median": 15.16712348063787,
+          "min": 15.16712348063787,
+          "max": 15.16712348063787
+        },
+        "scale_to_2_ready_s": {
+          "n": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "desired_to_2_ready_s": {
+          "n": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "http_requests": {
+          "n": 1,
+          "median": 32838,
+          "min": 32838,
+          "max": 32838
+        },
+        "http_error_rate": {
+          "n": 1,
+          "median": 0,
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "mode": "hpa",
+      "profile": "late",
+      "repeats": 1,
+      "metrics": {
+        "e2e_p50_ms": {
+          "n": 1,
+          "median": 127693.808,
+          "min": 127693.808,
+          "max": 127693.808
+        },
+        "e2e_p95_ms": {
+          "n": 1,
+          "median": 237689.468,
+          "min": 237689.468,
+          "max": 237689.468
+        },
+        "wait_p95_ms": {
+          "n": 1,
+          "median": 236350.149,
+          "min": 236350.149,
+          "max": 236350.149
+        },
+        "max_pending": {
+          "n": 1,
+          "median": 168,
+          "min": 168,
+          "max": 168
+        },
+        "ready_pod_minutes": {
+          "n": 1,
+          "median": 24.844491581122078,
+          "min": 24.844491581122078,
+          "max": 24.844491581122078
+        },
+        "scale_to_2_ready_s": {
+          "n": 1,
+          "median": 535.3713800907135,
+          "min": 535.3713800907135,
+          "max": 535.3713800907135
+        },
+        "desired_to_2_ready_s": {
+          "n": 1,
+          "median": 14.417579,
+          "min": 14.417579,
+          "max": 14.417579
+        },
+        "http_requests": {
+          "n": 1,
+          "median": 33493,
+          "min": 33493,
+          "max": 33493
+        },
+        "http_error_rate": {
+          "n": 1,
+          "median": 0,
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "mode": "hpa",
+      "profile": "steady",
+      "repeats": 1,
+      "metrics": {
+        "e2e_p50_ms": {
+          "n": 1,
+          "median": 762.587,
+          "min": 762.587,
+          "max": 762.587
+        },
+        "e2e_p95_ms": {
+          "n": 1,
+          "median": 9333.436,
+          "min": 9333.436,
+          "max": 9333.436
+        },
+        "wait_p95_ms": {
+          "n": 1,
+          "median": 3976.689,
+          "min": 3976.689,
+          "max": 3976.689
+        },
+        "max_pending": {
+          "n": 1,
+          "median": 5,
+          "min": 5,
+          "max": 5
+        },
+        "ready_pod_minutes": {
+          "n": 1,
+          "median": 23.33038979172708,
+          "min": 23.33038979172708,
+          "max": 23.33038979172708
+        },
+        "scale_to_2_ready_s": {
+          "n": 1,
+          "median": 75.19091296195984,
+          "min": 75.19091296195984,
+          "max": 75.19091296195984
+        },
+        "desired_to_2_ready_s": {
+          "n": 1,
+          "median": 15.109447,
+          "min": 15.109447,
+          "max": 15.109447
+        },
+        "http_requests": {
+          "n": 1,
+          "median": 1135,
+          "min": 1135,
+          "max": 1135
+        },
+        "http_error_rate": {
+          "n": 1,
+          "median": 0,
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "mode": "keda",
+      "profile": "late",
+      "repeats": 1,
+      "metrics": {
+        "e2e_p50_ms": {
+          "n": 1,
+          "median": 144488.981,
+          "min": 144488.981,
+          "max": 144488.981
+        },
+        "e2e_p95_ms": {
+          "n": 1,
+          "median": 305690.416,
+          "min": 305690.416,
+          "max": 305690.416
+        },
+        "wait_p95_ms": {
+          "n": 1,
+          "median": 303908.807,
+          "min": 303908.807,
+          "max": 303908.807
+        },
+        "max_pending": {
+          "n": 1,
+          "median": 168,
+          "min": 168,
+          "max": 168
+        },
+        "ready_pod_minutes": {
+          "n": 1,
+          "median": 24.75465579032898,
+          "min": 24.75465579032898,
+          "max": 24.75465579032898
+        },
+        "scale_to_2_ready_s": {
+          "n": 1,
+          "median": 510.0667510032654,
+          "min": 510.0667510032654,
+          "max": 510.0667510032654
+        },
+        "desired_to_2_ready_s": {
+          "n": 1,
+          "median": 5.077332,
+          "min": 5.077332,
+          "max": 5.077332
+        },
+        "http_requests": {
+          "n": 1,
+          "median": 39114,
+          "min": 39114,
+          "max": 39114
+        },
+        "http_error_rate": {
+          "n": 1,
+          "median": 0,
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "mode": "keda",
+      "profile": "steady",
+      "repeats": 1,
+      "metrics": {
+        "e2e_p50_ms": {
+          "n": 1,
+          "median": 806.907,
+          "min": 806.907,
+          "max": 806.907
+        },
+        "e2e_p95_ms": {
+          "n": 1,
+          "median": 7342.342,
+          "min": 7342.342,
+          "max": 7342.342
+        },
+        "wait_p95_ms": {
+          "n": 1,
+          "median": 5363.054,
+          "min": 5363.054,
+          "max": 5363.054
+        },
+        "max_pending": {
+          "n": 1,
+          "median": 5,
+          "min": 5,
+          "max": 5
+        },
+        "ready_pod_minutes": {
+          "n": 1,
+          "median": 10.999884549776713,
+          "min": 10.999884549776713,
+          "max": 10.999884549776713
+        },
+        "scale_to_2_ready_s": {
+          "n": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "desired_to_2_ready_s": {
+          "n": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "http_requests": {
+          "n": 1,
+          "median": 1225,
+          "min": 1225,
+          "max": 1225
+        },
+        "http_error_rate": {
+          "n": 1,
+          "median": 0,
+          "min": 0,
+          "max": 0
+        }
+      }
+    }
+  ],
+  "status": "INCOMPLETE: not five repetitions per combination; no comparative research conclusion",
+  "interrupted_attempts": [
+    {
+      "run_id": "20261208t072723z-fixed-steady-1-b18b0f",
+      "recovered_at": "2026-12-08T07:41:10.226055+00:00",
+      "qualifies_for_matrix": false,
+      "reason": "Windows CreateProcess failed with WinError 1455 (paging/commit limit); controller stopped client in finally; missing complete measurement window and terminal confirmation. No reconstructed pass.",
+      "expected_submissions": 300,
+      "persisted": 235,
+      "terminal": 235,
+      "unknown_corpus_ids": [],
+      "terminal_mismatch_ids": [
+        "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af"
+      ],
+      "unfinished_ids": [],
+      "system_error_ids": [],
+      "source_exported": false,
+      "mismatch_details": [
+        {
+          "id": "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af",
+          "language": "python",
+          "status": "time_limit_exceeded",
+          "created_at": "2026-12-08 07:32:51.064361+00",
+          "started_at": "2026-12-08 07:34:43.978+00",
+          "finished_at": "2026-12-08 07:35:13.666+00",
+          "max_time_ms": "240",
+          "max_memory_kb": "14268",
+          "attempt": "1",
+          "fixture": "python-ac",
+          "expected": "accepted"
+        }
+      ],
+      "false_tle_test_details": [
+        {
+          "submission_id": "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af",
+          "ord": "1",
+          "verdict": "accepted",
+          "time_ms": "240",
+          "memory_kb": "14268",
+          "exit_code": "0",
+          "signal": "",
+          "message": ""
+        },
+        {
+          "submission_id": "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af",
+          "ord": "2",
+          "verdict": "accepted",
+          "time_ms": "190",
+          "memory_kb": "12792",
+          "exit_code": "0",
+          "signal": "",
+          "message": ""
+        },
+        {
+          "submission_id": "bfcd0447-f7dc-4e4f-9d0e-9dc4632406af",
+          "ord": "3",
+          "verdict": "time_limit_exceeded",
+          "time_ms": "240",
+          "memory_kb": "13676",
+          "exit_code": "",
+          "signal": "",
+          "message": "Time limit exceeded (wall clock)"
+        }
+      ]
+    }
+  ],
+  "fixed_conditions": {
+    "worker_resources": {
+      "worker": {
+        "limits": {
+          "cpu": "200m",
+          "memory": "128Mi"
+        },
+        "requests": {
+          "cpu": "50m",
+          "memory": "64Mi"
+        }
+      },
+      "runner": {
+        "limits": {
+          "cpu": "1",
+          "memory": "1Gi"
+        },
+        "requests": {
+          "cpu": "500m",
+          "memory": "128Mi"
+        }
+      }
+    },
+    "outer_node_quota": "2000000000 6442450944",
+    "backend_resources": {
+      "backend": {
+        "limits": {
+          "cpu": "500m",
+          "memory": "256Mi"
+        },
+        "requests": {
+          "cpu": "100m",
+          "memory": "128Mi"
+        }
+      }
+    },
+    "backend_hpa": {
+      "behavior": {
+        "scaleDown": {
+          "policies": [
+            {
+              "periodSeconds": 60,
+              "type": "Pods",
+              "value": 1
+            }
+          ],
+          "selectPolicy": "Max",
+          "stabilizationWindowSeconds": 120
+        },
+        "scaleUp": {
+          "policies": [
+            {
+              "periodSeconds": 30,
+              "type": "Pods",
+              "value": 2
+            }
+          ],
+          "selectPolicy": "Max",
+          "stabilizationWindowSeconds": 0
+        }
+      },
+      "maxReplicas": 4,
+      "metrics": [
+        {
+          "resource": {
+            "name": "cpu",
+            "target": {
+              "averageUtilization": 70,
+              "type": "Utilization"
+            }
+          },
+          "type": "Resource"
+        }
+      ],
+      "minReplicas": 1,
+      "scaleTargetRef": {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "backend"
+      }
+    },
+    "backend_public_config": {
+      "SUBMISSION_RATE_LIMIT_PER_MIN": "10",
+      "ALLOW_REGISTRATION": "true"
+    },
+    "runtime_class": "runsc",
+    "runner_kernel": "4.19.0-gvisor",
+    "tls_ca_sha256": "2ab1b16b11bead0d8c5987644a38f2b3d198b78259174fe6a30d72444c13b2ca",
+    "measurement_protocol": {
+      "name": "cluster-log-observations-v3",
+      "interval_seconds": 5,
+      "request_timeout_seconds": 2,
+      "max_sample_gap_seconds": 15,
+      "observer_resources": {
+        "requests": {
+          "cpu": "10m",
+          "memory": "32Mi"
+        },
+        "limits": {
+          "cpu": "100m",
+          "memory": "64Mi"
+        }
+      },
+      "source_hashes": {
+        "research_observation.py": "5306cf7853d1baced56ea3b2132b5e58d920f065be5d679154bcd4d2d32bf3dc",
+        "research_observer_agent.py": "b55142b8ce95617390e56c674e1f31f25e5f626ebcc75cfb3721714a1d817218",
+        "research_cluster_observer.py": "81db24422a4a2cc05525b4601c74c5e57d6f7994cbc27b6f8fa2a8b0b3cd7362"
+      },
+      "controller_sha256": "3861159f6d6b3da37b166d819e5779b92f9cb2176629ce9eb99fc7b2f6a8a53b",
+      "analyzer_hashes": {
+        "enrich_research_run.py": "06a29e95f0c4b8bc66bf42c2a3d1640ae69582653c8b46fbd6e3f5098f39b686",
+        "analyze_research.py": "43830448ce18ae54dd09d49a7e57307a18c4e0525d836636d291ba14318b6361",
+        "research_receipts.py": "2c51166d2a41412c00a6652d6fa66df1244306cc34a2cba170b14980d965dcae"
+      }
+    },
+    "images": [
+      [
+        "cloudjudge",
+        "backend",
+        "sha256:302df944724c9c9722250292808420079792c80f0e76ee309c8568aa6fd24ae8"
+      ],
+      [
+        "cloudjudge",
+        "frontend",
+        "sha256:05a52371dce74cc5c67934b46ff2c182503c77034ad4969a45442f55afb95a9d"
+      ],
+      [
+        "cloudjudge",
+        "postgres",
+        "docker.io/library/postgres@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73"
+      ],
+      [
+        "cloudjudge",
+        "redis",
+        "docker.io/library/redis@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434"
+      ],
+      [
+        "cloudjudge",
+        "redis-exporter",
+        "docker.io/oliver006/redis_exporter@sha256:7c3fbd30b73ffa151654f092713ff7b39a98dcbf35266439c4e8f08ad93b005e"
+      ],
+      [
+        "cloudjudge-judge",
+        "observer",
+        "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3"
+      ],
+      [
+        "cloudjudge-judge",
+        "runner",
+        "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3"
+      ],
+      [
+        "cloudjudge-judge",
+        "worker",
+        "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3"
+      ]
+    ],
+    "client_image": "sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276",
+    "client_limits": {
+      "cpu": 1,
+      "memory": "1GiB",
+      "pids": 128
+    },
+    "metric_server_args": [
+      "--cert-dir=/tmp",
+      "--secure-port=4443",
+      "--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname",
+      "--kubelet-use-node-status-port",
+      "--metric-resolution=60s",
+      "--kubelet-insecure-tls"
+    ],
+    "observer_images": [
+      "sha256:a57457cc9a3bf7b69391f9e620c4d771f7a6ca6e59fb633321bfe1dc1bc23ad3"
+    ],
+    "host_memory": "not captured in historical protocol"
+  },
+  "other_attempts_not_counted": [
+    {
+      "run_id": "20261207t212648z-fixed-steady-0-255082",
+      "pilot": true,
+      "head": "6f5b3cf68ecfaae579aafc0d0e89de6729d65516",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 122,
+        "invalid_samples": 0,
+        "max_gap_seconds": 6.315187,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261207t213902z-keda-late-0-030a7d",
+      "pilot": true,
+      "head": "6f5b3cf68ecfaae579aafc0d0e89de6729d65516",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 183,
+        "invalid_samples": 0,
+        "max_gap_seconds": 11.907792,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261207t220153z-keda-late-1-7f1748",
+      "pilot": false,
+      "head": "a06bef67f78deb93f1972476f1469fd02d4af1d5",
+      "independent_passed": false,
+      "sampler_quality": {
+        "valid": false,
+        "samples": 200,
+        "invalid_samples": 0,
+        "max_gap_seconds": 38.50215,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261207t222653z-keda-late-0-c7bcf9",
+      "pilot": true,
+      "head": "a10fde39a7f00749feff8c91b5912bdd4c7c66bd",
+      "independent_passed": false,
+      "sampler_quality": {
+        "valid": false,
+        "samples": 231,
+        "invalid_samples": 0,
+        "max_gap_seconds": 15.292256,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261207t225159z-fixed-steady-0-3f4e54",
+      "pilot": true,
+      "head": "6533453df82f81f916722621ba6cd33d0a359382",
+      "independent_passed": null,
+      "sampler_quality": null,
+      "recovery": {
+        "run_id": "20261207t225159z-fixed-steady-0-3f4e54",
+        "classification": "interrupted before drain window receipt and export completed",
+        "qualifies_as_pilot": false,
+        "recovered_at": "2026-12-08T05:28:16.296422+00:00",
+        "original_head": "6533453df82f81f916722621ba6cd33d0a359382",
+        "submissions": 300,
+        "terminal": 300,
+        "mismatch_ids": [],
+        "false_tle_ids": [],
+        "system_error_ids": [],
+        "end_to_end": {
+          "p50_ms": 4052.929,
+          "p95_ms": 14906.645
+        },
+        "recovered_agent_samples": 136,
+        "last_agent_sample": "2026-12-07T23:03:18.797548+00:00",
+        "missing_proof": [
+          "completed measurement window",
+          "post-terminal stable drain receipt",
+          "normal controller completion"
+        ],
+        "cause_evidence": "Host controller no longer present. Docker node exited137 at 2026-12-07T23:03:28.04554761Z, OOMKilled=false. Root cause of stop unproven. Client exited0; complete DB identities/verdicts recovered after restoring the same lab."
+      },
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261208t053332z-fixed-steady-0-53d6f9",
+      "pilot": true,
+      "head": "5efc57ed0f80bdeb4149930a22151904c6b0acec",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 136,
+        "invalid_samples": 0,
+        "max_gap_seconds": 5.226958,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    },
+    {
+      "run_id": "20261208t054910z-keda-late-0-6ea3c0",
+      "pilot": true,
+      "head": "7df820951360affafcfbc5f1f542e89e35630187",
+      "independent_passed": true,
+      "sampler_quality": {
+        "valid": true,
+        "samples": 204,
+        "invalid_samples": 0,
+        "max_gap_seconds": 10.991012,
+        "covers_all_submission_times": true,
+        "declared_max_gap_seconds": 15
+      },
+      "recovery": null,
+      "counted_in_matrix": false
+    }
+  ],
+  "paired_design": "Within each profile/repeat/seed, compare HPA and KEDA to fixed. Differences are descriptive paired observations, not significance tests.",
+  "definitions": "Per-run exact DB quantiles, then median/range across repetitions. No pooling of submission latencies across trials. Null scaling time means Ready>=2 never observed, not zero.",
+  "scaling_definitions": "scale_to_2_ready_s is measured from the first retained experiment sample. desired_to_2_ready_s is first Ready>=2 minus first desired>=2, an observed availability delay, not CPU/queue-trigger decision latency. Zero can mean the same coarse sample; precision is limited by sample gaps and observation spans.",
+  "accepted_definition": "accepted is the number of submissions received/persisted, not the number with the AC verdict. HTTP requests additionally include registration/login/polling.",
+  "scope": "Shared Windows/Docker local lab; outer node quota 2 CPU/6 GiB; six sample-sum solutions. No claim of production or 30-problem workload performance."
+}

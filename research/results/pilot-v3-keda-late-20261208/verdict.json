@@ -1,0 +1,47 @@
+{
+  "run_id": "20261208t054910z-keda-late-0-6ea3c0",
+  "pilot": true,
+  "mode": "keda",
+  "profile": "late",
+  "seed": 43,
+  "repeat": 0,
+  "passed": true,
+  "workload_hashes": {
+    "load-tests/lib/common.js": "06a43ec13c1fbe815020f92f6bd2dc287a6cd6b8e2e6a19ce4f94cc4fb931ff9",
+    "load-tests/lib/metrics.js": "735b2060cc643c2aae1d97f5e60ea6790ba598635e24511b45612ec3112d1b1c",
+    "load-tests/lib/research-plan.js": "2fef38cf36c0a797275df3e41582f087ed055a887fe04a4bb3311d9b7f90a11f",
+    "load-tests/lib/util.js": "e010fadadead0ab12f7a76fe6b294773ff164840641ff25d502328465090f67b",
+    "load-tests/research-submit.js": "d89d87ae0197b01a99185bd54dc5dc9b916cdcf755f22e50ee3550a4ffb93d2d"
+  },
+  "k6_exit": 0,
+  "oom": false,
+  "db_submissions": 300,
+  "db_terminal": 300,
+  "end_to_end": {
+    "avg": 129026.64,
+    "min": 57,
+    "med": 129732,
+    "p(90)": 298617.1,
+    "p(95)": 310504.4,
+    "p(99)": 312992,
+    "max": 319997
+  },
+  "false_tle": {
+    "count": 0,
+    "rate": 0
+  },
+  "system_errors": {
+    "count": 0,
+    "rate": 0
+  },
+  "mismatch": {
+    "passes": 0,
+    "fails": 300,
+    "thresholds": {
+      "rate==0": false
+    },
+    "value": 0
+  },
+  "elapsed_with_drain_s": 1015.9679999999998,
+  "finished_at": "2026-12-08T06:06:21.966286+00:00"
+}

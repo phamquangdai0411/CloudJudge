@@ -6,6 +6,7 @@ from research_receipts import metric_values,metric_rate
 from research_protocol import schedule
 from research_observation import sampling_delay
 from research_cluster_observer import ClusterObserver,protocol as observer_protocol
+from research_host_resources import snapshot as host_snapshot,require_headroom,fixed_condition as host_fixed
 ROOT=Path(__file__).resolve().parents[1];LAB=ROOT/'audit';BASE=['kubectl','--kubeconfig',str(LAB/'kubeconfig-remediation'),'--context','cloudjudge-remediation']
 parser=argparse.ArgumentParser();group=parser.add_mutually_exclusive_group(required=True);group.add_argument('--pilot',action='store_true');group.add_argument('--matrix',action='store_true');parser.add_argument('--mode',choices=['fixed','hpa','keda'],default='fixed');parser.add_argument('--profile',choices=['steady','late'],default='steady');parser.add_argument('--seed',type=int,default=42);parser.add_argument('--repeats',type=int,default=5);a=parser.parse_args()
 if not 1<=a.seed<=0xffffffff or (a.matrix and a.repeats<5):parser.error('positive uint32 seed and at least five matrix repeats required')
@@ -21,7 +22,7 @@ def k(args,body=None,timeout=60):return run(BASE+args,body,timeout).stdout
 def obj(args,timeout=60):return json.loads(k(args,timeout=timeout))
 def now():return datetime.now(timezone.utc).isoformat()
 def hashes():return {str(p.relative_to(ROOT)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest() for p in list((ROOT/'load-tests/lib').glob('*.js'))+[ROOT/'load-tests/research-submit.js']}
-def measurement_protocol():return {**observer_protocol(ROOT),'controller_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'analyzer_hashes':{name:hashlib.sha256((ROOT/'tools'/name).read_bytes()).hexdigest() for name in ['enrich_research_run.py','analyze_research.py','research_receipts.py']}}
+def measurement_protocol():return {**observer_protocol(ROOT),'controller_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'host_guard_sha256':hashlib.sha256((ROOT/'tools/research_host_resources.py').read_bytes()).hexdigest(),'analyzer_hashes':{name:hashlib.sha256((ROOT/'tools'/name).read_bytes()).hexdigest() for name in ['enrich_research_run.py','analyze_research.py','research_receipts.py']}}
 assert [n['metadata']['name'] for n in obj(['get','nodes','-o','json'])['items']]==['cloudjudge-remediation']
 assert 1<=a.seed<=0xffffffff
 # Functional gates are required even for a measurement pilot.
@@ -29,6 +30,8 @@ bank=json.loads((ROOT/'qa/results/bank-api.json').read_text(encoding='utf-8'));a
 cpu=json.loads((ROOT/'qa/results/cpu-parity.json').read_text(encoding='utf-8'));assert not cpu['failures'] and len(cpu['parallel'])>=10
 security=json.loads((ROOT/'qa/results/full-security.json').read_text(encoding='utf-8'));assert security['unique_sandbox_security_tests_passed']==37
 cleanup=json.loads((ROOT/'qa/results/limits-cleanup.json').read_text(encoding='utf-8'));assert cleanup['controller_exit']==0 and all(r['actual']==r['expected'] for r in cleanup['records'] if 'actual' in r) and any(r.get('cleanup',{}).get('stable') for r in cleanup['records'])
+memory_recovery=json.loads((ROOT/'qa/results/memory-recovery.json').read_text(encoding='utf-8'));assert memory_recovery['completed_runs']==33 and not memory_recovery['failures'] and not memory_recovery['recalibrated'],'Post-exhaustion targeted correctness must pass before new load'
+assert host_fixed(memory_recovery['memory_after'])==host_fixed(host_snapshot()),'Host memory configuration changed since targeted correctness check'
 if a.matrix:
  assert run(['git','-c','safe.directory='+ROOT.as_posix(),'status','--porcelain','--untracked-files=no']).stdout.strip()=='','Commit tracked changes before official matrix'
  unknown=run(['git','-c','safe.directory='+ROOT.as_posix(),'ls-files','--others','--exclude-standard']).stdout.splitlines();assert all(p.startswith('audit/') for p in unknown),'Commit new source before official matrix'
@@ -46,6 +49,7 @@ protocol_head=run(['git','-c','safe.directory='+ROOT.as_posix(),'rev-parse','HEA
 protocol_hashes=hashes();signatures=[]
 def execute_run(mode,profile,seed,repeat,observer):
  sample=observer.latest
+ host_memory=host_snapshot();require_headroom(host_memory)
  if a.matrix:
   assert run(['git','-c','safe.directory='+ROOT.as_posix(),'rev-parse','HEAD']).stdout.strip()==protocol_head and not run(['git','-c','safe.directory='+ROOT.as_posix(),'status','--porcelain','--untracked-files=no']).stdout.strip(),'Source changed during matrix'
   assert hashes()==protocol_hashes,'Workload changed during matrix'
@@ -86,14 +90,17 @@ def execute_run(mode,profile,seed,repeat,observer):
  assert 'gvisor' in conditions['runner_kernel'],'Real gVisor kernel not observed'
  conditions['client_repo_digests']=json.loads(run(['docker','image','inspect',conditions['client_image']]).stdout)[0].get('RepoDigests',[])
  conditions['observer']=observer.receipt()
+ conditions['host_memory_before']=host_memory
  conditions['measurement_protocol']=measurement_protocol()
  core_images=sorted({(c['name'],c.get('imageID')) for p in conditions['images'] for c in p['containers'] if c['name'] in ['backend','worker','runner']})
- signature=json.dumps({'resources':conditions['worker_resources'],'quota':conditions['outer_node_quota'],'images':core_images,'backend_resources':conditions['backend_resources'],'backend_hpa':conditions['backend_hpa'],'public_config':conditions['backend_public_config'],'runtime_handler':conditions['runtime_class'],'kernel':conditions['runner_kernel'],'tls_ca':conditions['tls_ca_sha256'],'observer_images':conditions['observer']['image_ids'],'measurement_protocol':conditions['measurement_protocol']},sort_keys=True)
+ signature=json.dumps({'resources':conditions['worker_resources'],'quota':conditions['outer_node_quota'],'images':core_images,'backend_resources':conditions['backend_resources'],'backend_hpa':conditions['backend_hpa'],'public_config':conditions['backend_public_config'],'runtime_handler':conditions['runtime_class'],'kernel':conditions['runner_kernel'],'tls_ca':conditions['tls_ca_sha256'],'observer_images':conditions['observer']['image_ids'],'measurement_protocol':conditions['measurement_protocol'],'host_memory':host_fixed(host_memory)},sort_keys=True)
  if a.matrix:
   if signatures:assert signature==signatures[0],'Resources, images or rate-limit changed across official runs'
   else:signatures.append(signature)
  uid=str(os.getuid())+':'+str(os.getgid()) if hasattr(os,'getuid') else '10001:10001'
- cmd=['docker','run','--name',name,'--network',network,'--user',uid,'--memory','1g','--cpus','1','--pids-limit','128','--read-only','--tmpfs','/tmp:rw,size=64m','-v',str(ROOT/'load-tests')+':/scripts:ro','-v',str(ca_path)+':/ca.crt:ro','-v',str(out)+':/results','-e','SSL_CERT_FILE=/ca.crt','-e','ISOLATED_TEST=1','-e','PROFILE='+profile,'-e','SEED='+str(seed),'-e','RUN_ID='+run_id,'-e','TARGET_IP='+target,'grafana/k6:2.4.0','run','--quiet','--summary-export','/results/summary.json','/scripts/research-submit.js']
+ cmd=['docker','run','--name',name,'--network',network,'--user',uid,'--memory','1g','--cpus','1','--pids-limit','128','--read-only','--tmpfs','/tmp:rw,size=64m','-v',str(ROOT/'load-tests')+':/scripts:ro','-v',str(ca_path)+':/ca.crt:ro','-v',str(out)+':/results','-e','SSL_CERT_FILE=/ca.crt','-e','ISOLATED_TEST=1','-e','PROFILE='+profile,'-e','SEED='+str(seed),'-e','RUN_ID='+run_id,'-e','TARGET_IP='+target,'grafana/k6:2.4.0','run','--quiet','/scripts/research-submit.js']
+ conditions['host_memory_before_client']=host_snapshot();require_headroom(conditions['host_memory_before_client'])
+ assert host_fixed(conditions['host_memory_before_client'])==host_fixed(host_memory),'Host memory configuration changed during baseline'
  initial=sample() # Timestamp precedes client setup and the first accepted submission.
  observer.window_start=initial['time_utc'];conditions['measurement_window_start']=observer.window_start
  (out/'conditions.json').write_text(json.dumps(conditions,indent=2)+'\n',encoding='utf-8')

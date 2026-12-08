@@ -9,3 +9,13 @@ Lý do loại: một khoảng lấy mẫu 38.50215 giây, từ 22:13:32.986203 �
 Collector cũ thực hiện ba truy vấn nối tiếp, từng truy vấn có timeout 60 giây. Chưa định vị được truy vấn cụ thể gây gap vì phiên bản đó không ghi thời lượng từng truy vấn. Thay đổi tiếp theo chỉ xử lý công cụ đo: truy vấn độc lập song song, timeout 3 giây, giữ chu kỳ khởi đầu mẫu 5 giây, ghi độ dài cửa sổ quan sát; giữ gate 15 giây và yêu cầu pilot lại đúng phiên bản collector trước khi mở ma trận.
 
 Các file số liệu được chuẩn hóa duy nhất CRLF → LF; `sha256-raw-local.json` lưu hash byte gốc local, `sha256.json` cho bản lưu Git. Log k6 và CA giữ tại thư mục local bị ignore, không đưa vào Git. Không loại lượt này khỏi lịch sử, không coi kết quả này là hoàn tất ma trận 30 lượt.
+
+
+## ??nh ch?nh quy?n ri?ng t?
+
+Summary k6 ban ??u ch?a setup_data.users.token c?a t?i kho?n test. B?n hi?n t?i ch? gi? metrics;
+metrics v? k?t lu?n ?o kh?ng ??i, manifest ???c c?p nh?t. Nh?n ??nh tr??c ??y r?ng summary
+kh?ng c? token l? sai. C?120JWT ?? t?ng push ??u h?t h?n (mu?n nh?t06:33:56Z ng?y08/12/2026);
+JWT h?t h?n mu?n nh?t ???c ki?m th?c t? v? API tr?401. Kh?ng force-push/x?a l?ch s?, n?n c?c
+JWT test ?? h?t h?n v?n c? trong l?ch s?Git. Kh?ng l? signing key. Xem
+`qa/results/research-privacy-recovery.json` ?? ??i chi?u hash tr??c/sau v? bi?n ph?p ng?n t?i di?n.

@@ -1,0 +1,124 @@
+{
+  "observed_at": "2026-12-08T07:49:03.437659+00:00",
+  "cause": "k6 default summary-export includes setup_data containing synthetic account JWTs. Prior packaging incorrectly assumed summary was numeric-only.",
+  "redactions": [
+    {
+      "path": "research/results/incomplete-matrix-20261208/20261208t060626z-keda-late-1-4fdc74/summary.json",
+      "previous_sha256": "d152bb47e501631dd503b3699eae7158e5ff928b62c50dedd3d5653117ceb7df",
+      "redacted_sha256": "266052d2e47082a04b4ea720ecc1082186112f911b781c879b552d96fd35e370",
+      "metrics_unchanged": true,
+      "removed": "All non-metric fields, including setup_data.users tokens"
+    },
+    {
+      "path": "research/results/incomplete-matrix-20261208/20261208t062546z-keda-steady-1-4a6f11/summary.json",
+      "previous_sha256": "16cd6ca533ce5014e397ce9726004dd59d70710e0456bb30f8147e1507349fa8",
+      "redacted_sha256": "a874d1448303b9f75775ecefdb0220c565107237705e92fb24adac82f81b5ab9",
+      "metrics_unchanged": true,
+      "removed": "All non-metric fields, including setup_data.users tokens"
+    },
+    {
+      "path": "research/results/incomplete-matrix-20261208/20261208t063845z-hpa-late-1-ffa63b/summary.json",
+      "previous_sha256": "dfbce7505746c46b2c5fed76f0d157d2af54c0032da408e6612045e11f0f1c5b",
+      "redacted_sha256": "28381adbe20500a3f9cd8bf522cd9d7095e3abf9ad05e9ddf3b92e57067238e9",
+      "metrics_unchanged": true,
+      "removed": "All non-metric fields, including setup_data.users tokens"
+    },
+    {
+      "path": "research/results/incomplete-matrix-20261208/20261208t065625z-fixed-late-1-9dd99b/summary.json",
+      "previous_sha256": "8afca5cb9cffaee81e56eeedeeacb9ba679e535a269cddc022bdd902e5cdea60",
+      "redacted_sha256": "4bc0fea0ca7a69381f5b2acb3981024633f284d093206687876e6558feb8c188",
+      "metrics_unchanged": true,
+      "removed": "All non-metric fields, including setup_data.users tokens"
+    },
+    {
+      "path": "research/results/incomplete-matrix-20261208/20261208t071155z-hpa-steady-1-c13d5c/summary.json",
+      "previous_sha256": "361b0fe3d9a9c91f1cc54bc94edde0a5ffce094f2645cbc8c447dd34f7083640",
+      "redacted_sha256": "f04d4210d88c6a048b1f8b96d3c5c3301df96ea5a1f324212c041931141e9c1c",
+      "metrics_unchanged": true,
+      "removed": "All non-metric fields, including setup_data.users tokens"
+    },
+    {
+      "path": "research/results/incomplete-matrix-20261208/20261208t072723z-fixed-steady-1-b18b0f/summary.json",
+      "previous_sha256": "cb921114e9978796eadeb6a846f27ed62e3e889667d7c5d445833fe510711328",
+      "redacted_sha256": "7831896e9a86602dbd1aad64795f03c492543ba573267bd25b8e4b7bb3db1179",
+      "metrics_unchanged": true,
+      "removed": "All non-metric fields, including setup_data.users tokens"
+    },
+    {
+      "path": "research/results/interrupted-pilot-v3-fixed-steady-20261208/summary.json",
+      "previous_sha256": "2043c92c7d79dc0e3ff7ddf522ccf3ef47640b5fea80470f749eae27a20547f4",
+      "redacted_sha256": "8dc508a46210a50f4d6f98b659568a330b2bba65c5f0bd2fb0135e0ab0f7aac3",
+      "metrics_unchanged": true,
+      "removed": "All non-metric fields, including setup_data.users tokens"
+    },
+    {
+      "path": "research/results/pilot-fixed-steady-20261208/summary.json",
+      "previous_sha256": "3196f47b400515798ea1805b4c21e0ba6603932176772af4532b3ad5618ac9a6",
+      "redacted_sha256": "7e0f8dbd991095864e099725ae6c4aeff73212cfa9a19515f9f6914cb6f516a9",
+      "metrics_unchanged": true,
+      "removed": "All non-metric fields, including setup_data.users tokens"
+    },
+    {
+      "path": "research/results/pilot-keda-late-20261208/summary.json",
+      "previous_sha256": "247dedeb017035059c963f5f40c0b9ad53cc5b794689a2818145a8518160f5a7",
+      "redacted_sha256": "4a1ceeeb976a1d1f5a456b4ab5dd34ec15722d56bfa9f88633ebc7683b474be3",
+      "metrics_unchanged": true,
+      "removed": "All non-metric fields, including setup_data.users tokens"
+    },
+    {
+      "path": "research/results/pilot-v3-fixed-steady-20261208/summary.json",
+      "previous_sha256": "3a210bf4247d01c8f729f8815ad7ccf5e04dae638b30840782b8d5dde9b2d2a1",
+      "redacted_sha256": "40bef8679ffd05208c4f2951e6baa4c522001a64ef4e004c1d7c1f6641e6135f",
+      "metrics_unchanged": true,
+      "removed": "All non-metric fields, including setup_data.users tokens"
+    },
+    {
+      "path": "research/results/pilot-v3-keda-late-20261208/summary.json",
+      "previous_sha256": "5c0a39776dd3f32118766c866bd7cca3a37d959a966eec8d9266f7e71572dd2c",
+      "redacted_sha256": "21d298a1d9b1a648628db3f2af71b3c0cb3e8e36417b5b07fd849c7e84a86db4",
+      "metrics_unchanged": true,
+      "removed": "All non-metric fields, including setup_data.users tokens"
+    },
+    {
+      "path": "research/results/rejected-keda-late-20261208/summary.json",
+      "previous_sha256": "9c93925911107fbf99c3818ae1b473e45a0dc62a9b6f3fc181f4d966a46949b9",
+      "redacted_sha256": "1a6a018f826f537e7b6ce8221d4703f1d1f15bdb8b09277fbaa62d0b019c61ce",
+      "metrics_unchanged": true,
+      "removed": "All non-metric fields, including setup_data.users tokens"
+    },
+    {
+      "path": "research/results/rejected-pilot-v2-keda-late-20261208/summary.json",
+      "previous_sha256": "56e27fa989d56ce496a11670e22d1828d2714cb12ec4334e2cb0e09fc5619495",
+      "redacted_sha256": "cd39d621491ea4f8e1556bf79b44fe2c6b0c9b61523eb02496bee666898542fa",
+      "metrics_unchanged": true,
+      "removed": "All non-metric fields, including setup_data.users tokens"
+    }
+  ],
+  "published_token_count": 120,
+  "published_not_yet_expired": 0,
+  "latest_published_expiry_utc": "2026-12-08T06:33:56+00:00",
+  "history_rewritten": false,
+  "secret_signing_key_exposed": false,
+  "mitigation": "Current archives retain only numeric metrics, checksums updated transparently; new k6 handleSummary allowlists metrics and default summary-export is removed. Prior expired JWTs remain in Git history; no force push. No non-test account data was present.",
+  "latest_expired_token_api_check": {
+    "observed_at": "2026-12-08T07:49:25.273674+00:00",
+    "endpoint": "GET /api/v1/problems via local lab backend port-forward",
+    "http_status": 401,
+    "token_persisted": false,
+    "scope": "Latest-expiring previously published token rejected; all120 published JWT exp timestamps are in the past. Backend TokenService enforces exp. No signing secret exposed or rotated."
+  },
+  "k6_handle_summary_smoke": {
+    "observed_at": "2026-12-08T07:49:52.889487+00:00",
+    "image_id": "sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276",
+    "exit_code": 0,
+    "iterations": 1,
+    "network": "none",
+    "imports_actual_handleSummary": true,
+    "setup_marker_absent": true,
+    "top_level_fields": [
+      "metrics"
+    ],
+    "summary_sha256": "8dd41000d389223ebf7f8098a676a628b29880924063fc57112d9c8fb7504689",
+    "scope": "Trusted finite export-only smoke, no API requests/submissions; not a workload pilot."
+  }
+}

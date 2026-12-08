@@ -1,0 +1,371 @@
+{
+  "observed_at": "2026-12-08T07:45:06.844387+00:00",
+  "scope": "Targeted real runner RPC, not API/queue load and not proof that memory is the sole cause of historical false TLE. Two full-profile pilots must still pass before official matrix.",
+  "memory_before": {
+    "platform": "nt",
+    "physical_total_bytes": 16867037184,
+    "physical_available_bytes": 1983926272,
+    "commit_limit_bytes": 85586513920,
+    "commit_available_bytes": 55956361216,
+    "paging_files": [
+      "C:\\pagefile.sys 0 0",
+      "F:\\pagefile.sys 65536 65536"
+    ],
+    "scope": "Host-wide snapshot, not a per-application attribution or dedicated benchmark host"
+  },
+  "memory_after": {
+    "platform": "nt",
+    "physical_total_bytes": 16867037184,
+    "physical_available_bytes": 1618132992,
+    "commit_limit_bytes": 85586513920,
+    "commit_available_bytes": 56261541888,
+    "paging_files": [
+      "C:\\pagefile.sys 0 0",
+      "F:\\pagefile.sys 65536 65536"
+    ],
+    "scope": "Host-wide snapshot, not a per-application attribution or dedicated benchmark host"
+  },
+  "cpu_input": 194444444,
+  "cpu_limit_ms": 500,
+  "python_limits": {
+    "time_limit_ms": 1000,
+    "memory_limit_kb": 262144,
+    "output_limit_kb": 64
+  },
+  "records": [
+    {
+      "verdict": "accepted",
+      "max_time_ms": 50,
+      "max_memory_kb": 14480,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "sequential"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 30,
+      "max_memory_kb": 13392,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "sequential"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 90,
+      "max_memory_kb": 14524,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "sequential"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 60,
+      "max_memory_kb": 13928,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "sequential"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 40,
+      "max_memory_kb": 14016,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "sequential"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 40,
+      "max_memory_kb": 13892,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "sequential"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 60,
+      "max_memory_kb": 14068,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "sequential"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 60,
+      "max_memory_kb": 13544,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "sequential"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 110,
+      "max_memory_kb": 13664,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "sequential"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 80,
+      "max_memory_kb": 13020,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "sequential"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 290,
+      "max_memory_kb": 4024,
+      "total_count": 1,
+      "passed_count": 1,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "cpu-near-limit",
+      "phase": "sequential"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 330,
+      "max_memory_kb": 3492,
+      "total_count": 1,
+      "passed_count": 1,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "cpu-near-limit",
+      "phase": "sequential"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 330,
+      "max_memory_kb": 4496,
+      "total_count": 1,
+      "passed_count": 1,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "cpu-near-limit",
+      "phase": "sequential"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 60,
+      "max_memory_kb": 14284,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 80,
+      "max_memory_kb": 14264,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-tqs6s",
+      "fixture": "python-ac",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 60,
+      "max_memory_kb": 14236,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 70,
+      "max_memory_kb": 14072,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-tqs6s",
+      "fixture": "python-ac",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 100,
+      "max_memory_kb": 13528,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 90,
+      "max_memory_kb": 14108,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-tqs6s",
+      "fixture": "python-ac",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 70,
+      "max_memory_kb": 13380,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 100,
+      "max_memory_kb": 13656,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-tqs6s",
+      "fixture": "python-ac",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 90,
+      "max_memory_kb": 14496,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "python-ac",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 80,
+      "max_memory_kb": 14528,
+      "total_count": 3,
+      "passed_count": 3,
+      "pod": "grading-worker-f4bfcc84-tqs6s",
+      "fixture": "python-ac",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 460,
+      "max_memory_kb": 3572,
+      "total_count": 1,
+      "passed_count": 1,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "cpu-near-limit",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 370,
+      "max_memory_kb": 4612,
+      "total_count": 1,
+      "passed_count": 1,
+      "pod": "grading-worker-f4bfcc84-tqs6s",
+      "fixture": "cpu-near-limit",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 360,
+      "max_memory_kb": 3772,
+      "total_count": 1,
+      "passed_count": 1,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "cpu-near-limit",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 350,
+      "max_memory_kb": 3276,
+      "total_count": 1,
+      "passed_count": 1,
+      "pod": "grading-worker-f4bfcc84-tqs6s",
+      "fixture": "cpu-near-limit",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 410,
+      "max_memory_kb": 4384,
+      "total_count": 1,
+      "passed_count": 1,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "cpu-near-limit",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 440,
+      "max_memory_kb": 3600,
+      "total_count": 1,
+      "passed_count": 1,
+      "pod": "grading-worker-f4bfcc84-tqs6s",
+      "fixture": "cpu-near-limit",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 450,
+      "max_memory_kb": 4376,
+      "total_count": 1,
+      "passed_count": 1,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "cpu-near-limit",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 490,
+      "max_memory_kb": 4008,
+      "total_count": 1,
+      "passed_count": 1,
+      "pod": "grading-worker-f4bfcc84-tqs6s",
+      "fixture": "cpu-near-limit",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 420,
+      "max_memory_kb": 3524,
+      "total_count": 1,
+      "passed_count": 1,
+      "pod": "grading-worker-f4bfcc84-fp6zg",
+      "fixture": "cpu-near-limit",
+      "phase": "parallel-pair"
+    },
+    {
+      "verdict": "accepted",
+      "max_time_ms": 420,
+      "max_memory_kb": 3912,
+      "total_count": 1,
+      "passed_count": 1,
+      "pod": "grading-worker-f4bfcc84-tqs6s",
+      "fixture": "cpu-near-limit",
+      "phase": "parallel-pair"
+    }
+  ],
+  "failures": [],
+  "expected_runs": 33,
+  "completed_runs": 33,
+  "recalibrated": false
+}

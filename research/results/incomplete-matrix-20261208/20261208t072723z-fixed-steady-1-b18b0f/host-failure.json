@@ -1,0 +1,340 @@
+{
+  "observed_at": "2026-12-08T07:41:25.722058+00:00",
+  "controller_terminal": {
+    "pid": 11508,
+    "started_at": "2026-12-08T05:49:07.475884+00:00",
+    "head": "7df820951360affafcfbc5f1f542e89e35630187",
+    "status": "failed",
+    "completed_phases": [
+      {
+        "phase": "pilot-keda-late",
+        "exit_code": 0,
+        "finished_at": "2026-12-08T06:06:22.993373+00:00"
+      },
+      {
+        "phase": "official-matrix",
+        "exit_code": 1,
+        "finished_at": "2026-12-08T07:36:24.726829+00:00"
+      }
+    ],
+    "mutex": "Local\\CloudJudgeResearch-39c3aa51b828cbf0bd6a930a",
+    "temporary_keep_awake": false,
+    "phase": "official-matrix",
+    "phase_started_at": "2026-12-08T06:06:23.112499+00:00",
+    "controller_pid": 12460,
+    "last_exit_code": 1,
+    "finished_at": "2026-12-08T07:36:24.738602+00:00",
+    "error_class": "RuntimeError"
+  },
+  "failure": {
+    "exception": "OSError",
+    "winerror": 1455,
+    "operation": "CreateProcess while spawning kubectl logs",
+    "message": "The paging file is too small for this operation to complete",
+    "trace_source": "local official-matrix.log; complete log remains ignored"
+  },
+  "windows_memory_first_post_failure": {
+    "observed_at_utc_approx": "2026-12-08T07:37:00Z",
+    "unit": "KiB",
+    "free_physical": 3682612,
+    "total_visible_physical": 16471716,
+    "free_virtual": 259668,
+    "total_virtual": 51279392,
+    "note": "Win32_OperatingSystem observation after the failure; not a continuous memory trace or proof of which application exhausted commit"
+  },
+  "windows_memory_later": {
+    "observed_at": "2026-12-08T07:41:10.8788379Z",
+    "FreePhysicalMemory": 3461808,
+    "TotalVisibleMemorySize": 16471716,
+    "FreeVirtualMemory": 11868576,
+    "TotalVirtualMemorySize": 39540388
+  },
+  "node_conditions": [
+    {
+      "lastHeartbeatTime": "2026-12-08T05:29:06Z",
+      "lastTransitionTime": "2026-12-08T05:29:06Z",
+      "message": "Calico is running on this node",
+      "reason": "CalicoIsUp",
+      "status": "False",
+      "type": "NetworkUnavailable"
+    },
+    {
+      "lastHeartbeatTime": "2026-12-08T07:39:16Z",
+      "lastTransitionTime": "2026-12-07T17:41:20Z",
+      "message": "kubelet has sufficient memory available",
+      "reason": "KubeletHasSufficientMemory",
+      "status": "False",
+      "type": "MemoryPressure"
+    },
+    {
+      "lastHeartbeatTime": "2026-12-08T07:39:16Z",
+      "lastTransitionTime": "2026-12-07T17:41:20Z",
+      "message": "kubelet has no disk pressure",
+      "reason": "KubeletHasNoDiskPressure",
+      "status": "False",
+      "type": "DiskPressure"
+    },
+    {
+      "lastHeartbeatTime": "2026-12-08T07:39:16Z",
+      "lastTransitionTime": "2026-12-07T17:41:20Z",
+      "message": "kubelet has sufficient PID available",
+      "reason": "KubeletHasSufficientPID",
+      "status": "False",
+      "type": "PIDPressure"
+    },
+    {
+      "lastHeartbeatTime": "2026-12-08T07:39:16Z",
+      "lastTransitionTime": "2026-12-07T17:42:06Z",
+      "message": "kubelet is posting ready status",
+      "reason": "KubeletReady",
+      "status": "True",
+      "type": "Ready"
+    }
+  ],
+  "pods": [
+    {
+      "namespace": "cloudjudge-judge",
+      "name": "grading-worker-f4bfcc84-fp6zg",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "runner",
+          "ready": true,
+          "restartCount": 1,
+          "lastState": {
+            "terminated": {
+              "containerID": "containerd://dc3bc9c94303a8f8c1b25432d0078f2a7a581c324b4469d1822a295dac7e9aaa",
+              "exitCode": 255,
+              "finishedAt": "2026-12-08T05:20:45Z",
+              "reason": "Unknown",
+              "startedAt": "2026-12-07T18:45:35Z"
+            }
+          }
+        },
+        {
+          "name": "worker",
+          "ready": true,
+          "restartCount": 1,
+          "lastState": {
+            "terminated": {
+              "containerID": "containerd://c9356fbec4655141808cdd9ad465712440897025638dafb77e97572a6dff22b6",
+              "exitCode": 255,
+              "finishedAt": "2026-12-08T05:20:45Z",
+              "reason": "Unknown",
+              "startedAt": "2026-12-07T18:45:34Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "name": "backend-65d5478575-tjvfc",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "backend",
+          "ready": true,
+          "restartCount": 1,
+          "lastState": {
+            "terminated": {
+              "containerID": "containerd://2849cb2dc2535f08bcb3b97055b3f14906683d98ac364d48e6d205475d932efd",
+              "exitCode": 255,
+              "finishedAt": "2026-12-08T05:20:45Z",
+              "reason": "Unknown",
+              "startedAt": "2026-12-07T21:11:25Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "name": "frontend-77fc8fc99c-llwzx",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "frontend",
+          "ready": true,
+          "restartCount": 1,
+          "lastState": {
+            "terminated": {
+              "containerID": "containerd://ff3955d664d547bf88c8a989a405b3d121ddae86696e6fcf8194bc5ff9d319d9",
+              "exitCode": 255,
+              "finishedAt": "2026-12-08T05:20:45Z",
+              "reason": "Unknown",
+              "startedAt": "2026-12-07T21:20:32Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "name": "postgres-0",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "postgres",
+          "ready": true,
+          "restartCount": 1,
+          "lastState": {
+            "terminated": {
+              "containerID": "containerd://059ed1b1980ea3eca2763c459520529c88348469497cfbc20897be47db698990",
+              "exitCode": 255,
+              "finishedAt": "2026-12-08T05:20:45Z",
+              "reason": "Unknown",
+              "startedAt": "2026-12-07T18:46:02Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "namespace": "cloudjudge",
+      "name": "redis-0",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "redis",
+          "ready": true,
+          "restartCount": 1,
+          "lastState": {
+            "terminated": {
+              "containerID": "containerd://54dfd7772cd2e9aec91382efce3a3caaae91ac8c94148de25a2a118d045f7e7f",
+              "exitCode": 255,
+              "finishedAt": "2026-12-08T05:20:45Z",
+              "reason": "Unknown",
+              "startedAt": "2026-12-07T18:47:22Z"
+            }
+          }
+        },
+        {
+          "name": "redis-exporter",
+          "ready": true,
+          "restartCount": 1,
+          "lastState": {
+            "terminated": {
+              "containerID": "containerd://c751784cfbe6254005b202f739c77ebbe54cb7a9ff26f4392ecfc4c282a66739",
+              "exitCode": 255,
+              "finishedAt": "2026-12-08T05:20:45Z",
+              "reason": "Unknown",
+              "startedAt": "2026-12-07T18:47:24Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "namespace": "ingress-nginx",
+      "name": "ingress-nginx-admission-create-xlk5c",
+      "phase": "Succeeded",
+      "containers": [
+        {
+          "name": "create",
+          "ready": false,
+          "restartCount": 0,
+          "lastState": {}
+        }
+      ]
+    },
+    {
+      "namespace": "ingress-nginx",
+      "name": "ingress-nginx-admission-patch-dxtgq",
+      "phase": "Succeeded",
+      "containers": [
+        {
+          "name": "patch",
+          "ready": false,
+          "restartCount": 0,
+          "lastState": {}
+        }
+      ]
+    },
+    {
+      "namespace": "ingress-nginx",
+      "name": "ingress-nginx-controller-84b54b87fb-lnjzk",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "controller",
+          "ready": true,
+          "restartCount": 1,
+          "lastState": {
+            "terminated": {
+              "containerID": "containerd://f39fa510d508c599eb39ff2ecd74f84a8024130f0f6e10e78b9d4ceb0470cb98",
+              "exitCode": 137,
+              "finishedAt": "2026-12-08T07:35:50Z",
+              "reason": "Error",
+              "startedAt": "2026-12-08T05:26:25Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "namespace": "keda",
+      "name": "keda-admission-webhooks-65b94bb98f-5z6wf",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "keda-admission-webhooks",
+          "ready": true,
+          "restartCount": 1,
+          "lastState": {
+            "terminated": {
+              "containerID": "containerd://c3d49cf5eb87eb244f3a73296392ae76757f29cc7c804927fa2a4ec0aaf75534",
+              "exitCode": 255,
+              "finishedAt": "2026-12-08T05:20:45Z",
+              "reason": "Unknown",
+              "startedAt": "2026-12-07T18:13:56Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "namespace": "keda",
+      "name": "keda-operator-6d4cb6f74b-tdf8g",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "keda-operator",
+          "ready": true,
+          "restartCount": 9,
+          "lastState": {
+            "terminated": {
+              "containerID": "containerd://5d8c48bbad017dd63efbd996f6cc0bf092a471e8c3c08e5fe7f329b5104bf5c1",
+              "exitCode": 1,
+              "finishedAt": "2026-12-08T07:35:20Z",
+              "reason": "Error",
+              "startedAt": "2026-12-08T05:26:29Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "namespace": "keda",
+      "name": "keda-operator-metrics-apiserver-779c7dcb4-hbkpp",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "keda-operator-metrics-apiserver",
+          "ready": true,
+          "restartCount": 5,
+          "lastState": {
+            "terminated": {
+              "containerID": "containerd://97b0c7c9102760b01127f24f70bcab309d3000245bd8a99644fe8b7daf185107",
+              "exitCode": 0,
+              "finishedAt": "2026-12-08T07:35:42Z",
+              "reason": "Completed",
+              "startedAt": "2026-12-08T05:26:24Z"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "interpretation": "Host resource failure and false wall-clock TLE are co-occurring evidence. The run is invalid. No attribution to an individual and no claim that all worker timing faults are explained."
+}
