@@ -87,3 +87,14 @@ Agent chỉ GET đúng backend/grading-worker Deployments bằng SA giới hạn
 `observer-raw.jsonl`: toàn bộ dữ liệu gốc, `observer-window.json`: cửa sổ đo định trước, `samples.csv`: tất cả mẫu agent trong cửa sổ đó. `host-observations.csv` chỉ phục vụ vận hành. Cửa sổ bắt đầu bằng mẫu ngay trước client launch; kết thúc sau khi queue/inflight0, worker desired/Ready1 ổn định50s và >=50s sau khi xác nhận client terminal. Startup/idle cooldown ngoài cửa sổ vẫn giữ trong raw để kiểm tra. `validate_export` phát lại raw/hash/window/CSV, kiểm >=50s post-terminal và stable minimum; gap15s không đổi.
 
 `measurement_protocol` chứa hash agent/host observer/helper, controller và các analyzer; hai full-duration pilot phải đạt đúng các hash hiện tại trước ma trận. Mọi thay đổi công cụ đo cần kiểm lại gate pilot. Smoke nhàn rỗi đã đạt nhưng không đủ điều kiện thay pilot. Khi export lỗi, Pod có deadline4900s được giữ để lấy log; tênPod và quyền/quota có trong conditions. Sau khi thu hồi, dọn đúng label phiên quan sát trên hai namespace; không xóa dữ liệu đo để chạy lại.
+
+
+## Chạy dài hạn tách khỏi terminal Windows
+
+```powershell
+python -X utf8 tools/research_background.py --start --pipeline all --seed 42 --repeats 5
+```
+
+Launcher tạo childDETACHED/BREAKAWAY, không cửa sổ, mutex theo workspace và execution-state chỉ giữ máy thức tạm thời, không đổi power plan. `all` = hai pilot đúng phiên bản rồi ma trận; phase lỗi dừng pipeline. Có `--pipeline pilots` hoặc `matrix`, toàn bộ guard gốc của controller vẫn áp dụng. Phải commit source sạch trên branchcong/complete-cloudjudge trước khi start. PID và thư mục log riêng được trả về; đối chiếu OSprocess/CreationDate/CommandLine vàcontainer thật để xác nhận đang chạy.
+
+Lượt v3 đầu đã bị gián đoạn bởi node/controller dừng khi client hoàn tất; không tính pilot đạt và đã giữ rawDB/agent ở `research/results/interrupted-pilot-v3-fixed-steady-20261208`. Launcher không tự tiếp tục lượt dở hoặc đổi receipt thành pass. Loglauncher/pilot/matrix giữ local trongaudit/logs; chỉ đóng gói dữ liệu số cần thiết sau đối soát. Khởi động lại đúng profile/PVC bằngMinikube; Docker có thể đổi cổng API, chỉ cập nhật kubeconfig riêng của lab.

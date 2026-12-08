@@ -1,0 +1,12 @@
+{
+  "idle_smoke_only": true,
+  "pid": 5600,
+  "parent_pid": 24204,
+  "mutex_duplicate_rejected": true,
+  "temporary_execution_state_requested_and_released": true,
+  "detached_breakaway_created": true,
+  "child_lifetime_seconds": 20,
+  "detached_child_observed_after_parent_exit": true,
+  "launcher_source_sha256": "277ab07b75f113fc74ee6e8e4ded9a6f5d3b0b8096e1d47144d336a61cca03d9",
+  "scope": "Trusted finite Windows process/mutex/execution-state primitive smoke; no submitted code executed on host, not a workload pilot or matrix result."
+}

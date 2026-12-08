@@ -6,3 +6,5 @@ Dockerfile text eol=lf
 
 # Numeric research receipts use canonical LF for cross-platform hash verification.
 research/results/** text eol=lf
+# Compressed numeric receipts must never undergo newline conversion.
+research/results/**/*.gz binary
