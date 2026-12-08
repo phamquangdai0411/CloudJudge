@@ -1,0 +1,14 @@
+{
+  "analysis.json": "4f7fa08ec9b14bb45cfd522c9a583c6372498f9f85ae1c045676ec3404af6691",
+  "conditions.json": "a63ce11075ba28deceb9527c9cc6438e26b6d420b83e4b6a1220d4b2752a4312",
+  "independent-analysis.json": "52d7fe9a9b08a090a5160b2254d45ad774267ab0a5ed17e769efb9635d7330a2",
+  "launcher-state-after-pilot.json": "ecd7884508bf2ed87122a4e2ed22fd94cbc7f1373f740b844c9236a13c1a33f7",
+  "launcher-transition-failure.json": "d70b5dab130081c9b80bb992a1f45c4698ba74f705f061ece4aa352b8a35a709",
+  "observer-raw.jsonl.gz": "6d68e0755283bdbfda3140b735b6f5c99ed04e420849710c32ea9f205e710261",
+  "observer-window.json": "3bb5ba3e03c1aabd0a9f3321b04f1a6435fef2a433ac35ae77facc9c4114913a",
+  "README_VI.md": "0a99017c1ad93bb89631b86952d9a2c084640a47aef2526b970c44fd56ceaeef",
+  "samples.csv.gz": "40e9c6aef28bfc3c705d141772827b45f744683b05f5d27f2f6529be0ab7edf7",
+  "submissions-with-corpus.csv.gz": "7da399f8d3ec0b45abf0ae734475782fe160ccfb0cd710c0c22ac690a4714328",
+  "summary.json": "3a210bf4247d01c8f729f8815ad7ccf5e04dae638b30840782b8d5dde9b2d2a1",
+  "verdict.json": "637b663f0d254ccc89fa7a3f8dab045dd1a841b9a336fcb71eb2d4b1ca699f87"
+}

@@ -116,4 +116,20 @@ class ClusterObservation(unittest.TestCase):
    self.assertTrue(validate_export(out,conditions,rows)['valid'])
    rows[3]['pending']='99'
    self.assertFalse(validate_export(out,conditions,rows)['valid'])
+class BackgroundGitGuard(unittest.TestCase):
+ def test_interrupted_guard_retries_and_preserves_dirty_output(self):
+  import research_background as background
+  import subprocess
+  from unittest.mock import patch
+  with patch.object(background.subprocess,'check_output',side_effect=[subprocess.CalledProcessError(0xc000013a,['git']), ' M file.txt\n']) as call, patch.object(background.time,'sleep'):
+   self.assertTrue(background.git('status','--porcelain'))
+   self.assertEqual(call.call_count,2)
+ def test_other_failure_and_repeated_interruption_never_become_clean(self):
+  import research_background as background
+  import subprocess
+  from unittest.mock import patch
+  for code,count in [(128,1),(0xc000013a,3)]:
+   with patch.object(background.subprocess,'check_output',side_effect=subprocess.CalledProcessError(code,['git'])) as call, patch.object(background.time,'sleep'):
+    with self.assertRaises(subprocess.CalledProcessError):background.git('status','--porcelain')
+    self.assertEqual(call.call_count,count)
 if __name__=='__main__':unittest.main()

@@ -1,0 +1,13 @@
+{
+  "scope": "Launcher transition only; successful pilot data not invalidated. No late/matrix workload was started by this launcher.",
+  "read_only_command": [
+    "git",
+    "status",
+    "--porcelain",
+    "--untracked-files=no"
+  ],
+  "exit_code_decimal": 3221225786,
+  "exit_code_hex": "0xC000013A",
+  "actor_or_root_cause": "not proven",
+  "next_change": "Hide Windows Git subprocess console; bounded retries for this interruption/timeout only; all other failures stop and dirty output stays nonempty. Measurement driver/observer/analyzers unchanged."
+}

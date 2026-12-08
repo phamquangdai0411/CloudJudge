@@ -147,3 +147,15 @@ python -X utf8 tools/research_background.py --start --pipeline all --seed 42 --r
 Pipeline `all` lần lượt fixed/steady pilot, KEDA/late pilot, rồi ma trận30lượt; một phase lỗi sẽ dừng các phase sau. `pilots` hoặc `matrix` chỉ chọn đoạn tương ứng; `matrix` vẫn phải qua gate hai full-duration pilot cùng phiên bản phép đo, không bypass được bằng launcher. Log vàstate ở thư mục local `audit/logs/research-background/<id>` bị ignore. Khi kiểm tiến độ phải đối chiếuPID/CreationDate/CommandLine thực vàcontainer/node; state/progress file không đủ chứng minh liveness. Nếu máy hoặc Docker dừng, giữ bằng chứng lượt dở, xác minh process thực đã dừng trước khi quyết định chạy lại. Không tự nhận đủ30lượt từ trạng thái launcher.
 
 Khi resume node đã dừng, dùng đúng `MINIKUBE_HOME`, `KUBECONFIG` riêng và `minikube start -p cloudjudge-remediation` như helper bootstrap. Lần phục hồi này khởi động dịch vụ thủ công trước khi Minikube khôi phục aliascontrol-plane nên phải tạo lại Podkube-proxy; không đổi quy tắcNetworkPolicy hoặc cấu hình containerd để vượt kiểm tra.
+
+## Pilot steady v3 đạt; tiếp tục từ late
+
+Pilot `20261208t053332z-fixed-steady-0-53d6f9` đã hoàn tất bình thường:300/300 bài đúng verdict,0mismatch/falseTLE/system_error, p50/p95DB1341.676/10708.509ms. Có136mẫu, gapmax5.226958s, window/raw/hash/CSV khớp vàdrain/post-terminal50s đạt. Dữ liệu nén đã replay hợp lệ từ archive [pilot-v3-fixed-steady-20261208](../research/results/pilot-v3-fixed-steady-20261208/README_VI.md). Đây là pilot, không tính vào30lượt chính thức.
+
+Sau khi pilot exit0, launcher dừng ởGitstatus giữa hai phase, mã0xC000013A; chưa cólate/matrix workload được khởi chạy. Giữ trạng thái launcher vàchi tiết lỗi trong cùng archive. Chưa xác định tác nhân gây interruption. Launcher được sửa để Git trênWindows không tạo console và retry tối đa3lần chỉ với interruption này/timeout; lỗi khác hoặc lỗi lặp vẫn dừng, dirty output vẫn không rỗng.14test công cụ đạt. Driver/agent/analyzers không thay đổi, đã so exact measurement_protocol với pilot đạt.
+
+```powershell
+python -X utf8 tools/research_background.py --start --pipeline late-matrix --seed 42 --repeats 5
+```
+
+`late-matrix` chỉ tiếp tục pilotKEDA/late (seed43) rồi gọima trận. Gate cũ vẫn yêu cầu cả hai profile pilot đạt đúng hash công cụ hiện tại; không bypass bằng trạng tháilauncher. Không chạy lại steady đã đủ bằng chứng chỉ để tạo receipt mới.
