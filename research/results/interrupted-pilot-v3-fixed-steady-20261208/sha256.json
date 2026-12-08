@@ -1,0 +1,13 @@
+{
+  "client-state-recovered.json": "fb9be844efa36e626d856d9c4d55cb2ddd59b1474c10673224c65ee7a4f5d66b",
+  "conditions.json": "68c4c030a9a8f4675cff6677ca3cca31ca975d5423591ea1bd6c5efd52585098",
+  "host-observations.csv.gz": "8f8dd7f99a8e4ca38caf1eee98a55fc0e686336e76823ac68b48011b7bfdd397",
+  "lab-recovery-preflight.json": "98ff4eca83e7859033e46ee7ecb483daff73b0ceb38fc93a8125d44cab0dfb90",
+  "last-progress.json": "03f5eb38fcfea3bf0852919b68bc82fcb59694731767637cc81731808402b2bc",
+  "node-stop-evidence.json": "3d7b89c5f402fdcda96d1dbd3161f0e0d7561c75021a3e73f0ec1e9f348a8a1a",
+  "observer-raw-recovered.jsonl.gz": "a313f599fb00ddd536bd70971cbc049f008d039ebeea0452c86201716b3d35be",
+  "README_VI.md": "dad15e718c1873a31a5756a5539eca0c9e0e7e6a95a7263ff4ef2d5e8e24415f",
+  "recovery-analysis.json": "d13edca5f18edbbe204bb7339d1a14579834cc4929bfb49c306b876e4ea3595a",
+  "submissions-recovered.csv.gz": "71485d2d8ca2b137454cacb4c1e99e79e3b352ff63f3f3edba0893737d134134",
+  "summary.json": "2043c92c7d79dc0e3ff7ddf522ccf3ef47640b5fea80470f749eae27a20547f4"
+}

@@ -1,0 +1,24 @@
+{
+  "run_id": "20261207t225159z-fixed-steady-0-3f4e54",
+  "classification": "interrupted before drain window receipt and export completed",
+  "qualifies_as_pilot": false,
+  "recovered_at": "2026-12-08T05:28:16.296422+00:00",
+  "original_head": "6533453df82f81f916722621ba6cd33d0a359382",
+  "submissions": 300,
+  "terminal": 300,
+  "mismatch_ids": [],
+  "false_tle_ids": [],
+  "system_error_ids": [],
+  "end_to_end": {
+    "p50_ms": 4052.929,
+    "p95_ms": 14906.645
+  },
+  "recovered_agent_samples": 136,
+  "last_agent_sample": "2026-12-07T23:03:18.797548+00:00",
+  "missing_proof": [
+    "completed measurement window",
+    "post-terminal stable drain receipt",
+    "normal controller completion"
+  ],
+  "cause_evidence": "Host controller no longer present. Docker node exited137 at 2026-12-07T23:03:28.04554761Z, OOMKilled=false. Root cause of stop unproven. Client exited0; complete DB identities/verdicts recovered after restoring the same lab."
+}

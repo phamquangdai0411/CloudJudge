@@ -1,0 +1,20 @@
+{
+  "run_id": "20261207t225159z-fixed-steady-0-3f4e54",
+  "mode": "fixed",
+  "profile": "steady",
+  "pilot": true,
+  "elapsed_seconds": 650,
+  "k6_running": false,
+  "k6_cli_running": false,
+  "container_terminal_confirmed": true,
+  "sample": {
+    "time_utc": "2026-12-07T23:03:08.712452+00:00",
+    "worker_desired": 1,
+    "worker_ready": 1,
+    "backend_ready": 1,
+    "backend_desired": 1,
+    "pending": 0,
+    "inflight": 0,
+    "observation_span_ms": 24.841
+  }
+}

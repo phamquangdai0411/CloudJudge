@@ -1,0 +1,37 @@
+{
+  "node_ready": true,
+  "runner_kernel": "4.19.0-gvisor",
+  "worker_network": {
+    "redis_allowed": true,
+    "postgres_denied": false,
+    "kube_api_denied": false
+  },
+  "unfinished_db_submissions": 0,
+  "old_observer_cleanup_exit": 0,
+  "containerd_config_sha256": "2e84955487d58c7d8d2722abd632bd520c6292026ec956fc37ecd0e2f502b36e",
+  "api_port_after_resume": 56463,
+  "scope": "Targeted recovery validation after same-node restart; not a new full sandbox/security suite or performance qualification.",
+  "worker_network_detailed": {
+    "redis": {
+      "host": "redis.cloudjudge.svc",
+      "port": 6379,
+      "resolved_ip": "10.99.227.232",
+      "reachable": true
+    },
+    "postgres": {
+      "host": "postgres.cloudjudge.svc",
+      "port": 5432,
+      "resolved_ip": "10.244.58.122",
+      "reachable": false,
+      "error_class": "TimeoutError"
+    },
+    "kube_api": {
+      "host": "kubernetes.default.svc",
+      "port": 443,
+      "resolved_ip": "10.96.0.1",
+      "reachable": false,
+      "error_class": "TimeoutError"
+    }
+  },
+  "old_observer_cleanup_verified_empty": true
+}

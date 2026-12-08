@@ -1,0 +1,28 @@
+{
+  "state": {
+    "Status": "exited",
+    "Running": false,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 0,
+    "ExitCode": 137,
+    "Error": "",
+    "StartedAt": "2026-12-07T17:41:05.053009204Z",
+    "FinishedAt": "2026-12-07T23:03:28.04554761Z"
+  },
+  "quota": {
+    "NanoCpus": 2000000000,
+    "Memory": 6442450944
+  },
+  "restart_policy": {
+    "Name": "no",
+    "MaximumRetryCount": 0
+  },
+  "networks": {
+    "cloudjudge-remediation": {
+      "IPAddress": ""
+    }
+  }
+}

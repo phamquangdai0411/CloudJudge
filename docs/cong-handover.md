@@ -131,3 +131,19 @@ Agent ghi timestamp và dữ liệu số vào stdout mỗi5s, timeout2s cho truy
 Smoke runtime đã đạt: [observer-v3-smoke.json](../qa/results/observer-v3-smoke.json). API/Redis trả dữ liệu thật; auth can-i cho phép GET hai Deployment và từ chối GET Secret/GET frontend/PATCH backend; cửa sổ nguyên vẹn và dọn hết Pod/SA/Role/Binding/ConfigMap/Policy đã được kiểm trên cả hai namespace. Đây chỉ là smoke lúc nhàn rỗi; chưa thay pilot đủ300bài của hai profile. Công cụ có12test đạt.
 
 Nếu lấy log cuối thất bại, observer được giữ trong deadline4900s để thu hồi log, tênPod ở conditions; cần lấy đủ bằng chứng rồi dọn đúng tài nguyên có label `cloudjudge.dev/research-observer=<tênPod>` trên lab. Không tự xóa Pod trước khi export thành công. Bình thường context manager dọn các tài nguyên của đúng phiên quan sát sau export.
+
+## Gián đoạn lab và chạy nền dài hạn
+
+Lượt v3 fixed/steady tại commit6533453 bị dừng sau khi client nộp và chấm xong300bài, trước receipt drain/export cuối. Không còn controller host; nodeDocker dừng137, OOMKilled=false, nguyên nhân cụ thể chưa chứng minh. Lượt KEDA/late nối sau không chạy. Đã thu hồi136mẫu agent và đủ300dòngDB, đối chiếu từngfixture cho0mismatch/falseTLE/system_error, nhưng thiếu completed measurement window nên không tính pilot đạt. Xem [bằng chứng gián đoạn](../research/results/interrupted-pilot-v3-fixed-steady-20261208/README_VI.md).
+
+Lab đã phục hồi cùng node/PVC: Web/API/Redis/PostgreSQL/worker Ready, runner kernel4.19.0-gVisor; worker kết nốiRedis được nhưng TCPPostgreSQL/APIcluster bị timeout sau khi DNS phân giải thành công; DBkhông còn queued/running; đã dọn đúng tài nguyên observer/client cũ. Cấu hình containerd giữ hash và quota2CPU/6GiB. Đây là kiểm tra phục hồi mục tiêu, không gọi thành một lần full-suite37ca mới.
+
+`tools/research_background.py --start --pipeline all --seed 42 --repeats 5` tạo tiến trình Windows tách khỏi terminal/job cha, dùng mutex chống hai launcher cùng workspace. Parent yêu cầu hệ thống giữ thức trong thời gian chạy, vẫn cho màn hình tắt; bỏ yêu cầu khi kết thúc, không đổi power plan. Primitive smoke đã xác nhận child sống sau khi parent thoát, mutex và execution-state hoạt động; xem [research-background-smoke.json](../qa/results/research-background-smoke.json). Chưa lấy đó làm bằng chứng cả pipeline đã hoàn tất.
+
+```powershell
+python -X utf8 tools/research_background.py --start --pipeline all --seed 42 --repeats 5
+```
+
+Pipeline `all` lần lượt fixed/steady pilot, KEDA/late pilot, rồi ma trận30lượt; một phase lỗi sẽ dừng các phase sau. `pilots` hoặc `matrix` chỉ chọn đoạn tương ứng; `matrix` vẫn phải qua gate hai full-duration pilot cùng phiên bản phép đo, không bypass được bằng launcher. Log vàstate ở thư mục local `audit/logs/research-background/<id>` bị ignore. Khi kiểm tiến độ phải đối chiếuPID/CreationDate/CommandLine thực vàcontainer/node; state/progress file không đủ chứng minh liveness. Nếu máy hoặc Docker dừng, giữ bằng chứng lượt dở, xác minh process thực đã dừng trước khi quyết định chạy lại. Không tự nhận đủ30lượt từ trạng thái launcher.
+
+Khi resume node đã dừng, dùng đúng `MINIKUBE_HOME`, `KUBECONFIG` riêng và `minikube start -p cloudjudge-remediation` như helper bootstrap. Lần phục hồi này khởi động dịch vụ thủ công trước khi Minikube khôi phục aliascontrol-plane nên phải tạo lại Podkube-proxy; không đổi quy tắcNetworkPolicy hoặc cấu hình containerd để vượt kiểm tra.
