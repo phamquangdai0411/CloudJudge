@@ -98,3 +98,10 @@ python -X utf8 tools/research_background.py --start --pipeline all --seed 42 --r
 Launcher tạo childDETACHED/BREAKAWAY, không cửa sổ, mutex theo workspace và execution-state chỉ giữ máy thức tạm thời, không đổi power plan. `all` = hai pilot đúng phiên bản rồi ma trận; phase lỗi dừng pipeline. Có `--pipeline pilots` hoặc `matrix`, toàn bộ guard gốc của controller vẫn áp dụng. Phải commit source sạch trên branchcong/complete-cloudjudge trước khi start. PID và thư mục log riêng được trả về; đối chiếu OSprocess/CreationDate/CommandLine vàcontainer thật để xác nhận đang chạy.
 
 Lượt v3 đầu đã bị gián đoạn bởi node/controller dừng khi client hoàn tất; không tính pilot đạt và đã giữ rawDB/agent ở `research/results/interrupted-pilot-v3-fixed-steady-20261208`. Launcher không tự tiếp tục lượt dở hoặc đổi receipt thành pass. Loglauncher/pilot/matrix giữ local trongaudit/logs; chỉ đóng gói dữ liệu số cần thiết sau đối soát. Khởi động lại đúng profile/PVC bằngMinikube; Docker có thể đổi cổng API, chỉ cập nhật kubeconfig riêng của lab.
+
+
+### Tiếp tục sau pilot steady đã đạt
+
+Pilot v3 fixed/steady đã đạt và có archive `research/results/pilot-v3-fixed-steady-20261208`. Launcher bị interruption0xC000013A khi kiểmGitstatus giữa phase; pilot đã hoàn tất và không bị vô hiệu bởi lỗi launcher. Git guard mới dùng CREATE_NO_WINDOW, timeout20s, tối đa3thử với interruption/timeout; không đổi lỗi thành output rỗng, không bỏ kiểm tra source sạch.
+
+`--pipeline late-matrix` chạy KEDA/late rồima trận, dùng steady đã đạt nếu exact measurement_protocol và workload hashes vẫn khớp. Chỉ thaylauncher không thay phép đo; gate sẽ từ chối pilot cũ nếu sửa driver/agent/analyzers. Không loại trial đã lỗi khỏi lịch sử.

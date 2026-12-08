@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 import uuid
 from datetime import datetime, timezone
 
@@ -23,8 +24,24 @@ def now():
 
 
 def git(*args):
-    return subprocess.check_output(['git', '-c', 'safe.directory=' + ROOT.as_posix(), *args],
-                                   cwd=ROOT, text=True).strip()
+    command = ['git', '-c', 'safe.directory=' + ROOT.as_posix(), *args]
+    for attempt in range(3):
+        try:
+            return subprocess.check_output(command, cwd=ROOT, text=True, timeout=20,
+                                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)).strip()
+        except subprocess.CalledProcessError as exc:
+            # A read-only guard interrupted by Windows is not an empty/clean status.
+            if exc.returncode & 0xffffffff != 0xc000013a or attempt == 2:
+                raise
+            print(json.dumps({'event': 'git_guard_retry', 'attempt': attempt + 1,
+                              'exit_code': exc.returncode}), flush=True)
+        except subprocess.TimeoutExpired:
+            if attempt == 2:
+                raise
+            print(json.dumps({'event': 'git_guard_retry', 'attempt': attempt + 1,
+                              'error_class': 'TimeoutExpired'}), flush=True)
+        time.sleep(1)
+    raise RuntimeError('Git guard did not produce an authoritative result')
 
 
 def save(path, value):
@@ -36,11 +53,10 @@ def save(path, value):
 def phases(pipeline, seed, repeats):
     planned = []
     if pipeline in ['all', 'pilots']:
-        planned.extend([
-            ('pilot-fixed-steady', ['--pilot', '--mode', 'fixed', '--profile', 'steady', '--seed', str(seed)]),
-            ('pilot-keda-late', ['--pilot', '--mode', 'keda', '--profile', 'late', '--seed', str(seed % 0xffffffff + 1)]),
-        ])
-    if pipeline in ['all', 'matrix']:
+        planned.append(('pilot-fixed-steady', ['--pilot', '--mode', 'fixed', '--profile', 'steady', '--seed', str(seed)]))
+    if pipeline in ['all', 'pilots', 'late-matrix']:
+        planned.append(('pilot-keda-late', ['--pilot', '--mode', 'keda', '--profile', 'late', '--seed', str(seed % 0xffffffff + 1)]))
+    if pipeline in ['all', 'matrix', 'late-matrix']:
         planned.append(('official-matrix', ['--matrix', '--repeats', str(repeats), '--seed', str(seed)]))
     return planned
 
@@ -130,7 +146,7 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--start', action='store_true')
     mode.add_argument('--execute', action='store_true')
-    parser.add_argument('--pipeline', choices=['all', 'pilots', 'matrix'], default='all')
+    parser.add_argument('--pipeline', choices=['all', 'pilots', 'matrix', 'late-matrix'], default='all')
     parser.add_argument('--seed', type=int, default=42)
     parser.add_argument('--repeats', type=int, default=5)
     parser.add_argument('--run-dir', type=Path)

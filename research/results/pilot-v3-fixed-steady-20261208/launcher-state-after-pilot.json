@@ -1,0 +1,21 @@
+{
+  "pid": 10680,
+  "started_at": "2026-12-08T05:33:26.440195+00:00",
+  "head": "5efc57ed0f80bdeb4149930a22151904c6b0acec",
+  "status": "failed",
+  "completed_phases": [
+    {
+      "phase": "pilot-fixed-steady",
+      "exit_code": 0,
+      "finished_at": "2026-12-08T05:45:05.329824+00:00"
+    }
+  ],
+  "mutex": "Local\\CloudJudgeResearch-39c3aa51b828cbf0bd6a930a",
+  "temporary_keep_awake": false,
+  "phase": "pilot-fixed-steady",
+  "phase_started_at": "2026-12-08T05:33:27.242904+00:00",
+  "controller_pid": 25992,
+  "last_exit_code": 0,
+  "finished_at": "2026-12-08T05:45:06.138396+00:00",
+  "error_class": "CalledProcessError"
+}
