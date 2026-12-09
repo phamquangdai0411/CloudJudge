@@ -1,8 +1,9 @@
 # Đo chi phí của Vault Transit trên đường nộp bài
 
-**Trạng thái (2026-12-09): quy trình chưa được chạy trên cụm, chưa có số đo nào.** Chỉ `load-tests/compare_vault.py`
-đã có test (dữ liệu giả, `cd load-tests && python3 -m unittest test_compare_vault`). Khi chưa có kết quả, roadmap và
-`docs/matrix-30-analysis.md` mục 7 giữ nguyên ghi chú "chưa đo".
+**Trạng thái (2026-12-09): đã đo một lần trên cụm Codespace, kết quả ở mục 8.** Phép đo hẹp (A/B `off` ↔ `vault`, 1 Worker,
+5 lượt mỗi nhóm), **không phải** ma trận 30 lượt: ma trận fixed/CPU-HPA/KEDA vẫn **chưa được đo lại với Vault**. Công cụ so sánh
+`load-tests/compare_vault.py` có test bằng dữ liệu giả (`cd load-tests && python3 -m unittest test_compare_vault`);
+script điều khiển phép đo là `load-tests/vault-ab.sh`.
 
 ## 1. Đo cái gì, và không đo cái gì
 
@@ -53,6 +54,13 @@ Dòng đã mã hoá trong CSDL **không tự giải mã** khi chạy `off`:
 - Kết thúc phép đo ở chế độ mà buổi demo dùng (`vault`) để mọi dòng mã hoá còn đọc được.
 
 ## 4. Quy trình một vòng
+
+> **Cách đã chạy thật (2026-12-09).** Mỗi lần đổi chế độ, rollout Backend cần thêm 100m CPU trống (`maxSurge 1`), trong khi cụm đã dùng
+> khoảng 79% requests và 1 Worker chiếm 350m. Vì vậy `load-tests/vault-ab.sh` tạm dừng KEDA ở 0 Worker
+> (`kubectl -n cloudjudge-judge annotate scaledobject grading-worker autoscaling.keda.sh/paused-replicas=0 --overwrite`), chờ Pod Worker biến mất,
+> đổi `SOURCE_ENCRYPTION`, chờ rollout xong và đọc lại giá trị từ Pod, gỡ annotation, chờ đúng 1 Worker Ready, rồi mới `sleep 60` và chạy k6.
+> Khi sang `off` script kiểm outbox = 0. Sau mỗi lượt script đọc `source_encrypted` từ CSDL. Các lệnh dưới đây là phần cốt lõi của một vòng;
+> dùng script để khỏi quên bước.
 
 Làm **5 vòng**. Mỗi vòng chạy cả hai chế độ; vòng lẻ chạy `off` trước, vòng chẵn chạy `vault` trước (giảm thiên lệch do máy
 chậm dần hoặc nóng lên). Ghi mỗi lượt vào bảng nhật ký (mục 6).
@@ -115,3 +123,73 @@ kubectl -n cloudjudge-judge patch scaledobject grading-worker --type merge -p '{
 ```
 
 Tài khoản `k6-*@loadtest.invalid` và bài nộp thử được giữ như các lượt k6 trước để đối chiếu; xoá chúng chỉ khi nhóm quyết định.
+
+## 8. Kết quả đo (2026-12-09)
+
+**Phạm vi câu kết luận:** một node minikube 2 vCPU trên Codespace, 1 Worker cố định, tải 0,5 bài/s (150 bài / 5 phút), một mã nguồn mẫu cỡ nhỏ,
+k6 chạy cùng máy với cụm, 5 lượt mỗi nhóm. Đây là chênh lệch mô tả, không phải kiểm định thống kê.
+
+Điều kiện chung (từ `conditions.txt` của các lượt, `compare_vault.py` đã kiểm tra chúng giống nhau giữa hai nhóm):
+commit `fd56297`; node 2 CPU, 8.132.872 KiB RAM; ScaledObject `grading-worker` min = max = 1; Worker `50m/64Mi` + `runner` request CPU `300m`
+(đã hạ từ 500m trên cụm này); HPA Backend 1–4; giới hạn nộp bài 10 lượt/phút; k6 v2.4.0; `SUBMISSIONS=150`, `DURATION=5m`; hàng đợi rỗng trước và sau mỗi lượt
+(`pending_before=0`, `pending_after=0`, `drain_exit=0`). Vault 2.2.2 (chart 0.35.0) cài bằng `setup-vault.sh` ngay trước phép đo.
+
+### 8.1 Tóm tắt (dán từ `compare_vault.py`)
+
+| Chỉ số (p95 theo lượt) | off | vault | Chênh lệch ghép cặp (vault − off), trung vị [min–max] |
+|---|---|---|---|
+| `POST /submissions` (ms) | 87,1 [62,8–163,4] | 246,2 [120,0–675,2] | +126,3 [−11,6 – +588,1] |
+| Chờ hàng đợi (ms) | 6.319,8 [5.500,0–6.682,5] | 6.487,5 [5.649,5–37.753,5] | +237,0 [+149,5 – +31.176,5] |
+| End-to-end (ms) | 8.283,4 [7.463,0–8.620,5] | 8.449,0 [7.614,0–39.712,0] | +287,5 [+151,0 – +31.141,5] |
+| Thời gian chấm (ms) — **đối chứng** | 7.646,0 [7.439,5–7.740,6] | 7.771,0 [7.454,5–7.850,0] | +132,0 [+15,0 – +196,0] |
+
+### 8.2 Từng lượt (p95, ms)
+
+| Vòng | Nhóm | `POST /submissions` | Chờ hàng đợi | End-to-end | Thời gian chấm |
+|---|---|---|---|---|---|
+| 1 | off | 87,1 | 6.577,0 | 8.570,5 | 7.718,0 |
+| 1 | vault | 675,2 | 37.753,5 | 39.712,0 | 7.850,0 |
+| 2 | off | 163,4 | 6.319,8 | 8.283,4 | 7.740,7 |
+| 2 | vault | 151,8 | 6.487,5 | 8.449,0 | 7.771,0 |
+| 3 | off | 86,2 | 6.682,5 | 8.620,5 | 7.646,0 |
+| 3 | vault | 262,2 | 22.033,5 | 27.629,0 | 7.842,0 |
+| 4 | off | 119,9 | 5.870,5 | 7.819,5 | 7.443,0 |
+| 4 | vault | 246,2 | 6.107,5 | 8.107,0 | 7.629,0 |
+| 5 (`r5b`) | off | 62,8 | 5.500,0 | 7.463,0 | 7.439,5 |
+| 5 (`r5b`) | vault | 120,0 | 5.649,5 | 7.614,0 | 7.454,5 |
+
+Thứ tự chạy: vòng 1, 3 chạy `off` trước; vòng 2, 4 chạy `vault` trước; vòng 5 xem mục 8.4. Mọi lượt hợp lệ đều có `k6_exit=0`, `drain_exit=0`,
+và cờ `source_encrypted` trong CSDL đúng chế độ (`off`: chỉ `false`; `vault`: chỉ `true`).
+
+### 8.3 Có thể nói gì, và không thể nói gì
+
+- **`POST /submissions` p95 của nhóm `vault` cao hơn:** trung vị 87,1 → 246,2 ms, và cao hơn ở 4/5 cặp (một cặp thấp hơn 11,6 ms). Chiều này khớp thiết kế
+  (mã hóa Transit chạy đồng bộ trong request), nhưng 5 lượt không đủ để nêu một con số chi phí chính xác: khoảng min–max của hai nhóm chồng lên nhau ở vùng 120–163 ms.
+- **Chờ hàng đợi và end-to-end:** 3/5 lượt `vault` chỉ chênh 0,15–0,24 s so với lượt `off` cùng vòng; 2/5 lượt (vòng 1 và 3) chờ hàng đợi p95 lên 37,8 s và 22,0 s.
+  **Chưa rõ nguyên nhân** và chưa điều tra (không có số liệu về độ trễ relay/giải mã Vault trong các lượt này), nên không gán cho Vault. Cũng không loại được nhiễu từ máy dùng chung.
+- **Dòng đối chứng:** thời gian chấm (Worker nhận mã rõ nên không liên quan Vault) lệch trung vị 132 ms giữa hai nhóm, cả 5 cặp đều dương (15–196 ms).
+  Độ lệch đó cùng bậc với chênh lệch trung vị của chờ hàng đợi (237 ms), nên với hai chỉ số này **chưa tách được tác động của Vault khỏi nhiễu/trôi của máy**.
+- Không suy ra cho nhiều node, nhiều Worker, tải cao hơn 0,5 bài/s, hay mã nguồn lớn hơn. Ma trận 30 lượt vẫn chưa đo với Vault.
+
+### 8.4 Lượt hỏng và lượt đo bù
+
+- `off-r5` (`20261209T144542Z-submit-off-r5`) và `vault-r5` (`20261209T145318Z-submit-vault-r5`): mỗi lượt có đúng 1/150 lần `POST /submissions` không trả 202,
+  `k6_exit=99` (ngưỡng `cj_submit_failed` bị vượt), 149 bài. **Chưa rõ nguyên nhân**; log của Pod Backend lúc đó không còn vì Pod đã bị thay khi dọn cụm. `compare_vault.py` từ chối các lượt này nên **không đưa vào so sánh**; thư mục kết quả được giữ.
+- Đo bù: `off-r5b` (`20261209T150107Z-submit-off-r5b`, 15:01 UTC) và `vault-r5b` (`20261209T151608Z-submit-vault-r5b`, 15:16 UTC), cùng tham số, `exit=0`, 151 bài.
+  Hai lượt bù chạy sau khi các lượt `r5` kết thúc và cụm đã được dọn rồi đặt lại, nên không xen kẽ đúng như vòng 1–4.
+- `off-r2` có 150 bài (các lượt khác 151) nhưng `k6_exit=0`; đó là độ lệch số lần bắn của k6, không phải lỗi.
+- Lượt thử cơ chế `vault-smoke` (6 bài / 30 s) không nằm trong so sánh.
+- Lỗi khác: không có. Không còn sự kiện outbox chưa gửi trước mỗi lần chuyển sang `off`.
+- Trạng thái sau phép đo: script dọn cụm về ScaledObject min 0 / max 5 và gỡ ghi đè, nên Backend quay về `SOURCE_ENCRYPTION=off` (giá trị của ConfigMap, cũng là trạng thái trước phép đo).
+  Các bài của tài khoản `k6-*@loadtest.invalid` đo ở chế độ `vault` vẫn là bản mã và **không xem được khi Backend chạy `off`** (xem mục 3); đó là dữ liệu đo, không cần mở.
+  Muốn demo với Vault thì đặt lại `kubectl -n cloudjudge set env deploy/backend SOURCE_ENCRYPTION=vault` (cần Vault đã unseal).
+
+### 8.5 Minh chứng và tái lập
+
+Thư mục kết quả `load-tests/results/20261209T*-submit-{off,vault}-r*` (12 thư mục, gồm hai lượt hỏng), nhật ký `vault-ab.log`, chỉ mục lượt chạy,
+đầu ra `compare_vault.py` và các script đã dùng nằm ở `load-tests/results/vault-ab-20261209/`.
+Lượt bù chạy bằng bản sao của `vault-ab.sh` đã bỏ vòng lặp chính và thay bằng một lệnh `run_one <chế độ> r5b` (xem `vault-ab-extra*.sh` trong thư mục trên).
+
+Tái lập: cài Vault (`setup-vault.sh`), rồi `ROUNDS=5 bash load-tests/vault-ab.sh` ở gốc repo (script ghi nhật ký tại `/tmp/vault-ab.log`),
+sau đó chạy `compare_vault.py` theo mục 5. Thời gian thật: khoảng 8 phút mỗi lượt (chuyển chế độ khoảng 35 giây, `sleep 60`, 5 phút tải, chờ chấm xong);
+10 lượt hợp lệ kèm 2 lượt hỏng và 2 lượt bù mất khoảng 1,6 giờ (13:42–15:22 UTC).
