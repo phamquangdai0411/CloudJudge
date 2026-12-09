@@ -176,3 +176,23 @@ Giới hạn còn lại:
 - Không xem lại được mã đã nộp, vì API không trả mã nguồn.
 - Đăng xuất chỉ xoá phiên trong trình duyệt, không thu hồi JWT.
 - Giao diện mới chưa có video, chỉ có ảnh.
+
+## 9. Video tổng thể sau khi gộp `integration/lecturer-admin` và trang "Lớp của tôi"
+
+Quay trên lab thật (`https://cloudjudge.local:18443`, Chrome 150 headless, 1280×800) bằng tài khoản test. Mật khẩu chỉ
+nhập vào ô bị che. Video **chỉ lưu local, chưa upload**, không có trong Git.
+
+| Video | Script | Nội dung | Kết quả kiểm tra |
+|---|---|---|---|
+| `artifacts/ui-review/full-demo/videos/cloudjudge-full-demo.mp4` (3 phút 4 giây) | `qa/ui-review/full-demo.mjs` | Sinh viên: đăng ký, sai mật khẩu, tìm/lọc/phân trang, nộp AC/WA/CE (Python, C++, C), lịch sử, F5 giữ phiên, chặn trang quản trị và bài nộp người khác. Quản trị: hệ thống, hàng đợi, Worker, chấm lại, job lỗi (chỉ xem), đổi vai trò, khoá/mở khoá. Giảng viên: tạo lớp, thêm sinh viên, giao bài có hạn, bài nộp, thống kê, lưu trữ/mở lại | 21/21 đạt (`artifacts/ui-review/full-demo/results/full-demo.json`) |
+| `artifacts/ui-review/course-flow/videos/lop-cua-toi.mp4` (54 giây) | `qa/ui-review/course-flow.mjs` | Giảng viên giao thêm bài mở từ ngày mai; sinh viên vào "Lớp của tôi", thấy bài đang mở/chưa mở, làm bài từ lớp (bài nộp kèm `courseId`), điểm cao nhất cập nhật; giảng viên thấy "Bài nộp của lớp (1)" và thống kê 1 đã thử / 1 đã đạt | 9/9 đạt (`artifacts/ui-review/course-flow/results/course-flow.json`) |
+
+Phát hiện khi quay video tổng thể: tab "Bài nộp" và "Thống kê" của giảng viên luôn bằng 0 vì giao diện sinh viên không
+gửi `courseId`. Đã sửa bằng API `GET /courses`, `GET /courses/{id}` (docs/api.md mục 6, "Lớp của tôi") và trang
+"Lớp của tôi"; video thứ hai là bằng chứng sau khi sửa. Ảnh điện thoại (mô phỏng 390×844 và 360×780, **không phải**
+điện thoại thật): `artifacts/ui-review/course-flow/screenshots/`, không tràn ngang.
+
+Thay đổi trên lab để quay: bật lại cụm, sao lưu CSDL trước (`F:\cloud\CloudJudge-backups\`, ngoài repo), triển khai
+backend/frontend bản gộp (migration 002, 003 chỉ thêm cột/bảng; dữ liệu cũ giữ nguyên: 964 sinh viên, 13.742 bài
+nộp), thêm `ADMIN_EMAIL`/`ADMIN_PASSWORD` vào Secret backend. Worker không đổi; `SOURCE_ENCRYPTION=off` (lab không có
+Vault). Không chạy lại ma trận 30 lượt.

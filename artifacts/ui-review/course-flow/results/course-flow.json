@@ -1,0 +1,51 @@
+{
+ "at": "2026-12-09T16:35:59.089Z",
+ "base": "https://cloudjudge.local:18443",
+ "checks": [
+  {
+   "name": "lecturer course submissions before",
+   "pass": true,
+   "detail": "Bài nộp của lớp"
+  },
+  {
+   "name": "student sees open and upcoming assignments",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "upcoming assignment has no \"Làm bài\" link",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "submission request carries courseId",
+   "pass": true,
+   "detail": "[\"problemId\",\"language\",\"sourceCode\",\"courseId\"]"
+  },
+  {
+   "name": "student class page shows best score 100",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "lecturer course submissions after",
+   "pass": true,
+   "detail": "Bài nộp của lớp (1)"
+  },
+  {
+   "name": "stats row for \"Tổng hai số\"",
+   "pass": true,
+   "detail": "Tổng hai số\t1\t1\t1\t100"
+  },
+  {
+   "name": "390px class page has no horizontal overflow",
+   "pass": true,
+   "detail": "0"
+  },
+  {
+   "name": "no HTTP 5xx from API",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

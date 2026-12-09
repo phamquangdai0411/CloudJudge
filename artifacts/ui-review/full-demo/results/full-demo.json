@@ -1,0 +1,111 @@
+{
+ "at": "2026-12-09T16:17:23.021Z",
+ "base": "https://cloudjudge.local:18443",
+ "checks": [
+  {
+   "name": "setup: lecturer test account registered (as student)",
+   "pass": true,
+   "detail": "201"
+  },
+  {
+   "name": "setup: found a submission owned by another account",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "wrong password shows an error",
+   "pass": true,
+   "detail": "Email hoặc mật khẩu không đúng"
+  },
+  {
+   "name": "student registration signs in",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Python AC graded",
+   "pass": true,
+   "detail": "183ffe42-c73e-4a32-acb4-71a87c463b02"
+  },
+  {
+   "name": "Python WA graded",
+   "pass": true,
+   "detail": "eed7c215-bc2e-4ab8-88b4-14abb7b25def"
+  },
+  {
+   "name": "C++ CE graded with compiler output",
+   "pass": true,
+   "detail": "9fe79df5-972d-4ab6-98ad-0ce176d684a6"
+  },
+  {
+   "name": "C AC graded",
+   "pass": true,
+   "detail": "369fe8ba-b2e6-43a0-97ad-6272dc2e410c"
+  },
+  {
+   "name": "reload keeps the session (refresh cookie)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "student blocked from admin page",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "other user submission not visible",
+   "pass": true,
+   "detail": "Không tìm thấy dữ liệu hoặc bạn không có quyền truy cập.\n\nThử lại"
+  },
+  {
+   "name": "admin rejudge queued",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "admin promoted lecturer",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "admin lock and unlock user",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "lecturer added student to class",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "lecturer assigned a problem with due date",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "course submissions tab loads",
+   "pass": true,
+   "detail": "Bài nộp của lớp (0)"
+  },
+  {
+   "name": "lecturer archive and reopen class",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "lecturer blocked from admin page",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "no HTTP 5xx from API",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "no uncaught page errors",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}
