@@ -2,6 +2,7 @@ import type { ValidateFunction } from 'ajv';
 import type { PoolClient } from '../db/pool.js';
 import { HttpError } from '../middleware/error-handler.js';
 import { enqueueGradingJob, loadProblemForJob, MAX_ATTEMPT } from './grading-job.js';
+import { VaultUnavailableError, type SourceVault } from './source-vault.js';
 
 export interface RejudgeResult {
   id: string;
@@ -18,6 +19,7 @@ export async function rejudgeSubmission(
   client: PoolClient,
   validateJob: ValidateFunction,
   submissionId: string,
+  sourceVault: SourceVault,
 ): Promise<RejudgeResult> {
   const { rows } = await client.query<{
     id: string;
@@ -26,8 +28,10 @@ export async function rejudgeSubmission(
     attempt: number;
     language: string;
     source_code: string;
+    source_encrypted: boolean;
   }>(
-    'SELECT id, problem_id, status, attempt, language, source_code FROM submissions WHERE id = $1 FOR UPDATE',
+    `SELECT id, problem_id, status, attempt, language, source_code, source_encrypted
+     FROM submissions WHERE id = $1 FOR UPDATE`,
     [submissionId],
   );
   const submission = rows[0];
@@ -40,6 +44,18 @@ export async function rejudgeSubmission(
   }
   const problem = await loadProblemForJob(client, submission.problem_id);
   if (!problem) throw new HttpError(404, 'NOT_FOUND', 'Không tìm thấy bài tập');
+  // Giải mã để kiểm job theo hợp đồng; giá trị lưu lại vẫn là bản mã hiện có (không mã hoá lại)
+  let plainSource: string;
+  try {
+    plainSource = submission.source_encrypted
+      ? await sourceVault.decrypt(submission.source_code)
+      : submission.source_code;
+  } catch (error) {
+    if (error instanceof VaultUnavailableError) {
+      throw new HttpError(503, 'SERVICE_UNAVAILABLE', 'Dịch vụ mã hoá tạm thời không khả dụng, vui lòng thử lại sau');
+    }
+    throw error;
+  }
   const attempt = submission.attempt + 1;
   const updated = await client.query<{ now: Date }>(
     `UPDATE submissions SET attempt = $2, status = 'queued', problem_version = $3, score = NULL,
@@ -54,7 +70,9 @@ export async function rejudgeSubmission(
     createdAt: updated.rows[0]!.now,
     attempt,
     language: submission.language,
-    sourceCode: submission.source_code,
+    sourceCode: plainSource,
+    storedSource: submission.source_code,
+    encrypted: submission.source_encrypted,
   });
   return { id: submission.id, attempt, status: 'queued' };
 }

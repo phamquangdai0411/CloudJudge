@@ -9,6 +9,7 @@ import { HttpError } from '../middleware/error-handler.js';
 import { parse } from '../middleware/validate.js';
 import type { QueueKeys } from '../services/queue-keys.js';
 import { rejudgeSubmission } from '../services/rejudge.js';
+import type { SourceVault } from '../services/source-vault.js';
 import { publicUser } from './auth.js';
 
 /** Chức năng quản trị (GĐ5, docs/api.md mục 7). Chỉ role admin. */
@@ -69,6 +70,7 @@ export function createAdminRouter(deps: {
   redis: Redis;
   keys: QueueKeys;
   validateJob: ValidateFunction;
+  sourceVault: SourceVault;
   onQueued: () => void;
 }): Router {
   const { pool, redis, keys } = deps;
@@ -272,7 +274,7 @@ export function createAdminRouter(deps: {
 
   router.post('/admin/submissions/:id/rejudge', async (req, res) => {
     const id = parse(uuid, req.params.id);
-    const result = await withTransaction(pool, (client) => rejudgeSubmission(client, deps.validateJob, id));
+    const result = await withTransaction(pool, (client) => rejudgeSubmission(client, deps.validateJob, id, deps.sourceVault));
     deps.onQueued();
     res.status(202).json(result);
   });
@@ -306,7 +308,7 @@ export function createAdminRouter(deps: {
       }
       try {
         const result = await withTransaction(pool, (client) =>
-          rejudgeSubmission(client, deps.validateJob, entry.submissionId!),
+          rejudgeSubmission(client, deps.validateJob, entry.submissionId!, deps.sourceVault),
         );
         await redis.lrem(keys.dead, 1, entry.raw);
         requeued.push({ submissionId: result.id, attempt: result.attempt });

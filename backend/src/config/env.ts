@@ -47,6 +47,22 @@ const envSchema = z.object({
     .regex(/^\d+[smhd]$/, { message: 'JWT_EXPIRES_IN dạng 15m, 1h, 1d' })
     .default('1h'),
 
+  /**
+   * Mã hoá mã nguồn bài nộp trước khi ghi CSDL. `vault` = Vault Transit (cần VAULT_ADDR, VAULT_TOKEN_FILE);
+   * `off` chỉ dành cho phát triển cục bộ — mã nguồn nằm dạng rõ trong CSDL.
+   */
+  SOURCE_ENCRYPTION: z.enum(['off', 'vault']).default('off'),
+  VAULT_ADDR: optionalString.pipe(z.url({ message: 'VAULT_ADDR phải là URL hợp lệ' }).optional()),
+  /** Đường dẫn file CA (PEM) để tin cậy chứng chỉ của Vault (TLS nội bộ). */
+  VAULT_CACERT: optionalString,
+  VAULT_AUTH_PATH: z.string().default('auth/kubernetes'),
+  VAULT_ROLE: z.string().default('backend'),
+  /** File chứa JWT của ServiceAccount (projected, audience vault) — đọc lại mỗi lần đăng nhập. */
+  VAULT_TOKEN_FILE: optionalString,
+  VAULT_TRANSIT_MOUNT: z.string().default('transit'),
+  VAULT_TRANSIT_KEY: z.string().default('cloudjudge-source'),
+  VAULT_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(5000),
+
   /** Seed admin đầu tiên khi khởi động (cần cả hai; bỏ trống = không seed). Không ghi đè tài khoản đã có. */
   ADMIN_EMAIL: optionalString.pipe(z.email({ message: 'ADMIN_EMAIL không hợp lệ' }).max(254).optional()),
   ADMIN_PASSWORD: optionalString.pipe(
@@ -112,6 +128,12 @@ export function requireRuntimeConfig(config: AppConfig): RuntimeConfig {
   );
   if (missing.length > 0) {
     throw new ConfigError(missing.map((key) => `${key}: bắt buộc khi chạy server`));
+  }
+  if (config.SOURCE_ENCRYPTION === 'vault') {
+    const missingVault = (['VAULT_ADDR', 'VAULT_TOKEN_FILE'] as const).filter((key) => config[key] === undefined);
+    if (missingVault.length > 0) {
+      throw new ConfigError(missingVault.map((key) => `${key}: bắt buộc khi SOURCE_ENCRYPTION=vault`));
+    }
   }
   return config as RuntimeConfig;
 }

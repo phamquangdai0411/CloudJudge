@@ -85,7 +85,8 @@ jobs:
       PGDATABASE: cloudjudge_ci
     steps:
       - uses: actions/checkout@v4
-      - run: psql -v ON_ERROR_STOP=1 -f database/migrations/001_init.sql
+      - name: Áp dụng mọi migration theo thứ tự
+        run: for f in database/migrations/*.sql; do echo "==> $f"; psql -v ON_ERROR_STOP=1 -f "$f"; done
       - run: psql -v ON_ERROR_STOP=1 -f database/tests/schema_smoke.sql
 
   docker:

@@ -19,6 +19,7 @@ import type { TokenService } from './auth/tokens.js';
 import type { Pool } from './db/pool.js';
 import type { SubmissionRateLimiter } from './services/rate-limit.js';
 import type { ValidateFunction } from 'ajv';
+import type { SourceVault } from './services/source-vault.js';
 
 /** Phụ thuộc của các route /api/v1 cần CSDL. Không truyền -> chỉ có route health (unit test). */
 export interface ApiDependencies {
@@ -26,6 +27,8 @@ export interface ApiDependencies {
   tokens: TokenService;
   rateLimiter: SubmissionRateLimiter;
   validateJob: ValidateFunction;
+  /** Mã hoá mã nguồn bài nộp (Vault Transit) hoặc PlainSourceVault khi SOURCE_ENCRYPTION=off. */
+  sourceVault: SourceVault;
   /** Redis cho trang admin (độ dài hàng đợi, Worker, list dead). */
   redis: Redis;
   keys: QueueKeys;

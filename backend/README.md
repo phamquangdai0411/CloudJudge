@@ -98,6 +98,10 @@ tests/                         # unit test; integration/ với PostgreSQL + Redi
 | `ALLOW_REGISTRATION` | `true` | |
 | `BACKEND_INSTANCE_ID` | hostname | Trên K8s: tên Pod |
 | `CONTRACTS_DIR` | `../contracts` | Image: `/app/contracts` |
+| `METRICS_ENABLED` | `true` | `GET /metrics` (Prometheus); Ingress không công bố |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FULL_NAME` | — | Seed admin đầu tiên khi khởi động (cần cả email và mật khẩu ≥ 12 ký tự). Không ghi đè tài khoản đã có |
+| `SOURCE_ENCRYPTION` | `off` | `vault` = mã hoá mã nguồn bằng Vault Transit (cần `VAULT_ADDR`, `VAULT_TOKEN_FILE`) |
+| `VAULT_ADDR`, `VAULT_CACERT`, `VAULT_AUTH_PATH`, `VAULT_ROLE`, `VAULT_TOKEN_FILE`, `VAULT_TRANSIT_MOUNT`, `VAULT_TRANSIT_KEY`, `VAULT_TIMEOUT_MS` | xem `src/config/env.ts` | Giá trị trên K8s đã có trong ConfigMap `backend-config` |
 | `REDIS_QUEUE_PENDING`, `REDIS_RESULTS`, `REDIS_RESULTS_PROCESSING_PREFIX`, `REDIS_HEARTBEAT_PREFIX`, `REDIS_RATE_LIMIT_PREFIX` | xem `.env.example` | |
 
 `db-setup` đọc thêm `MIGRATIONS_DIR` (mặc định `database/migrations`) và `PROBLEMS_DIR` (không đặt = không nạp đề).

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { currentUser, requireAuth } from '../auth/middleware.js';
 import type { AuthUser, TokenService } from '../auth/tokens.js';
 import { withTransaction, type Pool, type PoolClient } from '../db/pool.js';
+import { VaultUnavailableError, type SourceVault } from '../services/source-vault.js';
 import { HttpError } from '../middleware/error-handler.js';
 import { parse } from '../middleware/validate.js';
 import { enqueueGradingJob, loadProblemForJob } from '../services/grading-job.js';
@@ -109,6 +110,18 @@ async function checkCourseSubmission(
   }
 }
 
+/** Vault không dùng được -> 503 tạm thời, người dùng nộp lại sau; lỗi khác vẫn là lỗi máy chủ (500). */
+async function encryptSource(vault: SourceVault, sourceCode: string): Promise<string> {
+  try {
+    return await vault.encrypt(sourceCode);
+  } catch (error) {
+    if (error instanceof VaultUnavailableError) {
+      throw new HttpError(503, 'SERVICE_UNAVAILABLE', 'Dịch vụ mã hoá tạm thời không khả dụng, vui lòng thử lại sau');
+    }
+    throw error;
+  }
+}
+
 function canView(user: AuthUser, row: SubmissionRow): boolean {
   if (user.role === 'admin' || row.user_id === user.id) return true;
   return user.role === 'lecturer' && row.course_lecturer_id === user.id;
@@ -119,6 +132,7 @@ export function createSubmissionsRouter(deps: {
   tokens: TokenService;
   rateLimiter: SubmissionRateLimiter;
   validateJob: ValidateFunction;
+  sourceVault: SourceVault;
   onQueued: () => void;
 }): Router {
   const { pool } = deps;
@@ -141,6 +155,10 @@ export function createSubmissionsRouter(deps: {
       );
     }
 
+    // Mã hoá TRƯỚC transaction: Vault lỗi -> 503, chưa ghi gì (không mất bài, không giữ khoá hàng khi chờ mạng)
+    const storedSource = await encryptSource(deps.sourceVault, body.sourceCode);
+    const encrypted = deps.sourceVault.enabled;
+
     const created = await withTransaction(pool, async (client) => {
       const problem = await loadProblemForJob(client, body.problemId);
       if (!problem || (!problem.is_published && user.role === 'student')) {
@@ -154,9 +172,9 @@ export function createSubmissionsRouter(deps: {
       if (body.courseId) await checkCourseSubmission(client, body.courseId, problem.id, user.id);
 
       const inserted = await client.query<{ id: string; created_at: Date }>(
-        `INSERT INTO submissions (user_id, problem_id, problem_version, course_id, language, source_code)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
-        [user.id, problem.id, problem.version, body.courseId ?? null, body.language, body.sourceCode],
+        `INSERT INTO submissions (user_id, problem_id, problem_version, course_id, language, source_code, source_encrypted)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, created_at`,
+        [user.id, problem.id, problem.version, body.courseId ?? null, body.language, storedSource, encrypted],
       );
       const submission = inserted.rows[0]!;
       await enqueueGradingJob(client, deps.validateJob, problem, {
@@ -165,6 +183,8 @@ export function createSubmissionsRouter(deps: {
         attempt: 1,
         language: body.language,
         sourceCode: body.sourceCode,
+        storedSource,
+        encrypted,
       });
       return submission;
     });
