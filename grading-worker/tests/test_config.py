@@ -82,3 +82,31 @@ def test_main_skeleton_mode_starts(monkeypatch, contracts_dir):
     monkeypatch.setenv("CONTRACTS_DIR", str(contracts_dir))
     monkeypatch.setenv("WORKER_EXECUTION_ENABLED", "false")
     assert main_module.main() == 0
+
+
+def test_retry_backoff_defaults_and_env(contracts_dir):
+    s = WorkerSettings.from_env({"CONTRACTS_DIR": str(contracts_dir)})
+    assert (s.retry_backoff_s, s.retry_backoff_max_s) == (5, 60)
+    s = WorkerSettings.from_env(
+        {
+            "CONTRACTS_DIR": str(contracts_dir),
+            "WORKER_RETRY_BACKOFF_S": "0",
+            "WORKER_RETRY_BACKOFF_MAX_S": "120",
+        }
+    )
+    assert (s.retry_backoff_s, s.retry_backoff_max_s) == (0, 120)
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"WORKER_RETRY_BACKOFF_S": "-1"},
+        {"WORKER_RETRY_BACKOFF_S": "61"},
+        {"WORKER_RETRY_BACKOFF_S": "x"},
+        {"WORKER_RETRY_BACKOFF_MAX_S": "0"},
+        {"WORKER_RETRY_BACKOFF_MAX_S": "301"},
+    ],
+)
+def test_retry_backoff_rejects_invalid(contracts_dir, env):
+    with pytest.raises(ConfigError):
+        WorkerSettings.from_env({"CONTRACTS_DIR": str(contracts_dir), **env})

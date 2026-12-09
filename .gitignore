@@ -54,3 +54,10 @@ audit/remediation-checkout-m1/
 artifacts/ui-review/**/videos/
 artifacts/ui-review/**/screenshots/
 artifacts/ui-review/**/frames/
+
+# Dữ liệu khảo sát gốc (có thể nhận diện được; chỉ commit bảng tổng hợp ẩn danh)
+survey/raw/
+
+# Playwright (e2e/)
+e2e/test-results/
+e2e/playwright-report/

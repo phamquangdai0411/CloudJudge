@@ -62,6 +62,8 @@ class WorkerSettings:
     metrics_port: int = 9102
     tle_reruns: int = 1
     first_scrape_wait_s: int = 0
+    retry_backoff_s: int = 5
+    retry_backoff_max_s: int = 60
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> WorkerSettings:
@@ -128,6 +130,26 @@ class WorkerSettings:
             )
             first_scrape_wait_s = 0
 
+        backoff_raw = source.get("WORKER_RETRY_BACKOFF_S", "5")
+        try:
+            retry_backoff_s = int(backoff_raw)
+            if not 0 <= retry_backoff_s <= 60:
+                raise ValueError
+        except ValueError:
+            errors.append(
+                f"WORKER_RETRY_BACKOFF_S phải là 0..60, 0 = không chờ (nhận '{backoff_raw}')"
+            )
+            retry_backoff_s = 5
+
+        backoff_max_raw = source.get("WORKER_RETRY_BACKOFF_MAX_S", "60")
+        try:
+            retry_backoff_max_s = int(backoff_max_raw)
+            if not 1 <= retry_backoff_max_s <= 300:
+                raise ValueError
+        except ValueError:
+            errors.append(f"WORKER_RETRY_BACKOFF_MAX_S phải là 1..300 (nhận '{backoff_max_raw}')")
+            retry_backoff_max_s = 60
+
         runner_socket = source.get("RUNNER_SOCKET", "").strip()
         if runner_socket and not Path(runner_socket).is_absolute():
             errors.append("RUNNER_SOCKET must be an absolute Linux path")
@@ -155,4 +177,6 @@ class WorkerSettings:
             metrics_port=metrics_port,
             tle_reruns=tle_reruns,
             first_scrape_wait_s=first_scrape_wait_s,
+            retry_backoff_s=retry_backoff_s,
+            retry_backoff_max_s=retry_backoff_max_s,
         )

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { JudgeError, NETWORK_ERROR, request, terminal } from './judge-api'
+import { JudgeError, NETWORK_ERROR, logoutRequest, refreshSession, request, terminal } from './judge-api'
 afterEach(() => vi.unstubAllGlobals())
 it('sends bearer only to API and keeps JSON submit contract', async () => {
   const fetcher = vi
@@ -59,4 +59,44 @@ it('maps browser network failures to a Vietnamese JudgeError and keeps aborts', 
   await expect(request('/problems', 'token')).rejects.toMatchObject({ status: 0, message: NETWORK_ERROR })
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('aborted', 'AbortError')))
   await expect(request('/problems', 'token')).rejects.toMatchObject({ name: 'AbortError' })
+})
+it('refreshSession sends the CSRF header with same-origin credentials and returns the grant', async () => {
+  const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ accessToken: 'a', user: { id: 'u' } }), { status: 200 }))
+  vi.stubGlobal('fetch', fetcher)
+  await expect(refreshSession()).resolves.toEqual({ accessToken: 'a', user: { id: 'u' } })
+  const init = fetcher.mock.calls[0][1]
+  expect(init.method).toBe('POST')
+  expect(init.credentials).toBe('same-origin')
+  expect(init.headers['X-Requested-With']).toBe('cloudjudge')
+  expect(init.body).toBeUndefined()
+})
+it('refreshSession returns null on rejection, malformed body or network failure (never throws)', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 401 })))
+  await expect(refreshSession()).resolves.toBeNull()
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ nope: 1 }), { status: 200 })))
+  await expect(refreshSession()).resolves.toBeNull()
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>', { status: 200 })))
+  await expect(refreshSession()).resolves.toBeNull()
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+  await expect(refreshSession()).resolves.toBeNull()
+})
+it('logoutRequest swallows network errors so local sign-out always works', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+  await expect(logoutRequest()).resolves.toBeUndefined()
+})
+
+it('request uses the given HTTP method and only sets a JSON body when one is passed', async () => {
+  const fetcher = vi.fn().mockImplementation(async () => new Response('{}', { status: 200 }))
+  vi.stubGlobal('fetch', fetcher)
+  await request('/x', 't', undefined, undefined, 'DELETE')
+  await request('/x', 't', undefined, { a: 1 }, 'PUT')
+  await request('/x', 't', undefined, { a: 1 })
+  await request('/x', 't')
+  const [del, put, post, get] = fetcher.mock.calls.map((c) => c[1])
+  expect([del.method, put.method, post.method, get.method]).toEqual(['DELETE', 'PUT', 'POST', 'GET'])
+  expect(del.body).toBeUndefined()
+  expect(del.headers['Content-Type']).toBeUndefined()
+  expect(put.body).toBe('{"a":1}')
+  expect(put.headers['Content-Type']).toBe('application/json')
+  expect(put.headers.Authorization).toBe('Bearer t')
 })

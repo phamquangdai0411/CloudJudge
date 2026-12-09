@@ -161,3 +161,15 @@ GROUP BY cm.user_id;
 
 - GĐ2: bảng `refresh_tokens` (hoặc phiên đăng nhập), công cụ migration có version, seed tài khoản admin từ biến môi trường (không hardcode mật khẩu).
 - GĐ5: view/materialized view thống kê điểm theo lớp nếu truy vấn trực tiếp chậm.
+
+## Migration 002 — mã hoá mã nguồn bài nộp
+
+`database/migrations/002_encrypt_source_code.sql` (không sửa `001`):
+
+| Thay đổi | Lý do |
+|---|---|
+| `submissions.source_encrypted boolean NOT NULL DEFAULT false` | Dòng cũ (bản rõ) vẫn hợp lệ; dòng mới có thể là bản mã Vault Transit |
+| Bỏ `submissions_source_code_check` (≤ 64 KiB), thay bằng 3 ràng buộc: tổng ≤ 128 KiB; bản rõ ≤ 64 KiB; bản mã phải khớp `^vault:v<N>:<base64>$` | Bản mã của bài 64 KiB dài ~87,4 KB |
+| `outbox_events.source_encrypted boolean NOT NULL DEFAULT false` | Payload outbox là job gửi Worker nên cũng mang mã nguồn; khi bật mã hoá, CSDL chỉ chứa bản mã, relay giải mã ngay trước khi đẩy vào Redis |
+
+Không tự động mã hoá lại dữ liệu cũ. Bật/tắt bằng `SOURCE_ENCRYPTION=vault|off`; chạy `off` khi CSDL còn bản mã thì relay từ chối (không đẩy bản mã cho Worker).

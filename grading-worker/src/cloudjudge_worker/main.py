@@ -142,6 +142,8 @@ def run_consumer(
         settings.contracts_dir,
         execute,
         metrics=metrics,
+        retry_backoff_s=settings.retry_backoff_s,
+        retry_backoff_max_s=settings.retry_backoff_max_s,
     )
     # Job của lần chạy trước cùng WORKER_ID (container khởi động lại trong cùng Pod) -> về pending
     consumer.requeue_own()

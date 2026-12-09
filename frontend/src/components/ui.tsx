@@ -1,6 +1,6 @@
 // Shared UI building blocks for the CloudJudge design system (tokens live in index.css).
 import { useId, useState } from 'react'
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
 import { verdictNames } from '../lib/format'
 import { Cloud } from './brand'
 
@@ -27,6 +27,8 @@ const ICONS = {
   wifiOff: 'M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2.2-1.5M2 8.8a15 15 0 0 1 4.4-2.7m5.6-1.1a15 15 0 0 1 10 3.8M12 20h.01',
   file: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5',
   mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  users: 'M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20m16 0v-1.5a3.5 3.5 0 0 0-2.5-3.35M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm6.5-6.8a3.5 3.5 0 0 1 0 6.6',
+  shield: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z',
 } as const
 export type IconName = keyof typeof ICONS
 
@@ -224,5 +226,53 @@ export function Pagination({ page, pageSize, total, onPage, disabled, label }: {
         <Icon name="chevronRight" />
       </button>
     </nav>
+  )
+}
+
+/** Labelled multi-line field using the same styles as TextField. */
+export function TextArea({ label, hint, className = '', ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: string }) {
+  const id = useId()
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink">
+        {label}
+      </label>
+      <textarea id={id} className="field min-h-28 py-2" aria-describedby={hint ? id + '-hint' : undefined} {...rest} />
+      {hint && (
+        <p id={id + '-hint'} className="mt-1 text-xs text-muted">
+          {hint}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Inline two-step confirmation for destructive actions (no window.confirm: it blocks and cannot be styled). */
+export function ConfirmButton({ label, confirmLabel, onConfirm, busy }: { label: string; confirmLabel: string; onConfirm: () => void; busy?: boolean }) {
+  const [asking, setAsking] = useState(false)
+  if (!asking) {
+    return (
+      <Button variant="ghost" size="sm" onClick={() => setAsking(true)}>
+        {label}
+      </Button>
+    )
+  }
+  return (
+    <span className="inline-flex gap-1">
+      <Button
+        variant="secondary"
+        size="sm"
+        busy={busy}
+        onClick={() => {
+          setAsking(false)
+          onConfirm()
+        }}
+      >
+        {confirmLabel}
+      </Button>
+      <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
+        Huỷ
+      </Button>
+    </span>
   )
 }

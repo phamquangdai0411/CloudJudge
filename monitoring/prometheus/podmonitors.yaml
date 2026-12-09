@@ -16,6 +16,22 @@ spec:
       # 10 s: Pod Worker có thể bị KEDA xoá sau ~60 s rảnh, cần đọc kịp trước khi Pod biến mất
       interval: 10s
 ---
+# Backend: request rate và latency theo route (cloudjudge_http_*). Cần NetworkPolicy backend-allow-prometheus.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: backend
+  namespace: monitoring
+  labels: { app.kubernetes.io/part-of: cloudjudge }
+spec:
+  namespaceSelector: { matchNames: [cloudjudge] }
+  selector:
+    matchLabels: { app.kubernetes.io/name: backend, app.kubernetes.io/component: api }
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+---
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:

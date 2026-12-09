@@ -34,16 +34,22 @@ function serve(override?: Override) {
       body = { id: 's' }
     } else if (path === '/submissions') body = { data: [result], meta: { page: 1, pageSize: 20, total: 1 } }
     else if (path === '/submissions/s') body = result
+    else if (path === '/auth/refresh') {
+      status = 401
+      body = { error: { code: 'UNAUTHENTICATED', message: 'Phiên đăng nhập đã hết hạn' } }
+    } else if (path === '/auth/logout') return new Response(null, { status: 204 })
     else throw new Error('Unexpected test request ' + path)
     return new Response(JSON.stringify(body), { status })
   })
   vi.stubGlobal('fetch', spy)
   return spy
 }
+const header = (init: RequestInit | undefined, name: string) => (init?.headers as Record<string, string> | undefined)?.[name]
 const calls = (spy: ReturnType<typeof serve>, match: (url: string, init?: RequestInit) => boolean) => spy.mock.calls.filter(([url, init]) => match(String(url), init))
 
 async function login(email = 'student@example.invalid') {
   const u = userEvent.setup()
+  await screen.findByLabelText('Email') // after the startup session-restore attempt finishes
   await u.clear(screen.getByLabelText('Email'))
   await u.type(screen.getByLabelText('Email'), email)
   await u.type(screen.getByLabelText('Mật khẩu'), 'synthetic-password')
@@ -190,4 +196,129 @@ it('indents with Tab in the editor and leaves it with Esc then Tab', async () =>
   await u.keyboard('{Escape}{Tab}')
   expect(editor).not.toHaveFocus()
   expect(editor).toHaveValue('    ')
+})
+
+it('restores the session after a reload from the refresh cookie, without showing the login form', async () => {
+  const spy = serve((path) =>
+    path === '/auth/refresh' ? new Response(JSON.stringify({ accessToken: 'restored-token', user }), { status: 200 }) : undefined,
+  )
+  render(<App />)
+  expect(await screen.findByRole('link', { name: 'Tổng thử' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Chào mừng trở lại' })).not.toBeInTheDocument()
+  const refresh = calls(spy, (url) => url.endsWith('/auth/refresh'))
+  expect(refresh).toHaveLength(1)
+  expect(refresh[0][1]?.method).toBe('POST')
+  expect(header(refresh[0][1], 'X-Requested-With')).toBe('cloudjudge')
+  const problems = calls(spy, (url) => url.includes('/problems?'))[0][1]
+  expect(header(problems, 'Authorization')).toBe('Bearer restored-token')
+})
+
+it('shows the login form (no error banner) when there is no refresh cookie', async () => {
+  serve()
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Chào mừng trở lại' })).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+it('refreshes once on a 401 and repeats the request with the new token instead of signing out', async () => {
+  let first = true
+  let refreshCalls = 0
+  const spy = serve((path) => {
+    if (path === '/auth/refresh') {
+      refreshCalls += 1 // the first call is the startup restore, which must fail so the login form appears
+      return refreshCalls === 1 ? undefined : new Response(JSON.stringify({ accessToken: 'renewed-token', user }), { status: 200 })
+    }
+    if (path.startsWith('/problems?') && first) {
+      first = false
+      return new Response('{}', { status: 401 })
+    }
+    return undefined
+  })
+  render(<App />)
+  await login()
+  expect(await screen.findByRole('link', { name: 'Tổng thử' })).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(calls(spy, (url) => url.endsWith('/auth/refresh'))).toHaveLength(2) // once at startup (fails), once after the 401
+  const lastProblems = calls(spy, (url) => url.includes('/problems?')).at(-1)![1]
+  expect(header(lastProblems, 'Authorization')).toBe('Bearer renewed-token')
+})
+
+it('signs out with the expiry notice when the refresh cookie is also rejected', async () => {
+  serve((path) => (path.startsWith('/problems?') ? new Response('{}', { status: 401 }) : undefined))
+  render(<App />)
+  await login()
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Chào mừng trở lại' })).toBeVisible())
+  expect(screen.getByRole('alert')).toHaveTextContent('Phiên đã hết hạn')
+})
+
+it('revokes the session on the server when logging out', async () => {
+  const spy = serve()
+  render(<App />)
+  const u = await login()
+  await screen.findByRole('link', { name: 'Tổng thử' })
+  await u.click(screen.getByRole('button', { name: /Tài khoản/ }))
+  await u.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+  expect(await screen.findByRole('heading', { name: 'Chào mừng trở lại' })).toBeVisible()
+  const out = calls(spy, (url) => url.endsWith('/auth/logout'))
+  expect(out).toHaveLength(1)
+  expect(out[0][1]?.method).toBe('POST')
+  expect(header(out[0][1], 'X-Requested-With')).toBe('cloudjudge')
+})
+
+async function openRegister() {
+  const u = userEvent.setup()
+  await u.click(await screen.findByRole('button', { name: 'Đăng ký sinh viên' }))
+  return u
+}
+
+it('registers a student, then signs in with the same credentials', async () => {
+  const spy = serve((path) => (path === '/auth/register' ? new Response(JSON.stringify({ user }), { status: 201 }) : undefined))
+  render(<App />)
+  const u = await openRegister()
+  expect(screen.getByRole('heading', { name: 'Tạo tài khoản sinh viên' })).toBeVisible()
+  await u.type(screen.getByLabelText('Họ và tên'), '  Sinh Viên Thử ')
+  await u.type(screen.getByLabelText('Email'), 'student@example.invalid')
+  await u.type(screen.getByLabelText('Mã sinh viên (không bắt buộc)'), 'SV12345')
+  await u.type(screen.getByLabelText('Mật khẩu'), 'mat-khau-dai-du')
+  await u.click(screen.getByRole('button', { name: 'Đăng ký' }))
+  expect(await screen.findByRole('link', { name: 'Tổng thử' })).toBeInTheDocument()
+  const register = calls(spy, (url) => url.endsWith('/auth/register'))
+  expect(register).toHaveLength(1)
+  expect(JSON.parse(String(register[0][1]?.body))).toEqual({ email: 'student@example.invalid', password: 'mat-khau-dai-du', fullName: 'Sinh Viên Thử', studentCode: 'SV12345' })
+  expect(calls(spy, (url) => url.endsWith('/auth/login'))).toHaveLength(1)
+})
+
+it('omits an empty student code and never signs in when registration is refused', async () => {
+  const spy = serve((path) => {
+    if (path !== '/auth/register') return undefined
+    return new Response(JSON.stringify({ error: { code: 'FORBIDDEN', message: 'tắt' } }), { status: 403 })
+  })
+  render(<App />)
+  const u = await openRegister()
+  await u.type(screen.getByLabelText('Họ và tên'), 'An')
+  await u.type(screen.getByLabelText('Email'), 'an@example.invalid')
+  await u.type(screen.getByLabelText('Mật khẩu'), 'mat-khau-dai-du')
+  await u.click(screen.getByRole('button', { name: 'Đăng ký' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Hệ thống đang tắt tự đăng ký')
+  expect(JSON.parse(String(calls(spy, (url) => url.endsWith('/auth/register'))[0][1]?.body))).not.toHaveProperty('studentCode')
+  expect(calls(spy, (url) => url.endsWith('/auth/login'))).toHaveLength(0)
+  expect(screen.getByLabelText('Mật khẩu')).toHaveValue('')
+})
+
+it('explains a duplicate email and blocks too-short passwords before calling the API', async () => {
+  const spy = serve((path) => (path === '/auth/register' ? new Response(JSON.stringify({ error: { code: 'CONFLICT', message: 'x' } }), { status: 409 }) : undefined))
+  render(<App />)
+  const u = await openRegister()
+  await u.type(screen.getByLabelText('Họ và tên'), 'An')
+  await u.type(screen.getByLabelText('Email'), 'an@example.invalid')
+  await u.type(screen.getByLabelText('Mật khẩu'), 'ngan')
+  await u.click(screen.getByRole('button', { name: 'Đăng ký' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mật khẩu tối thiểu 8 ký tự.')
+  expect(calls(spy, (url) => url.endsWith('/auth/register'))).toHaveLength(0) // blocked before the API call
+  await u.type(screen.getByLabelText('Mật khẩu'), '-da-du-dai')
+  await u.click(screen.getByRole('button', { name: 'Đăng ký' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Email hoặc mã sinh viên đã được sử dụng.')
+  await u.click(screen.getByRole('button', { name: 'Đăng nhập' })) // back to the sign-in form: error cleared
+  expect(screen.getByRole('heading', { name: 'Chào mừng trở lại' })).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })

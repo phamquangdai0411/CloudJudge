@@ -51,7 +51,7 @@ if ! minikube ssh -- "/usr/bin/runsc --version 2>/dev/null | grep -q release-$GV
   docker cp "$work/gvisor-bin" minikube:/usr/bin/gvisor-bin
   rm -rf "$work"
 fi
-minikube ssh -- /usr/bin/runsc --version | head -1
+minikube ssh -- /usr/bin/runsc --version | awk 'NR==1'  # awk đọc hết đầu vào: head -1 đóng ống sớm -> SIGPIPE (exit 141) với pipefail
 
 # 2) Cấu hình containerd: đúng MỘT bảng runtime runsc (xoá bảng trùng nếu có, thêm nếu thiếu)
 docker exec -i minikube sh -s <<'SH'

@@ -36,6 +36,10 @@ configMapGenerator:
       - REDIS_ATTEMPTS=cloudjudge:grading:attempts
       - REDIS_HEARTBEAT_PREFIX=cloudjudge:grading:heartbeat
       - REDIS_QUEUE_INFLIGHT=cloudjudge:grading:inflight
+      # Mã hoá mã nguồn bài nộp: `off` | `vault`. Đặt `vault` SAU khi chạy scripts/setup-vault.sh (Vault phải unseal);
+      # bật `vault` mà Vault không chạy thì mọi lượt nộp bài trả 503. Xem infrastructure/kubernetes/README.md mục 5.
+      - SOURCE_ENCRYPTION=off
+      - METRICS_ENABLED=true
       # Vault Transit (scripts/setup-vault.sh); không có bí mật — Backend đăng nhập bằng token projected
       - VAULT_ADDR=https://vault.vault.svc:8200
       - VAULT_CACERT=/etc/cloudjudge/vault-ca/ca.crt

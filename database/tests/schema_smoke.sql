@@ -57,6 +57,26 @@ DO $$ BEGIN
 EXCEPTION WHEN foreign_key_violation THEN RAISE NOTICE 'OK: bảo vệ đề bài đã có bài nộp';
 END $$;
 
+-- Migration 002: mã hoá mã nguồn (cờ source_encrypted + ràng buộc theo cờ)
+DO $$ BEGIN
+  INSERT INTO submissions (user_id, problem_id, problem_version, language, source_code, source_encrypted)
+  SELECT u.id, p.id, 1, 'python', 'print(1)', true FROM users u, problems p WHERE u.role = 'student' LIMIT 1;
+  RAISE EXCEPTION 'FAIL: cờ mã hoá với chuỗi không phải bản mã Transit không bị chặn';
+EXCEPTION WHEN check_violation THEN RAISE NOTICE 'OK: cờ mã hoá yêu cầu dạng vault:vN:...';
+END $$;
+
+DO $$ BEGIN
+  INSERT INTO submissions (user_id, problem_id, problem_version, language, source_code)
+  SELECT u.id, p.id, 1, 'python', repeat('a', 65537) FROM users u, problems p WHERE u.role = 'student' LIMIT 1;
+  RAISE EXCEPTION 'FAIL: bản rõ > 64 KiB không bị chặn';
+EXCEPTION WHEN check_violation THEN RAISE NOTICE 'OK: bản rõ vẫn giới hạn 64 KiB';
+END $$;
+
+-- Bản mã của bài 64 KiB (~87,4 KB) phải lưu được
+INSERT INTO submissions (user_id, problem_id, problem_version, language, source_code, source_encrypted)
+SELECT u.id, p.id, 1, 'python', 'vault:v1:' || repeat('A', 87400), true
+FROM users u, problems p WHERE u.role = 'student' AND p.slug = 'schema-test';
+
 -- Trigger updated_at
 UPDATE users SET full_name = 'SV Đổi tên' WHERE role = 'student';
 

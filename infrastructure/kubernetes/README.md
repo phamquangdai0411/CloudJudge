@@ -55,7 +55,15 @@ infrastructure/kubernetes/scripts/deploy.sh           # build 3 image + apply (-
 infrastructure/kubernetes/scripts/setup-vault.sh      # Vault Transit (mục 5); lần đầu tạo secrets/vault-init.json
 
 kubectl get pods -n cloudjudge
+```
 
+Tài khoản admin đầu tiên: đặt `ADMIN_EMAIL` và `ADMIN_PASSWORD` (≥ 12 ký tự, ví dụ `openssl rand -base64 18`) trong `.env`
+**trước** khi chạy `create-secrets.sh` (được `deploy.sh` gọi); script đưa chúng vào Secret `cloudjudge-backend` và Backend tự
+tạo admin khi khởi động nếu email đó chưa có (không đổi mật khẩu tài khoản đã tồn tại). Thiếu một trong hai thì không tạo;
+mật khẩu quá ngắn làm script dừng trước khi áp dụng Secret của Backend. Giảng viên: sinh viên tự đăng ký rồi admin đổi role
+ở trang Quản trị → Người dùng.
+
+```bash
 # HTTPS (TLS ở Ingress, chứng chỉ do CA nội bộ của cụm cấp — cert-manager, cluster/tls-issuers.yaml)
 kubectl -n cert-manager get secret cloudjudge-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > cloudjudge-ca.crt
 curl --cacert cloudjudge-ca.crt --resolve cloudjudge.local:443:$(minikube ip) https://cloudjudge.local/api/v1/health
@@ -310,7 +318,7 @@ Lưu ý khi tích hợp:
 ## 6. Việc còn lại
 
 - [x] kube-prometheus-stack + PodMonitor (Worker, Redis qua `redis_exporter`, Ingress) + dashboard Grafana (6.4); NetworkPolicy cho namespace `monitoring` — `monitoring/README.md`.
-- [ ] Metrics theo route của Backend (prom-client `/metrics`) — phần Backend (Công); ServiceMonitor thêm sau.
+- [x] Metrics theo route của Backend (prom-client `/metrics`): đã có mã, PodMonitor `backend` và NetworkPolicy `backend-allow-prometheus`; test supertest đạt. **Chưa kiểm trên cụm** (cần Prometheus thật thu được target `backend` UP và panel Grafana theo route).
 - [ ] Job chạy migration CSDL khi Backend có công cụ migration (GĐ2).
 - [x] `securityContext`/Pod Security của `cloudjudge-judge` cho Isolate trong gVisor (GĐ3).
 - [x] Gatekeeper: bắt buộc `runtimeClassName: gvisor` cho mọi Pod trong `cloudjudge-judge` (bù cho PSA `privileged`), cấm root ngoài gVisor, bắt buộc `limits.memory`.
@@ -319,6 +327,6 @@ Lưu ý khi tích hợp:
 - [x] Reaper thu hồi job của Worker đã chết chạy trong Worker (phần Đại theo bảng phân công) + trigger KEDA thứ hai trên
   list `cloudjudge:grading:inflight` để không thu Worker về 0 khi còn job chưa xong (`docs/worker-contract.md` mục 1.3).
   Đo 2026-12-06: xoá cưỡng bức Pod Worker đang chấm → replicas giữ 1, job được thu hồi ~30 s sau và chấm lại `accepted`.
-- [ ] Backend gọi Vault + migration cho cột bản mã — phần của Công (GĐ4), xem "Hợp đồng cho Backend" ở mục 5.
+- [~] Backend gọi Vault + migration cho cột bản mã (`database/migrations/002_encrypt_source_code.sql`, `backend/src/services/source-vault.ts`): đã có mã và test với Vault giả (AES-GCM thật, HTTP thật) + PostgreSQL/Redis thật — bản mã trong `submissions` và `outbox_events`, relay giải mã trước khi đẩy Redis, rejudge, Vault lỗi → 503/retry, bản mã hỏng → `system_error`. **Chưa kiểm với Vault thật trên cụm.** Bật bằng `SOURCE_ENCRYPTION=vault` trong ConfigMap `backend-config` sau khi Vault chạy; mặc định `off`. Kiểm: nộp bài rồi `SELECT left(source_code, 12), source_encrypted FROM submissions` phải ra `vault:v1:...`, `t`.
 - [x] Kiểm lại KEDA sau khi thêm cert-manager, Gatekeeper, Vault (2026-12-05 17:21): 23 job C nặng → 0→5 Worker, cả 5 `Running`, 0 `Pending`; chấm xong sau ~100 s (lấy mẫu 5 s; trước khi thêm 3 thành phần: 43,6–53,3 s).
 - [x] **Bài đúng bị TLE dưới tải** (22 `accepted` + 1 TLE ở lần trên): nguyên nhân là CPU time trong gVisor bị tính cả lúc host giành CPU (đo có đối chứng: `research/spike-gvisor-isolate.md`). Worker chạy lại test bị TLE (`WORKER_TLE_RERUNS=1`); kết quả đo lại: cùng bài thử 23 job nặng, KEDA 0→5 (2026-12-05 18:08, máy đang tải nặng: CPU PSI ~92%) → **23/23 `accepted`**; 2 test TLE ở lần đầu, lần chạy lại đạt (CPU time 2,43 s và 2,53 s, giới hạn 3 s). Vẫn còn rủi ro với bài sát giới hạn khi node rất tải.
