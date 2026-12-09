@@ -42,6 +42,19 @@ for v in POSTGRES_PASSWORD POSTGRES_USER REDIS_BACKEND_PASSWORD REDIS_WORKER_PAS
   [[ "${!v}" =~ ^[A-Za-z0-9._~-]+$ ]] || { echo "$v chứa ký tự cần URL-encode — hãy dùng openssl rand -hex 24"; exit 1; }
 done
 
+# Biến môi trường của Backend. ADMIN_EMAIL + ADMIN_PASSWORD (.env, tuỳ chọn) để Backend tự tạo tài khoản admin đầu
+# tiên khi khởi động (chỉ tạo khi chưa có, không đổi mật khẩu của tài khoản đã tồn tại). Thiếu một trong hai: bỏ qua.
+backend_env() {
+  printf 'DATABASE_URL=%s\nREDIS_URL=%s\nJWT_SECRET=%s\n' "$PG_URL" "$REDIS_URL_BACKEND" "$JWT_SECRET"
+  if [[ -n "${ADMIN_EMAIL:-}" && -n "${ADMIN_PASSWORD:-}" ]]; then
+    [[ "${#ADMIN_PASSWORD}" -ge 12 ]] || { echo "ADMIN_PASSWORD phải dài ít nhất 12 ký tự" >&2; return 1; }
+    [[ "$ADMIN_PASSWORD" != *$'\n'* && "$ADMIN_EMAIL" != *$'\n'* ]] || { echo "ADMIN_* không được xuống dòng" >&2; return 1; }
+    printf 'ADMIN_EMAIL=%s\nADMIN_PASSWORD=%s\nADMIN_FULL_NAME=%s\n' "$ADMIN_EMAIL" "$ADMIN_PASSWORD" "${ADMIN_FULL_NAME:-Quản trị viên}"
+  elif [[ -n "${ADMIN_EMAIL:-}${ADMIN_PASSWORD:-}" ]]; then
+    echo "Lưu ý: cần cả ADMIN_EMAIL và ADMIN_PASSWORD mới tạo admin; bỏ qua." >&2
+  fi
+}
+
 PG_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres.cloudjudge.svc.cluster.local:5432/${POSTGRES_DB}"
 REDIS_URL_BACKEND="redis://backend:${REDIS_BACKEND_PASSWORD}@${REDIS_HOST_K8S}/0"
 REDIS_URL_WORKER="redis://worker:${REDIS_WORKER_PASSWORD}@${REDIS_HOST_K8S}/0"
@@ -59,8 +72,8 @@ printf 'POSTGRES_USER=%s\nPOSTGRES_PASSWORD=%s\nPOSTGRES_DB=%s\n' \
 printf 'backend=%s\nworker=%s\nkeda=%s\nmetrics=%s\n' \
   "$REDIS_BACKEND_PASSWORD" "$REDIS_WORKER_PASSWORD" "$REDIS_KEDA_PASSWORD" "$REDIS_METRICS_PASSWORD" \
   | apply_secret cloudjudge cloudjudge-redis-users
-printf 'DATABASE_URL=%s\nREDIS_URL=%s\nJWT_SECRET=%s\n' \
-  "$PG_URL" "$REDIS_URL_BACKEND" "$JWT_SECRET" | apply_secret cloudjudge cloudjudge-backend
+BACKEND_ENV="$(backend_env)"   # kiểm tra xong mới gọi kubectl: ADMIN_* sai thì dừng, không áp dụng Secret dở dang
+printf '%s\n' "$BACKEND_ENV" | apply_secret cloudjudge cloudjudge-backend
 printf 'REDIS_URL=%s\n' "$REDIS_URL_WORKER" | apply_secret cloudjudge-judge cloudjudge-worker
 printf 'username=keda\npassword=%s\n' "$REDIS_KEDA_PASSWORD" | apply_secret cloudjudge-judge keda-redis
 kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f - >/dev/null
