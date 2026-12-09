@@ -22,6 +22,7 @@ trong `results/<id>.json`. Ảnh chụp đã ẩn nhãn này.
 | `results/` | Kết quả máy đọc của bộ cuối |
 | `before-fix/videos/`, `before-fix/results/` | Bằng chứng lỗi, quay trên frontend cũ (`2d3591b`) trước khi sửa |
 | `session-expiry/` | Kiểm tra phiên hết hạn thật (ảnh + JSON, không video) |
+| `redesign-3d/` | Giao diện 3D "bầu trời mây" (2026-12-10): 72 ảnh có chú thích, video 68 giây, `results/*.json`. Xem [docs/ui-redesign-3d.md](../../docs/ui-redesign-3d.md) |
 
 Video bộ cuối: `01-login-logout`, `02-problems`, `03-submit-python-ac`, `04-submit-c-cpp`,
 `05-wa-and-compile-error`, `06-history-and-access` (1280×800), `07-mobile` (390×844, mobile emulation).

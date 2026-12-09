@@ -1,0 +1,658 @@
+{
+ "base": "http://127.0.0.1:5173",
+ "takenAt": "2026-12-09T18:46:13.296Z",
+ "shots": [
+  {
+   "file": "01-dang-nhap-1440.png",
+   "title": "Đăng nhập",
+   "role": "Chung",
+   "device": "Máy tính 1440×900",
+   "desc": "Bầu trời nhiều lớp mây trôi, đảo 3D; form kính: email, mật khẩu (hiện/ẩn), liên kết đăng ký.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "02-dang-nhap-sai-mat-khau-1440.png",
+   "title": "Đăng nhập sai mật khẩu",
+   "role": "Chung",
+   "device": "Máy tính 1440×900",
+   "desc": "Backend trả 401: báo \"Email hoặc mật khẩu không đúng\" trên form, ô mật khẩu được xoá.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "03-dang-ky-sinh-vien-1440.png",
+   "title": "Đăng ký sinh viên",
+   "role": "Chung",
+   "device": "Máy tính 1440×900",
+   "desc": "Form đăng ký (họ tên, email, mã SV tuỳ chọn, mật khẩu ≥ 8 ký tự). Chỉ điền mẫu, không bấm Đăng ký.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "04-dang-ky-email-da-ton-tai-1440.png",
+   "title": "Đăng ký: email đã tồn tại",
+   "role": "Chung",
+   "device": "Máy tính 1440×900",
+   "desc": "Đăng ký bằng email đã có: backend trả 409, form báo \"Email hoặc mã sinh viên đã được sử dụng.\" Không tạo tài khoản.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "05-danh-sach-bai-tap-1440.png",
+   "title": "Danh sách bài tập",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Hero \"Chinh phục từng dòng code\"; bảng lấy từ API: độ khó, ngôn ngữ, giới hạn thời gian/bộ nhớ; tìm theo tên, lọc độ khó, phân trang.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "06-loc-do-kho-de-1440.png",
+   "title": "Lọc độ khó: Dễ",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Chọn bộ lọc \"Dễ\" (nút được tô gradient, aria-pressed); danh sách lấy lại từ API.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "07-tim-kiem-khong-co-ket-qua-1440.png",
+   "title": "Tìm kiếm không có kết quả",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Trạng thái rỗng: đám mây buồn, nút \"Xoá bộ lọc\".",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "08-dang-tai-danh-sach-1440.png",
+   "title": "Đang tải danh sách",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Khung xương (skeleton) lấp lánh trong lúc chờ API.",
+   "simulated": "Playwright giữ yêu cầu /problems 4 giây.",
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "09-loi-ket-noi-thu-lai-1440.png",
+   "title": "Lỗi kết nối + Thử lại",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Không gọi được API: thông báo lỗi tiếng Việt và nút \"Thử lại\".",
+   "simulated": "Playwright chặn kết nối tới /problems.",
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "10-bai-tap-khong-ton-tai-1440.png",
+   "title": "Bài tập không tồn tại",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Mở đường dẫn bài không có: backend trả 404, giao diện báo \"Không tìm thấy bài tập\".",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "11-trang-lam-bai-1440.png",
+   "title": "Trang làm bài",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Trái: đề bài Markdown an toàn, giới hạn, test mẫu có nút Chép. Phải: chọn C/C++/Python, trình soạn thảo tối màu, nút \"Nộp bài\".",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "12-dang-cham-1440.png",
+   "title": "Đang chấm",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Ngay sau khi nộp: đám mây với ba chấm chạy, \"Bài đang trong hàng đợi hoặc đang chấm\"; nút nộp bị khoá, kết quả tự cập nhật (polling).",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "13-ket-qua-dung-ac-1440.png",
+   "title": "Kết quả: Đúng (AC)",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Python đúng: huy chương bật lên kèm tia lấp lánh ngắn, 100 điểm, số test đạt, thời gian, bộ nhớ.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "14-ket-qua-dung-ac-bang-c-1440.png",
+   "title": "Kết quả: Đúng (AC) bằng C",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Cùng bài, nộp bằng ngôn ngữ C (gcc).",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "15-ket-qua-sai-dap-an-wa-1440.png",
+   "title": "Kết quả: Sai đáp án (WA)",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "In a - b thay vì a + b: \"Sai đáp án\", 0 điểm; bảng từng test không lộ input/output của test ẩn.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "16-ket-qua-loi-bien-dich-ce-1440.png",
+   "title": "Kết quả: Lỗi biên dịch (CE)",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "C++ thiếu dấu chấm phẩy: thông báo trình biên dịch hiện dạng văn bản thuần trong khung tối; thời gian/bộ nhớ \"—\".",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "17-ket-qua-qua-thoi-gian-tle-1440.png",
+   "title": "Kết quả: Quá thời gian (TLE)",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Vòng lặp vô hạn: sandbox dừng khi hết giới hạn thời gian. Bài nộp thật, verdict do Worker trả về.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "18-ket-qua-qua-bo-nho-mle-1440.png",
+   "title": "Kết quả: Quá bộ nhớ (MLE)",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Cấp phát ~400 MiB với giới hạn 256 MiB: Worker xác định qua max RSS. Bài nộp thật, verdict do Worker trả về.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "19-ket-qua-loi-chay-re-1440.png",
+   "title": "Kết quả: Lỗi chạy (RE)",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Chia cho 0: chương trình thoát lỗi. Bài nộp thật, verdict do Worker trả về.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "20-ket-qua-qua-dau-ra-ole-1440.png",
+   "title": "Kết quả: Quá đầu ra (OLE)",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "In liên tục: vượt giới hạn kích thước output. Bài nộp thật, verdict do Worker trả về.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "21-ket-qua-loi-he-thong-1440.png",
+   "title": "Kết quả: Lỗi hệ thống",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Trạng thái lỗi hệ thống chấm: tông xám, giá trị thiếu hiện \"—\".",
+   "simulated": "Playwright đổi trường status của phản hồi thật thành system_error.",
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "22-lich-su-bai-nop-1440.png",
+   "title": "Lịch sử bài nộp",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Bài nộp của chính mình, mới nhất ở trên: đủ các kết quả AC/WA/CE/TLE/MLE/RE/OLE vừa nộp, điểm, test đạt, thời điểm.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "23-chi-tiet-bai-nop-1440.png",
+   "title": "Chi tiết bài nộp",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Chọn một dòng: thẻ \"Chi tiết bài nộp\" với kết quả từng test và nút \"Mở lại bài tập\".",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "24-menu-tai-khoan-1440.png",
+   "title": "Menu tài khoản",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Menu kính: họ tên, email, vai trò, \"Đăng xuất\". Esc đóng menu và trả focus về nút.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "25-lop-cua-toi-1440.png",
+   "title": "Lớp của tôi",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Thẻ lớp: giảng viên, số bài đang mở, hạn gần nhất, nút \"Mở lớp\".",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "26-chi-tiet-lop-sinh-vien-1440.png",
+   "title": "Chi tiết lớp (sinh viên)",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Bài được giao với trạng thái Đang mở / Chưa mở / Đã hết hạn, hạn nộp, điểm cao nhất, số lần nộp; quy định lớp.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "27-lam-bai-trong-lop-1440.png",
+   "title": "Làm bài trong lớp",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Dải xanh \"Đang làm cho lớp …\" kèm hạn nộp; bài nộp từ đây gửi kèm mã lớp.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "28-khong-co-quyen-truy-cap-1440.png",
+   "title": "Không có quyền truy cập",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Sinh viên gõ thẳng #/admin: thẻ khiên 3D, \"Bạn không có quyền truy cập\", nút về trang bài tập.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "29-bai-nop-cua-nguoi-khac-1440.png",
+   "title": "Bài nộp của người khác",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Mở đường dẫn bài nộp của tài khoản khác: backend trả 404 (không lộ tồn tại), giao diện báo không tìm thấy.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "30-phien-dang-nhap-het-han-1440.png",
+   "title": "Phiên đăng nhập hết hạn",
+   "role": "Sinh viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Về form đăng nhập với thông báo \"Phiên đã hết hạn. Vui lòng đăng nhập lại.\"",
+   "simulated": "Playwright trả 401 cho mọi API (gồm làm mới phiên) thay vì chờ hết TTL thật.",
+   "horizontalOverflowPx": 0
+  },
+  {
+   "check": "draft kept after session expiry and re-login",
+   "pass": true
+  },
+  {
+   "file": "31-lop-hoc-giang-vien-1440.png",
+   "title": "Lớp học (giảng viên)",
+   "role": "Giảng viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Form \"Tạo lớp mới\" và danh sách lớp phụ trách (số sinh viên, số bài).",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "32-lop-sinh-vien-1440.png",
+   "title": "Lớp – Sinh viên",
+   "role": "Giảng viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Thêm sinh viên bằng email/mã SV (dán CSV được); lưới sinh viên có avatar và nút xoá có xác nhận.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "33-hop-thoai-luu-tru-lop-1440.png",
+   "title": "Hộp thoại lưu trữ lớp",
+   "role": "Giảng viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Lưu trữ cần xác nhận: hộp thoại giữ focus bên trong, Esc để huỷ. (Ảnh này bấm Esc, không lưu trữ.)",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "34-lop-bai-duoc-giao-1440.png",
+   "title": "Lớp – Bài được giao",
+   "role": "Giảng viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Giao bài, đặt \"Mở từ\" và \"Hạn nộp\"; bảng bài đã giao, nút \"Gỡ\" có xác nhận.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "35-lop-bai-nop-1440.png",
+   "title": "Lớp – Bài nộp",
+   "role": "Giảng viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Bài nộp của sinh viên trong lớp: sinh viên, bài, kết quả, điểm, thời gian, lúc nộp; phân trang.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "36-lop-thong-ke-1440.png",
+   "title": "Lớp – Thống kê",
+   "role": "Giảng viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Thẻ số liệu, phân bố điểm (thanh gradient), thống kê theo bài và theo sinh viên — số liệu thật từ API.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "37-giang-vien-vao-trang-quan-tri-1440.png",
+   "title": "Giảng viên vào trang Quản trị",
+   "role": "Giảng viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Menu không có mục Quản trị; gõ thẳng #/admin cũng bị chặn.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "38-quan-tri-he-thong-1440.png",
+   "title": "Quản trị – Hệ thống",
+   "role": "Quản trị viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Bài nộp và thời gian chờ/chấm 1 giờ, 24 giờ; kết quả 24 giờ; outbox; người dùng theo vai trò.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "39-quan-tri-hang-doi-1440.png",
+   "title": "Quản trị – Hàng đợi",
+   "role": "Quản trị viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Độ dài các hàng đợi Redis và job mỗi Worker đang giữ.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "40-quan-tri-worker-1440.png",
+   "title": "Quản trị – Worker",
+   "role": "Quản trị viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Worker chấm bài: nhịp tim, job đang giữ, số bài chấm 24 giờ, thời gian chấm trung bình.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "41-quan-tri-cham-lai-job-loi-1440.png",
+   "title": "Quản trị – Chấm lại & job lỗi",
+   "role": "Quản trị viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Chấm lại theo mã bài nộp; danh sách job lỗi và nút đưa lại vào hàng đợi.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "42-quan-tri-nguoi-dung-1440.png",
+   "title": "Quản trị – Người dùng",
+   "role": "Quản trị viên",
+   "device": "Máy tính 1440×900",
+   "desc": "Tìm, lọc vai trò, đổi vai trò, khoá/mở khoá tài khoản.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "43-danh-sach-bai-tap-1280.png",
+   "title": "Danh sách bài tập",
+   "role": "Sinh viên",
+   "device": "Máy tính 1280×800",
+   "desc": "Bảng đầy đủ.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "44-trang-lam-bai-1280.png",
+   "title": "Trang làm bài",
+   "role": "Sinh viên",
+   "device": "Máy tính 1280×800",
+   "desc": "Hai cột đề bài / trình soạn thảo.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "45-lich-su-bai-nop-1280.png",
+   "title": "Lịch sử bài nộp",
+   "role": "Sinh viên",
+   "device": "Máy tính 1280×800",
+   "desc": "Bảng lịch sử.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "46-chi-tiet-lop-sinh-vien-1280.png",
+   "title": "Chi tiết lớp (sinh viên)",
+   "role": "Sinh viên",
+   "device": "Máy tính 1280×800",
+   "desc": "Bài được giao dạng thẻ.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "47-lop-sinh-vien-1280.png",
+   "title": "Lớp – Sinh viên",
+   "role": "Giảng viên",
+   "device": "Máy tính 1280×800",
+   "desc": "Quản lý lớp.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "48-lop-bai-nop-1280.png",
+   "title": "Lớp – Bài nộp",
+   "role": "Giảng viên",
+   "device": "Máy tính 1280×800",
+   "desc": "Bảng rộng cuộn ngang bên trong thẻ, trang không bị tràn.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "49-quan-tri-nguoi-dung-1280.png",
+   "title": "Quản trị – Người dùng",
+   "role": "Quản trị viên",
+   "device": "Máy tính 1280×800",
+   "desc": "Bảng người dùng.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "50-danh-sach-bai-tap-768.png",
+   "title": "Danh sách bài tập",
+   "role": "Sinh viên",
+   "device": "Máy tính bảng 768×1024 (mô phỏng)",
+   "desc": "Bài tập dạng thẻ; menu đầu trang chỉ còn biểu tượng (có tooltip).",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "51-lam-bai-tab-ket-qua-768.png",
+   "title": "Làm bài – tab Kết quả",
+   "role": "Sinh viên",
+   "device": "Máy tính bảng 768×1024 (mô phỏng)",
+   "desc": "Trang làm bài chia tab Đề bài / Mã nguồn / Kết quả; mã soạn giữ nguyên khi đổi tab.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "52-lich-su-bai-nop-768.png",
+   "title": "Lịch sử bài nộp",
+   "role": "Sinh viên",
+   "device": "Máy tính bảng 768×1024 (mô phỏng)",
+   "desc": "Lịch sử dạng thẻ (dưới 1024px).",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "53-chi-tiet-lop-sinh-vien-768.png",
+   "title": "Chi tiết lớp (sinh viên)",
+   "role": "Sinh viên",
+   "device": "Máy tính bảng 768×1024 (mô phỏng)",
+   "desc": "Bài được giao dạng thẻ.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "54-lop-sinh-vien-768.png",
+   "title": "Lớp – Sinh viên",
+   "role": "Giảng viên",
+   "device": "Máy tính bảng 768×1024 (mô phỏng)",
+   "desc": "Quản lý lớp.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "55-lop-bai-nop-768.png",
+   "title": "Lớp – Bài nộp",
+   "role": "Giảng viên",
+   "device": "Máy tính bảng 768×1024 (mô phỏng)",
+   "desc": "Bảng rộng cuộn ngang bên trong thẻ, trang không bị tràn.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "56-quan-tri-nguoi-dung-768.png",
+   "title": "Quản trị – Người dùng",
+   "role": "Quản trị viên",
+   "device": "Máy tính bảng 768×1024 (mô phỏng)",
+   "desc": "Bảng người dùng.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "57-dang-nhap-390.png",
+   "title": "Đăng nhập",
+   "role": "Chung",
+   "device": "Điện thoại 390×844 (mô phỏng)",
+   "desc": "Form một cột, ẩn tranh minh hoạ lớn.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "58-danh-sach-bai-tap-390.png",
+   "title": "Danh sách bài tập",
+   "role": "Sinh viên",
+   "device": "Điện thoại 390×844 (mô phỏng)",
+   "desc": "Bài tập dạng thẻ; điều hướng thành thanh dưới đáy.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "59-lam-bai-tab-ket-qua-390.png",
+   "title": "Làm bài – tab Kết quả",
+   "role": "Sinh viên",
+   "device": "Điện thoại 390×844 (mô phỏng)",
+   "desc": "Trang làm bài chia tab Đề bài / Mã nguồn / Kết quả; mã soạn giữ nguyên khi đổi tab.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "60-lich-su-bai-nop-390.png",
+   "title": "Lịch sử bài nộp",
+   "role": "Sinh viên",
+   "device": "Điện thoại 390×844 (mô phỏng)",
+   "desc": "Lịch sử dạng thẻ (dưới 1024px).",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "61-chi-tiet-lop-sinh-vien-390.png",
+   "title": "Chi tiết lớp (sinh viên)",
+   "role": "Sinh viên",
+   "device": "Điện thoại 390×844 (mô phỏng)",
+   "desc": "Bài được giao dạng thẻ.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "62-lop-sinh-vien-390.png",
+   "title": "Lớp – Sinh viên",
+   "role": "Giảng viên",
+   "device": "Điện thoại 390×844 (mô phỏng)",
+   "desc": "Quản lý lớp.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "63-lop-bai-nop-390.png",
+   "title": "Lớp – Bài nộp",
+   "role": "Giảng viên",
+   "device": "Điện thoại 390×844 (mô phỏng)",
+   "desc": "Bảng rộng cuộn ngang bên trong thẻ, trang không bị tràn.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "64-quan-tri-nguoi-dung-390.png",
+   "title": "Quản trị – Người dùng",
+   "role": "Quản trị viên",
+   "device": "Điện thoại 390×844 (mô phỏng)",
+   "desc": "Bảng người dùng.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "65-dang-nhap-360.png",
+   "title": "Đăng nhập",
+   "role": "Chung",
+   "device": "Điện thoại 360×780 (mô phỏng)",
+   "desc": "Form một cột, ẩn tranh minh hoạ lớn.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "66-danh-sach-bai-tap-360.png",
+   "title": "Danh sách bài tập",
+   "role": "Sinh viên",
+   "device": "Điện thoại 360×780 (mô phỏng)",
+   "desc": "Bài tập dạng thẻ; điều hướng thành thanh dưới đáy.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "67-lam-bai-tab-ket-qua-360.png",
+   "title": "Làm bài – tab Kết quả",
+   "role": "Sinh viên",
+   "device": "Điện thoại 360×780 (mô phỏng)",
+   "desc": "Trang làm bài chia tab Đề bài / Mã nguồn / Kết quả; mã soạn giữ nguyên khi đổi tab.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "68-lich-su-bai-nop-360.png",
+   "title": "Lịch sử bài nộp",
+   "role": "Sinh viên",
+   "device": "Điện thoại 360×780 (mô phỏng)",
+   "desc": "Lịch sử dạng thẻ (dưới 1024px).",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "69-chi-tiet-lop-sinh-vien-360.png",
+   "title": "Chi tiết lớp (sinh viên)",
+   "role": "Sinh viên",
+   "device": "Điện thoại 360×780 (mô phỏng)",
+   "desc": "Bài được giao dạng thẻ.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "70-lop-sinh-vien-360.png",
+   "title": "Lớp – Sinh viên",
+   "role": "Giảng viên",
+   "device": "Điện thoại 360×780 (mô phỏng)",
+   "desc": "Quản lý lớp.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "71-lop-bai-nop-360.png",
+   "title": "Lớp – Bài nộp",
+   "role": "Giảng viên",
+   "device": "Điện thoại 360×780 (mô phỏng)",
+   "desc": "Bảng rộng cuộn ngang bên trong thẻ, trang không bị tràn.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  },
+  {
+   "file": "72-quan-tri-nguoi-dung-360.png",
+   "title": "Quản trị – Người dùng",
+   "role": "Quản trị viên",
+   "device": "Điện thoại 360×780 (mô phỏng)",
+   "desc": "Bảng người dùng.",
+   "simulated": null,
+   "horizontalOverflowPx": 0
+  }
+ ]
+}
