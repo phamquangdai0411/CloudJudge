@@ -67,7 +67,7 @@ export function LoginPage({ notice, onLogin }: { notice: string; onLogin: (token
                 {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
               </Button>
             </form>
-            <p className="mt-5 text-sm text-muted">Phiên đăng nhập chỉ được giữ trong bộ nhớ của tab này: tải lại trang hoặc khi phiên hết hạn, bạn cần đăng nhập lại.</p>
+            <p className="mt-5 text-sm text-muted">Tải lại trang không làm bạn bị đăng xuất. Hãy bấm Đăng xuất khi dùng máy chung.</p>
           </section>
         </main>
       </div>
