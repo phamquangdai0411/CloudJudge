@@ -78,12 +78,12 @@ export function SubmissionResult({ submission, error, stopped, onReload, title }
             <tbody>
               {tests.map((t) => (
                 <tr key={t.order}>
-                  <td className="font-semibold">Test {t.order}</td>
+                  <td className="font-semibold whitespace-nowrap">Test {t.order}</td>
                   <td>
                     <StatusBadge status={t.verdict} />
                   </td>
-                  <td className="text-right tabular-nums">{formatMs(t.timeMs)}</td>
-                  <td className="text-right tabular-nums">{formatKb(t.memoryKb)}</td>
+                  <td className="text-right tabular-nums whitespace-nowrap">{formatMs(t.timeMs)}</td>
+                  <td className="text-right tabular-nums whitespace-nowrap">{formatKb(t.memoryKb)}</td>
                 </tr>
               ))}
             </tbody>
