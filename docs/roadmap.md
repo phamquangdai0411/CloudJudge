@@ -14,7 +14,7 @@ Mỗi giai đoạn chỉ được coi là **hoàn thành** khi mọi tiêu chí 
 | 3 | Sandbox & Grading Worker | ✅ Hoàn thành (xem mục 3), gồm reaper thu hồi job của Worker đã chết |
 | 4 | Luồng chấm bài end-to-end + giao diện sinh viên | 🔄 API nộp bài + outbox + nhận kết quả chạy trên cụm; 4.4 ✅; còn 4.3 (đo trên cụm), SSE (chưa làm; giao diện dùng polling), 4.5 (E2E Playwright đã viết, chưa chạy). Giao diện sinh viên (4.1, 4.2) có, test component với API giả; chưa duyệt trên trình duyệt thật |
 | 5 | Chức năng giảng viên & quản trị | 🔄 API xong (2026-12-07): 5.1, 5.2, 5.4 ✅; 5.3 API ✅. Giao diện giảng viên và quản trị đã có (2026-12-09), test với API giả; chưa duyệt trên trình duyệt thật |
-| 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1–6.5 đã kiểm chứng; TLS, Gatekeeper, Vault (phía hạ tầng) xong; Backend đã tích hợp Vault (2026-12-09, test với Vault giả), chưa chạy với Vault thật trên cụm |
+| 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1–6.5 đã kiểm chứng; TLS, Gatekeeper, Vault (phía hạ tầng) xong; Backend đã tích hợp Vault và chạy với Vault thật trên cụm (2026-12-09) |
 | 7 | Load test, CI/CD, hoàn thiện báo cáo | 🔄 7.1 ✅, 7.2 ✅ (ma trận 30 lượt, mô tả), 7.3 ✅, 7.4 ✅; còn báo cáo/slide |
 
 ### Quyết định phạm vi (2026-12-05)
@@ -28,11 +28,17 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 | TLS ở Ingress (cert-manager, chứng chỉ tự ký) | Hân | 6 | `curl https://cloudjudge.local` thành công với CA của cụm; HTTP chuyển hướng sang HTTPS | ✅ (2026-12-05) — HTTPS 200 với CA cụm, HTTP → 308; `infrastructure/kubernetes/README.md` mục 4 |
 | gVisor (RuntimeClass) cho Worker | Đại, Hân hỗ trợ dựng cụm | 3 | Pod Worker chạy với `runtimeClassName: gvisor`; `dmesg` trong Pod cho thấy kernel gVisor; bộ test tấn công 3.3 vẫn đạt | ✅ (2026-12-05) — `uname` trong Pod: `4.19.0-gvisor`; 3.3 đạt trong gVisor (`research/spike-gvisor-isolate.md`) |
 | OPA/Gatekeeper | Hân | 6 | Ràng buộc: cấm container root (ngoại lệ: Pod Worker chạy root **bên trong gVisor**, ADR-04), bắt buộc `resources.limits`, Worker bắt buộc gVisor. Pod vi phạm bị từ chối khi `kubectl apply` | ✅ (2026-12-05) — `scripts/test-policies.sh` 8/8 (đúng luật từ chối), audit 0 vi phạm, Worker vẫn chấm đúng dưới luật; `infrastructure/kubernetes/README.md` mục 4. Giới hạn: máy 8 GB không chạy cùng lúc Gatekeeper và Grafana → luân phiên bằng `scripts/profile.sh` |
-| Vault Transit (mã hoá mã nguồn bài nộp) | Hân dựng Vault, Công tích hợp Backend | 6 + 4 | Cột mã nguồn trong CSDL là bản mã; Worker/Backend giải mã được; không có khóa trong repo | 🔄 Phần Hân ✅ (2026-12-05): Vault + Transit + quyền Backend, `scripts/test-vault.sh` 13/13, bản mã còn giải mã được sau khi Vault khởi động lại; `infrastructure/kubernetes/README.md` mục 5. Phần Backend 🔄 (2026-12-09): migration `002_encrypt_source_code.sql` (cột `source_encrypted`, CHECK mới cho bản mã), `backend/src/services/source-vault.ts` (Kubernetes auth + encrypt/decrypt), bản mã nằm trong `submissions` và `outbox_events`, relay giải mã ngay trước khi đẩy vào Redis, Worker không gọi Vault. Test: unit và tích hợp với Vault **giả** (`backend/tests/support/fake-vault.ts`). **Chưa chạy với Vault thật trên cụm** nên chưa đạt tiêu chí "giải mã được" trên môi trường thật; mặc định `SOURCE_ENCRYPTION=off`. Giới hạn: mã nguồn vẫn ở dạng rõ trong job Redis (`pending`/`processing`) và trong Worker lúc chấm (hợp đồng Backend ↔ Worker không đổi) |
+| Vault Transit (mã hoá mã nguồn bài nộp) | Hân dựng Vault, Công tích hợp Backend | 6 + 4 | Cột mã nguồn trong CSDL là bản mã; Worker/Backend giải mã được; không có khóa trong repo | 🔄 Phần Hân ✅ (2026-12-05): Vault + Transit + quyền Backend, `scripts/test-vault.sh` 13/13, bản mã còn giải mã được sau khi Vault khởi động lại; `infrastructure/kubernetes/README.md` mục 5. Phần Backend 🔄 (2026-12-09): migration `002_encrypt_source_code.sql` (cột `source_encrypted`, CHECK mới cho bản mã), `backend/src/services/source-vault.ts` (Kubernetes auth + encrypt/decrypt), bản mã nằm trong `submissions` và `outbox_events`, relay giải mã ngay trước khi đẩy vào Redis, Worker không gọi Vault. Test: unit và tích hợp với Vault **giả** (`backend/tests/support/fake-vault.ts`). **Trên cụm với Vault thật ✅ (2026-12-09, Codespace 2 vCPU/8 GB, minikube 1 node, chế độ `policies`, nhánh `integration/lecturer-admin` @ 15642bc, `SOURCE_ENCRYPTION=vault`)**: `test-vault.sh` 13/13; bài C++ nộp qua Ingress được lưu `vault:v1:…`, `source_encrypted = true`, chuỗi đánh dấu trong mã không có trong `submissions` lẫn `outbox_events`; Worker chấm `accepted` 100 (5/5); audit log Vault có `transit/encrypt` và `transit/decrypt`, không chứa chuỗi đánh dấu. Xoá Pod `vault-0` (Vault sealed) → `POST /submissions` trả 503 `SERVICE_UNAVAILABLE`, không ghi bản rõ; chạy lại `setup-vault.sh` → rejudge bài cũ (attempt 2) giải mã được, `accepted` 100. Mặc định trong repo vẫn `SOURCE_ENCRYPTION=off` (bật cần chạy `setup-vault.sh` trước `deploy.sh`). Giới hạn: mã nguồn vẫn ở dạng rõ trong job Redis (`pending`/`processing`) và trong Worker lúc chấm (hợp đồng Backend ↔ Worker không đổi) |
 
 > **Rủi ro tài nguyên**: Gatekeeper và Vault chiếm thêm CPU/RAM trên node 2 vCPU (lúc rảnh requests đã ở 81%).
 > Mỗi hạng mục phải đo lại `kubectl describe node` sau khi cài. Nếu không xếp lịch được Worker khi tải cao thì ghi
 > nhận là giới hạn đã đo, không bỏ qua im lặng.
+>
+> **Đo lại 2026-12-09 (Worker 2 container `worker` + `runner`, request 50m + 500m = 550m)**: requests lúc rảnh của phần còn lại vẫn 1627m/2000m,
+> nên Pod Worker **không xếp lịch được** (`FailedScheduling: Insufficient cpu`) dù chỉ cần 1 Worker; bài nộp đứng `queued`.
+> Để kiểm chứng tạm hạ request CPU của `runner` còn 300m bằng `kubectl patch` (không sửa manifest, limit giữ 1 CPU): 1 Worker chạy,
+> nhưng k6 20 bài/30 s cho KEDA đòi 3 replica thì chỉ 1 Running, 2 `Pending`. Trên Codespace đầy đủ thành phần, thực tế chỉ có 1 Worker.
+> Cần nhóm quyết định (Hân/Đại): hạ request của `runner` trong overlay minikube, hoặc tắt bớt thành phần khi demo/đo.
 >
 > Đo sau Gatekeeper (2026-12-05): CPU requests lúc rảnh vẫn 81% (Gatekeeper chỉ 30m). Giới hạn thật là **RAM**:
 > Gatekeeper và Grafana không chạy cùng lúc được trên máy 8 GB (`infrastructure/kubernetes/README.md`, mục 3).
@@ -62,8 +68,8 @@ Chưa xác nhận số phiên bản Redis (lệnh `INFO server` trong script tr�
 Phát hiện khi thử: (a) `npm run db:setup` ở gốc repo hỏng trên Windows vì cú pháp `VAR=value` kiểu Unix, đã sửa bằng `cross-env`, nếu không thì Backend báo `relation "outbox_events" does not exist`; (b) thông báo "không tìm thấy" khi thêm sinh viên đang bị khoá dễ gây hiểu nhầm (mã chỉ tìm tài khoản đang hoạt động); (c) dòng "0 sinh viên · 0 bài" ở đầu trang lớp không tự cập nhật sau khi thêm sinh viên hay giao bài, chỉ đúng sau khi quay lại danh sách lớp. Đã sửa (b), (c) ngày 2026-12-09: API trả thêm `inactive` cho tài khoản bị khoá, giao diện hiện riêng và đọc lại số đếm sau mỗi thay đổi; có test tích hợp (14/14 file `lecturer-admin`) và test component (13/13 file `staff`, đã thử gỡ một lần gọi cập nhật thì test đỏ); **chưa duyệt lại trên trình duyệt thật**. Chỉ thử một cửa sổ rộng 1024×768, chưa thử di động.
 
 **Chưa kiểm chứng, cần chạy lại trên máy của nhóm trước khi ghi ✅:**
-Backend với Vault thật; thuộc tính cookie refresh (`SameSite`, `Path`) trên trình duyệt thật; giao diện trên di động; gVisor/Gatekeeper/Vault/Grafana trên cụm;
-CI GitHub (chỉ chạy được sau khi chủ repo cho phép push); đo lại hiệu năng với mã có Vault.
+Thuộc tính cookie refresh (`SameSite`, `Path`) trên trình duyệt thật; giao diện trên di động; diễn tập demo trên giao diện (phần lệnh/API đã diễn tập 2026-12-09, `docs/demo-script.md`);
+đo lại hiệu năng với mã có Vault. Đã chạy trên cụm Codespace ngày 2026-12-09: Vault thật, gVisor, Gatekeeper 8/8, Grafana, 2.5, 4.3.
 
 ---
 
@@ -93,7 +99,7 @@ CI GitHub (chỉ chạy được sau khi chủ repo cho phép push); đo lại h
 | 2.2 | Sinh viên gọi API tạo đề nhận 403; giảng viên tạo được đề — ✅ (2026-12-06) `backend/tests/integration/api.test.ts` |
 | 2.3 | Lọc theo độ khó và tìm theo tiêu đề trả đúng kết quả (integration test với PostgreSQL thật) — ✅ (2026-12-06) `backend/tests/integration/api.test.ts` |
 | 2.4 | Test case ẩn không bao giờ xuất hiện trong response của sinh viên (có test) — ✅ (2026-12-06) `backend/tests/integration/api.test.ts` (chi tiết đề và chi tiết bài nộp) |
-| 2.5 | `/health/ready` trả 503 khi dừng PostgreSQL, 200 khi khởi động lại — đã hiện thực (PostgreSQL là check bắt buộc, Redis chỉ báo cáo để không chặn 4.3); **chưa đo trên cụm** |
+| 2.5 | `/health/ready` trả 503 khi dừng PostgreSQL, 200 khi khởi động lại — đã hiện thực (PostgreSQL là check bắt buộc, Redis chỉ báo cáo để không chặn 4.3) — ✅ trên cụm (2026-12-09, Codespace 2 vCPU/8 GB, minikube 1 node, chế độ `policies`, nhánh `integration/lecturer-admin` @ 15642bc): `kubectl scale statefulset postgres --replicas=0` → `/health/ready` 503 sau 3 s, Pod Backend NotReady, Ingress trả 503; bật lại → PostgreSQL Ready sau 20 s, `/health/ready` 200 sau thêm ~2 s, Pod Backend không khởi động lại |
 | 2.6 | Coverage Backend ≥ 70% dòng cho module auth/problems — ✅ (2026-12-06) `npm run test:coverage -w backend` với PostgreSQL + Redis: `src/auth` 97,1%, `routes/auth.ts` 91,9%, `routes/problems.ts` 94,4%, toàn Backend 76,7% |
 
 ## Giai đoạn 3 — Sandbox & Grading Worker
@@ -117,7 +123,7 @@ CI GitHub (chỉ chạy được sau khi chủ repo cho phép push); đo lại h
 |---|---|
 | 4.1 | Từ giao diện: viết mã → nộp → thấy `queued` → `running` → kết quả cuối — giao diện có; `frontend/src/App.test.tsx` (API giả) kiểm đăng nhập → bài → nộp → kết quả → lịch sử → đăng xuất; chưa duyệt trên trình duyệt thật |
 | 4.2 | Lịch sử nộp bài hiển thị đúng, phân trang — có trang Lịch sử, test component với API giả; chưa duyệt trên trình duyệt thật |
-| 4.3 | Dừng Redis khi nộp bài → submission vẫn `queued`, khởi động lại → được chấm (outbox) — test tích hợp: relay lỗi Redis thì sự kiện outbox còn nguyên và gửi lại được; **chưa đo trên cụm** (dừng Redis thật) |
+| 4.3 | Dừng Redis khi nộp bài → submission vẫn `queued`, khởi động lại → được chấm (outbox) — test tích hợp: relay lỗi Redis thì sự kiện outbox còn nguyên và gửi lại được; ✅ trên cụm (2026-12-09, Codespace 2 vCPU/8 GB, minikube 1 node, chế độ `policies`, nhánh `integration/lecturer-admin` @ 15642bc): dừng Redis (`scale --replicas=0`), nộp 3 bài → cả 3 trả 202 `queued`, `/health/ready` vẫn 200, outbox còn 3 sự kiện chưa gửi; bật lại Redis (Ready sau 6 s) → cả 3 bài `accepted` 100 trong 37 s, outbox còn 0 |
 | 4.4 | Nộp > N bài/phút → 429 — ✅ (2026-12-06) `backend/tests/integration/api.test.ts` với Redis dùng ACL `backend` của cụm; N = `SUBMISSION_RATE_LIMIT_PER_MIN` (mặc định 10) |
 | 4.5 | E2E test tự động (Playwright) cho luồng nộp bài — **đã viết, chưa chạy** (2026-12-09): `e2e/` (4 test: sinh viên đăng ký → nộp → "Đang chờ" → lịch sử → đăng xuất; giảng viên tạo lớp/thêm sinh viên/giao bài; bản chờ kết quả "Đúng" cần Worker, bật bằng `E2E_WITH_WORKER=1`). Mới kiểm được `tsc --noEmit` và `playwright test --list` (CI giữ hai bước này); chưa chạy trên trình duyệt vì môi trường soạn mã không tải được Chromium. Chưa ghi ✅ cho tới khi nhóm chạy `npm test` trong `e2e/` theo `e2e/README.md` và ghi kết quả |
 
@@ -143,7 +149,7 @@ Minh chứng chi tiết (điều kiện đo, số liệu): `infrastructure/kuber
 | 6.1 | `kubectl get pods` toàn bộ `Running/Ready`; truy cập hệ thống qua Ingress | ✅ (2026-12-05) — Pod Worker sẽ Running khi Worker có consumer (GĐ3) |
 | 6.2 | Đẩy backlog vào hàng đợi (Redis `cloudjudge:grading:pending`) → KEDA tăng số Worker; hết tải → giảm | ✅ cơ chế scale 0→5→0 với Redis (2026-12-05). Đo lại với Worker chấm thật: 23 job CPU nặng, 1 Worker 31,2 s; KEDA 0→5: 43,6 s và 53,3 s (minikube **2 CPU**, chi tiết `research/spike-gvisor-isolate.md`) |
 | 6.3 | Tải CPU Backend > ngưỡng → HPA tăng replicas | ✅ 1→3→4 replicas (2026-12-05) |
-| 6.4 | Grafana hiển thị: request rate, latency p95, độ dài hàng đợi, số Worker, tỉ lệ verdict | ✅ (2026-12-05) — dashboard "CloudJudge — Tổng quan" 22 panel; request rate/latency đo tại Ingress; hàng đợi qua redis_exporter; Worker và verdict qua metrics Worker (`monitoring/README.md`). Metric theo route của Backend (prom-client) chờ phần Backend. Ảnh chụp: chủ repo chụp khi demo |
+| 6.4 | Grafana hiển thị: request rate, latency p95, độ dài hàng đợi, số Worker, tỉ lệ verdict | ✅ (2026-12-05) — dashboard "CloudJudge — Tổng quan" 22 panel; request rate/latency đo tại Ingress; hàng đợi qua redis_exporter; Worker và verdict qua metrics Worker (`monitoring/README.md`). Metric theo route của Backend (prom-client): ✅ (2026-12-09) target `monitoring/backend` UP trên Prometheus, thêm hàng "HTTP Backend theo route" (request rate, p95, lỗi 5xx) — Grafana truy vấn ra 9/9/2 chuỗi trên cụm. Ảnh chụp: chủ repo chụp khi demo |
 | 6.5 | Worker Pod không thể kết nối ra Internet (kiểm tra bằng NetworkPolicy) | ✅ (2026-12-05, đo lại sau khi chuyển sang Redis) |
 
 ## Giai đoạn 7 — Load test, CI/CD, báo cáo
