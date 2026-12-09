@@ -134,7 +134,8 @@ Lỗi giao diện tìm được khi chụp ảnh và đã sửa (`d3fd884`):
 | Ảnh từng màn hình (không nằm trong Git) | `artifacts/ui-review/redesign-3d/screenshots/NN-ten-man-hinh-<rộng>.png` |
 | Kết quả máy đọc | `artifacts/ui-review/redesign-3d/results/{screenshots,a11y-motion,e2e}.json` |
 | Video (không nằm trong Git) | `artifacts/ui-review/redesign-3d/videos/redesign-3d-2026-12-10.webm` (68 giây, 1280×800, ~17 MB) |
-| Script chụp ảnh / kiểm bàn phím / quay video | `qa/ui-review/redesign-3d-shots.mjs`, `redesign-3d-a11y.mjs`, `redesign-3d-video.mjs` |
+| Video từng chức năng (không nằm trong Git) | `artifacts/ui-review/redesign-3d/videos/features/01…11-*.webm` (11 video, 25–146 giây, tổng ~139 MB) |
+| Script chụp ảnh / kiểm bàn phím / quay video | `qa/ui-review/redesign-3d-shots.mjs`, `redesign-3d-a11y.mjs`, `redesign-3d-video.mjs`, `redesign-3d-features.mjs` |
 | Ảnh và video giao diện cũ (giữ làm bằng chứng) | `artifacts/ui-review/{annotated,redesign,videos,…}` — không bị ghi đè |
 
 Nội dung video, theo thứ tự:
@@ -144,6 +145,25 @@ Nội dung video, theo thứ tự:
 4. nộp C++ lỗi biên dịch;
 5. lịch sử; lớp của tôi, chi tiết lớp, làm bài trong lớp;
 6. đăng xuất.
+
+Video từng chức năng (`redesign-3d-features.mjs`, 1280×800, mỗi video mở đầu bằng thẻ tiêu đề và có chú thích từng bước):
+
+| # | Chức năng | Thời lượng |
+|---|---|---|
+| 01 | Đăng nhập, đăng nhập sai, hiện/ẩn mật khẩu, đăng xuất | 31 giây |
+| 02 | Đăng ký sinh viên (tài khoản thật `@example.invalid`), đăng ký trùng email (409) | 35 giây |
+| 03 | Danh sách bài tập: hover, lọc độ khó, phân trang, tìm kiếm, trạng thái rỗng | 37 giây |
+| 04 | Trang làm bài, nút Chép test mẫu, nộp Python / C / C++ đúng | 98 giây |
+| 05 | Kết quả chấm thật: WA, CE, TLE, MLE, RE, OLE | 146 giây |
+| 06 | Lịch sử, chi tiết, phân trang, "Mở lại bài tập" | 36 giây |
+| 07 | Lớp của tôi, chi tiết lớp, làm bài trong lớp, điểm cập nhật | 68 giây |
+| 08 | Giảng viên: tạo lớp, thêm sinh viên, giao bài + hạn nộp, gỡ (huỷ), bài nộp, thống kê, lưu trữ có xác nhận, mở lại | 62 giây |
+| 09 | Quản trị: hệ thống, hàng đợi, Worker, chấm lại, người dùng (đổi vai trò, khoá/mở khoá tài khoản test) | 47 giây |
+| 10 | Phân quyền: sinh viên vào #/admin, #/teach, bài nộp người khác (404); giảng viên vào #/admin | 32 giây |
+| 11 | Phiên hết hạn (**giả lập** 401, ghi rõ trên video), bản nháp còn sau khi đăng nhập lại | 25 giây |
+
+Mỗi lần chạy tạo 1 tài khoản sinh viên test `video-<thời điểm>@example.invalid` và 1 lớp `DEMO-<thời điểm>`; video 08–09 chỉ
+sửa tài khoản và lớp này (lớp được lưu trữ rồi mở lại, tài khoản đổi vai trò rồi đổi lại, khoá rồi mở khoá).
 
 Ảnh và video có email tài khoản test, không có mật khẩu (ô mật khẩu luôn bị che), token hay cookie. Chưa được chia sẻ ở đâu.
 
