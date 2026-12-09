@@ -10,12 +10,12 @@ Mỗi giai đoạn chỉ được coi là **hoàn thành** khi mọi tiêu chí 
 | GĐ | Tên | Trạng thái |
 |---|---|---|
 | 1 | Nền móng dự án | ✅ Hoàn thành (xem mục 1) |
-| 2 | Xác thực, người dùng, đề bài | 🔄 API: 2.1–2.4, 2.6 ✅ (2026-12-06); còn 2.5 (đo trên cụm), refresh token, sửa/xoá đề, seed admin, toàn bộ giao diện |
+| 2 | Xác thực, người dùng, đề bài | 🔄 API: 2.1–2.4, 2.6 ✅ (2026-12-06); còn 2.5 (đo trên cụm). Refresh token, seed admin, sửa/xoá đề + CRUD test case (PR #2) và giao diện đã hiện thực (2026-12-09), test tự động trong môi trường thay thế (xem "Tiến độ 2026-12-09"); chờ chạy lại trên PostgreSQL 17 + Redis ≥ 7 của nhóm |
 | 3 | Sandbox & Grading Worker | ✅ Hoàn thành (xem mục 3), gồm reaper thu hồi job của Worker đã chết |
-| 4 | Luồng chấm bài end-to-end + giao diện sinh viên | 🔄 API nộp bài + outbox + nhận kết quả chạy trên cụm; 4.4 ✅; còn 4.3 (đo trên cụm), SSE, giao diện (4.1, 4.2, 4.5) |
-| 5 | Chức năng giảng viên & quản trị | 🔄 API xong (2026-12-07): 5.1, 5.2, 5.4 ✅; 5.3 API ✅, còn trang admin (giao diện) |
-| 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1–6.5 đã kiểm chứng; TLS, Gatekeeper, Vault (phía hạ tầng) xong; còn Backend tích hợp Vault (Công) |
-| 7 | Load test, CI/CD, hoàn thiện báo cáo | 🔄 7.1 ✅, 7.3 ✅, 7.4 ✅; 7.2 đã đo một phần, chưa chốt |
+| 4 | Luồng chấm bài end-to-end + giao diện sinh viên | 🔄 API nộp bài + outbox + nhận kết quả chạy trên cụm; 4.4 ✅; còn 4.3 (đo trên cụm), SSE (chưa làm; giao diện dùng polling), 4.5 (chưa có E2E Playwright). Giao diện sinh viên (4.1, 4.2) có, test component với API giả; chưa duyệt trên trình duyệt thật |
+| 5 | Chức năng giảng viên & quản trị | 🔄 API xong (2026-12-07): 5.1, 5.2, 5.4 ✅; 5.3 API ✅. Giao diện giảng viên và quản trị đã có (2026-12-09), test với API giả; chưa duyệt trên trình duyệt thật |
+| 6 | Kubernetes, HPA/KEDA, Monitoring | 🔄 Đang làm — 6.1–6.5 đã kiểm chứng; TLS, Gatekeeper, Vault (phía hạ tầng) xong; Backend đã tích hợp Vault (2026-12-09, test với Vault giả), chưa chạy với Vault thật trên cụm |
+| 7 | Load test, CI/CD, hoàn thiện báo cáo | 🔄 7.1 ✅, 7.2 ✅ (ma trận 30 lượt, mô tả), 7.3 ✅, 7.4 ✅; còn báo cáo/slide |
 
 ### Quyết định phạm vi (2026-12-05)
 
@@ -28,7 +28,7 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 | TLS ở Ingress (cert-manager, chứng chỉ tự ký) | Hân | 6 | `curl https://cloudjudge.local` thành công với CA của cụm; HTTP chuyển hướng sang HTTPS | ✅ (2026-12-05) — HTTPS 200 với CA cụm, HTTP → 308; `infrastructure/kubernetes/README.md` mục 4 |
 | gVisor (RuntimeClass) cho Worker | Đại, Hân hỗ trợ dựng cụm | 3 | Pod Worker chạy với `runtimeClassName: gvisor`; `dmesg` trong Pod cho thấy kernel gVisor; bộ test tấn công 3.3 vẫn đạt | ✅ (2026-12-05) — `uname` trong Pod: `4.19.0-gvisor`; 3.3 đạt trong gVisor (`research/spike-gvisor-isolate.md`) |
 | OPA/Gatekeeper | Hân | 6 | Ràng buộc: cấm container root (ngoại lệ: Pod Worker chạy root **bên trong gVisor**, ADR-04), bắt buộc `resources.limits`, Worker bắt buộc gVisor. Pod vi phạm bị từ chối khi `kubectl apply` | ✅ (2026-12-05) — `scripts/test-policies.sh` 8/8 (đúng luật từ chối), audit 0 vi phạm, Worker vẫn chấm đúng dưới luật; `infrastructure/kubernetes/README.md` mục 4. Giới hạn: máy 8 GB không chạy cùng lúc Gatekeeper và Grafana → luân phiên bằng `scripts/profile.sh` |
-| Vault Transit (mã hoá mã nguồn bài nộp) | Hân dựng Vault, Công tích hợp Backend | 6 + 4 | Cột mã nguồn trong CSDL là bản mã; Worker/Backend giải mã được; không có khóa trong repo | 🔄 Phần Hân ✅ (2026-12-05): Vault + Transit + quyền Backend, `scripts/test-vault.sh` 13/13, bản mã còn giải mã được sau khi Vault khởi động lại; `infrastructure/kubernetes/README.md` mục 5. Phần Công ⏳: Backend gọi Vault + migration cột bản mã (CHECK 64 KiB hiện tại không chứa nổi bản mã). Thiết kế: chỉ Backend giải mã, Worker nhận mã nguồn trong job như hợp đồng hiện tại |
+| Vault Transit (mã hoá mã nguồn bài nộp) | Hân dựng Vault, Công tích hợp Backend | 6 + 4 | Cột mã nguồn trong CSDL là bản mã; Worker/Backend giải mã được; không có khóa trong repo | 🔄 Phần Hân ✅ (2026-12-05): Vault + Transit + quyền Backend, `scripts/test-vault.sh` 13/13, bản mã còn giải mã được sau khi Vault khởi động lại; `infrastructure/kubernetes/README.md` mục 5. Phần Backend 🔄 (2026-12-09): migration `002_encrypt_source_code.sql` (cột `source_encrypted`, CHECK mới cho bản mã), `backend/src/services/source-vault.ts` (Kubernetes auth + encrypt/decrypt), bản mã nằm trong `submissions` và `outbox_events`, relay giải mã ngay trước khi đẩy vào Redis, Worker không gọi Vault. Test: unit và tích hợp với Vault **giả** (`backend/tests/support/fake-vault.ts`). **Chưa chạy với Vault thật trên cụm** nên chưa đạt tiêu chí "giải mã được" trên môi trường thật; mặc định `SOURCE_ENCRYPTION=off`. Giới hạn: mã nguồn vẫn ở dạng rõ trong job Redis (`pending`/`processing`) và trong Worker lúc chấm (hợp đồng Backend ↔ Worker không đổi) |
 
 > **Rủi ro tài nguyên**: Gatekeeper và Vault chiếm thêm CPU/RAM trên node 2 vCPU (lúc rảnh requests đã ở 81%).
 > Mỗi hạng mục phải đo lại `kubectl describe node` sau khi cài. Nếu không xếp lịch được Worker khi tải cao thì ghi
@@ -39,6 +39,22 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 > Vault đo lúc rảnh: 3m CPU, 62Mi RAM; requests lúc rảnh sau Vault 1627m (81%); KEDA vẫn lên đủ 5 Worker
 > (23 job nặng, 0 `Pending`), nhưng thời gian chấm tăng (~100 s so với 43,6–53,3 s) và có 1 bài đúng bị TLE —
 > ghi ở `infrastructure/kubernetes/README.md` mục 6.
+
+### Tiến độ 2026-12-09 (nhánh `integration/lecturer-admin`) và giới hạn kiểm thử
+
+Đã làm: gộp PR #2 (API giảng viên/quản trị, sửa/xoá đề, test case); Backend: `/metrics`, seed admin, mã hóa mã nguồn bằng Vault Transit,
+refresh token (cookie HttpOnly, xoay vòng, thu hồi); Frontend: khôi phục phiên, trang giảng viên và quản trị, đăng ký sinh viên;
+Worker: backoff khi thử lại; hạ tầng: NetworkPolicy cho Prometheus, nạp `ADMIN_*` vào Secret của Backend.
+
+Kết quả chạy trong **môi trường thay thế** (VM Linux không có Docker/Kubernetes; PostgreSQL 16.2 và Redis 6.2.14 từ gói pip):
+`npm run check` thoát 0 (lint, typecheck, test, build); Backend 119/120 test đạt khi có PostgreSQL + Redis, Frontend 46/46, Worker 136 đạt và 42 bị bỏ qua
+(cần Isolate/gVisor hoặc Redis ACL thật), `ruff` sạch. Test thất bại duy nhất là giới hạn nộp bài 4.4: Backend dùng `EXPIRE … NX` (cần Redis ≥ 7.0) nên không chạy được trên Redis 6.2.
+Với giao diện giảng viên/quản trị và backoff của Worker, đã thử mutation (cố ý phá chặn quyền, xác nhận trước khi xoá, thời gian chờ, "lượt cuối không chờ") và test đều bắt được.
+
+**Chưa kiểm chứng, cần chạy lại trên máy của nhóm trước khi ghi ✅:**
+bộ integration của Backend (`npm test -w backend` với `TEST_DATABASE_URL`, `TEST_REDIS_URL`) trên PostgreSQL 17 và Redis ≥ 7 (có `citext`, `pg_trgm`; trong VM `citext` được mô phỏng bằng SQL và `pg_trgm` bị bỏ qua, chỉ ở môi trường thử, không commit);
+Backend với Vault thật; cookie refresh trên trình duyệt thật; giao diện trên trình duyệt thật (mới có test với API giả); gVisor/Gatekeeper/Vault/Grafana trên cụm;
+CI GitHub (chỉ chạy được sau khi chủ repo cho phép push); đo lại hiệu năng với mã có Vault.
 
 ---
 
@@ -90,8 +106,8 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 
 | # | Tiêu chí nghiệm thu |
 |---|---|
-| 4.1 | Từ giao diện: viết mã → nộp → thấy `queued` → `running` → kết quả cuối |
-| 4.2 | Lịch sử nộp bài hiển thị đúng, phân trang |
+| 4.1 | Từ giao diện: viết mã → nộp → thấy `queued` → `running` → kết quả cuối — giao diện có; `frontend/src/App.test.tsx` (API giả) kiểm đăng nhập → bài → nộp → kết quả → lịch sử → đăng xuất; chưa duyệt trên trình duyệt thật |
+| 4.2 | Lịch sử nộp bài hiển thị đúng, phân trang — có trang Lịch sử, test component với API giả; chưa duyệt trên trình duyệt thật |
 | 4.3 | Dừng Redis khi nộp bài → submission vẫn `queued`, khởi động lại → được chấm (outbox) — test tích hợp: relay lỗi Redis thì sự kiện outbox còn nguyên và gửi lại được; **chưa đo trên cụm** (dừng Redis thật) |
 | 4.4 | Nộp > N bài/phút → 429 — ✅ (2026-12-06) `backend/tests/integration/api.test.ts` với Redis dùng ACL `backend` của cụm; N = `SUBMISSION_RATE_LIMIT_PER_MIN` (mặc định 10) |
 | 4.5 | E2E test tự động (Playwright) cho luồng nộp bài |
@@ -104,7 +120,7 @@ Các hạng mục bảo mật nêu trong thuyết minh đề cương: **làm c�
 |---|---|
 | 5.1 | Giảng viên chỉ thấy sinh viên/bài nộp của lớp mình (test phân quyền) — ✅ (2026-12-07) `backend/tests/integration/lecturer-admin.test.ts`: lớp/sinh viên/bài nộp của giảng viên khác → 404, sinh viên → 403 |
 | 5.2 | Thống kê khớp với truy vấn SQL kiểm chứng độc lập — ✅ (2026-12-07) `backend/tests/integration/lecturer-admin.test.ts` (so với truy vấn tính lại từ bảng `submissions`) |
-| 5.3 | Trang admin hiển thị độ dài hàng đợi khớp `LLEN` trên Redis — API `GET /admin/queue` ✅ (2026-12-07, `backend/tests/integration/lecturer-admin.test.ts`, Redis dùng ACL của cụm); **trang giao diện chưa có** |
+| 5.3 | Trang admin hiển thị độ dài hàng đợi khớp `LLEN` trên Redis — API `GET /admin/queue` ✅ (2026-12-07, `backend/tests/integration/lecturer-admin.test.ts`, Redis dùng ACL của cụm); trang giao diện ✅ có (2026-12-09, `frontend/src/pages/AdminPage.tsx`; `frontend/src/pages/staff.test.tsx` với API giả: số hiển thị đúng như API trả); chưa đối chiếu `LLEN` thật qua trình duyệt |
 | 5.4 | Rejudge tạo `attempt` mới và cập nhật kết quả — ✅ (2026-12-07) `backend/tests/integration/lecturer-admin.test.ts`: attempt 2, `job_id` mới đúng hợp đồng, kết quả attempt cũ bị bỏ qua, attempt mới được ghi. Trên cụm (2026-12-07): bài C++ nộp theo lớp → Worker gVisor chấm `accepted` → admin rejudge → Worker chấm lại `attempt=2` `accepted`; `GET /admin/queue` khớp `LLEN` đọc trực tiếp trên Redis; giảng viên khác xem thống kê lớp → 404 |
 
 ## Giai đoạn 6 — Kubernetes, auto-scaling, monitoring
@@ -128,6 +144,6 @@ Minh chứng chi tiết (điều kiện đo, số liệu): `infrastructure/kuber
 | # | Tiêu chí nghiệm thu |
 |---|---|
 | 7.1 | Kết quả k6 thật (JSON/HTML) lưu trong `load-tests/results/` và trích dẫn trong báo cáo — ✅ (2026-12-06) kết quả đo: 300 lượt nộp/10 phút → 301/301 chấm xong, 0 verdict sai, end-to-end p95 25,4 s; duyệt bài p95 < 15 ms (`load-tests/README.md` mục 2.1). Trích dẫn vào báo cáo khi viết báo cáo |
-| 7.2 | So sánh thông lượng chấm bài với 1 Worker vs. auto-scaling (số liệu đo thật) — 🔄 đã đo 5 lượt (`load-tests/README.md` mục 2.2): trên node 2 vCPU, KEDA tối đa 5 Worker chậm hơn 1 Worker và sai verdict; KEDA tối đa 2 Worker dao động mạnh — cần đo thêm |
+| 7.2 | So sánh thông lượng chấm bài với 1 Worker vs. auto-scaling (số liệu đo thật) — ✅ (2026-12-09) ma trận 30 lượt fixed / CPU-HPA / KEDA × tải đều / dồn cuối × 5 lượt, 9.000 bài, 0 verdict sai (`research/results/matrix-30-20261209`, verifier offline đạt). Tính lại độc lập và giới hạn kết luận: `docs/matrix-30-analysis.md` (chỉ mô tả; n = 5, 1 node, tối đa 2 Worker; đo trên commit `f951ff7`, trước Vault/refresh/backoff). Các lượt trước ở `load-tests/README.md` mục 2.2 là lịch sử |
 | 7.3 | Pipeline CI xanh trên PR; image được build tự động — ✅ (2026-12-06) PR #1, run 47606358423: 4/4 job đạt (Frontend & Backend, Grading Worker, Database schema, Docker images: build 3 image, quét Trivy, render manifest) |
 | 7.4 | Không có lỗ hổng mức CRITICAL chưa xử lý trong image — ✅ (2026-12-05) cho 3 image của nhóm: Trivy 0.76.2, CRITICAL 0 (sau khi sửa Dockerfile; ngoại lệ `linux-libc-dev` có lý do), HIGH có bản vá 0; `infrastructure/security/README.md`. Chưa quét image bên thứ ba. CI trên GitHub (2026-12-06, PR #1) cho cùng kết quả: CRITICAL 0 ở cả 3 image |
