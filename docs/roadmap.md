@@ -57,8 +57,12 @@ Với giao diện giảng viên/quản trị và backoff của Worker, đã th�
 lint 0 lỗi, 1 cảnh báo của React Compiler ở `frontend/src/App.tsx` (đọc `ref` lúc render; thử đổi sang `useState` làm cảnh báo tăng lên 5 nên giữ nguyên). Với migration 001, `citext` và `pg_trgm` có thật, không còn mô phỏng.
 Chưa xác nhận số phiên bản Redis (lệnh `INFO server` trong script trả về rỗng; chỉ biết tag image là 8). Không chạy Worker, `ruff`/`pytest` Worker ở lần này.
 
+**Đã thử giao diện trên trình duyệt thật (2026-12-09, trình duyệt tích hợp của app Claude, Backend + Frontend chạy dev trên máy nhóm, PostgreSQL/Redis như trên, không có Worker):**
+7/8 bước của bảng trong [`verification-runbook.md`](verification-runbook.md) đạt, 1 bước đạt một phần. Đạt: (1) đăng ký sinh viên rồi vào thẳng danh sách 31 bài; (2) tải lại trang vẫn đăng nhập (`/auth/refresh` 200), `document.cookie` rỗng, không có token trong `localStorage`; (3) đăng xuất (204) rồi tải lại thì về form đăng nhập (refresh 401); (5) admin đổi vai trò sinh viên → giảng viên (PATCH 200), ô vai trò của chính admin bị khoá; (6) giảng viên tạo lớp (201), thêm sinh viên bằng email (1 thêm, 1 "không tìm thấy"), giao bài có hạn nộp, danh sách lớp hiện "1 sinh viên · 1 bài"; (7) trang Hệ thống/Hàng đợi/Worker/Job lỗi tải được; sau một bài nộp (202, trạng thái "Đang chờ") trang Hàng đợi hiện `pending = 1` (relay đã đẩy job vào Redis thật); (8) khoá tài khoản (có bước xác nhận) rồi đăng nhập bị 401. Đạt một phần: (4) chỉ xác nhận cookie không đọc được từ JavaScript; chưa kiểm tra `SameSite=Strict` và `Path` vì trình duyệt tích hợp không hiện thuộc tính cookie. Không đối chiếu `pending` với `redis-cli LLEN` (chưa chạy lệnh đó).
+Phát hiện khi thử: (a) `npm run db:setup` ở gốc repo hỏng trên Windows vì cú pháp `VAR=value` kiểu Unix, đã sửa bằng `cross-env`, nếu không thì Backend báo `relation "outbox_events" does not exist`; (b) thông báo "không tìm thấy" khi thêm sinh viên đang bị khoá dễ gây hiểu nhầm (mã chỉ tìm tài khoản đang hoạt động); (c) dòng "0 sinh viên · 0 bài" ở đầu trang lớp không tự cập nhật sau khi thêm sinh viên hay giao bài, chỉ đúng sau khi quay lại danh sách lớp; chưa sửa (b), (c). Chỉ thử một cửa sổ rộng 1024×768, chưa thử di động.
+
 **Chưa kiểm chứng, cần chạy lại trên máy của nhóm trước khi ghi ✅:**
-Backend với Vault thật; cookie refresh trên trình duyệt thật; giao diện trên trình duyệt thật (mới có test với API giả); gVisor/Gatekeeper/Vault/Grafana trên cụm;
+Backend với Vault thật; thuộc tính cookie refresh (`SameSite`, `Path`) trên trình duyệt thật; giao diện trên di động; gVisor/Gatekeeper/Vault/Grafana trên cụm;
 CI GitHub (chỉ chạy được sau khi chủ repo cho phép push); đo lại hiệu năng với mã có Vault.
 
 ---
