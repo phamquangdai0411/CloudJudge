@@ -102,3 +102,44 @@ export async function request<T>(
 }
 export const terminal = (status: string) =>
   !['queued', 'running'].includes(status)
+
+export interface SessionGrant {
+  accessToken: string
+  user: { id: string; email: string; fullName: string; role: string }
+}
+const CLIENT_HEADER = { 'X-Requested-With': 'cloudjudge' }
+
+/**
+ * Đổi refresh token (cookie HttpOnly, JS không đọc được) lấy access token mới. Trả null khi không có phiên
+ * (chưa đăng nhập, hết hạn, bị thu hồi) hoặc không kết nối được: người dùng chỉ cần đăng nhập lại.
+ */
+export async function refreshSession(signal?: AbortSignal): Promise<SessionGrant | null> {
+  try {
+    const response = await fetch(API_BASE_URL + '/auth/refresh', {
+      method: 'POST',
+      credentials: 'same-origin',
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+      headers: { Accept: 'application/json', ...CLIENT_HEADER },
+    })
+    if (!response.ok) return null
+    const body = (await response.json()) as Partial<SessionGrant> | null
+    if (!body || typeof body.accessToken !== 'string' || !body.user) return null
+    return { accessToken: body.accessToken, user: body.user }
+  } catch {
+    return null
+  }
+}
+
+/** Đăng xuất phía server (thu hồi refresh token). Lỗi mạng không chặn việc đăng xuất cục bộ. */
+export async function logoutRequest(): Promise<void> {
+  try {
+    await fetch(API_BASE_URL + '/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      signal: AbortSignal.timeout(5000),
+      headers: CLIENT_HEADER,
+    })
+  } catch {
+    /* mất mạng: cookie hết hạn theo thời gian, phiên cục bộ vẫn được xoá */
+  }
+}
