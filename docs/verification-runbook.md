@@ -70,6 +70,7 @@ Ghi chú: mã nguồn vẫn là bản rõ trong job Redis và trong Worker lúc 
 - Diễn tập `docs/demo-script.md` một lần đầy đủ trên cụm; sửa chỗ lệch vào chính tài liệu đó.
 - Đo lại với mã có Vault (mã hóa thêm một lời gọi Vault mỗi bài nộp và mỗi lần relay): dùng cùng giao thức ma trận (`research/results/matrix-30-20261209/README_VI.md`), ghi rõ commit.
   Chưa đo thì giữ ghi chú "chưa đo" trong `docs/matrix-30-analysis.md` mục 7.
+  Bản đo hẹp hơn, làm được trong khoảng 1,5 giờ trên cụm Codespace (A/B `off`/`vault`, 1 Worker, 5 vòng; **không phải** giao thức ma trận): `docs/vault-overhead-measurement.md`.
 
 ## 5. Gửi kết quả
 

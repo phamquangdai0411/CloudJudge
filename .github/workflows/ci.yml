@@ -136,6 +136,7 @@ jobs:
         with: {python-version: '3.13'}
       - run: python -m unittest discover -s qa -p 'test_research*.py'
       - run: python -m unittest discover -s qa -p 'test_survey*.py'
+      - run: python -m unittest discover -s load-tests -p 'test_compare_vault.py'
   rust-results-pilot:
     runs-on: ubuntu-latest
     steps:
