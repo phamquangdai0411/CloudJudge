@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { JudgeError, request, terminal } from './judge-api'
+import { JudgeError, NETWORK_ERROR, request, terminal } from './judge-api'
 afterEach(() => vi.unstubAllGlobals())
 it('sends bearer only to API and keeps JSON submit contract', async () => {
   const fetcher = vi
@@ -45,4 +45,18 @@ it('expires sessions on 401 with a public message', async () => {
   expect(terminal('queued')).toBe(false)
   expect(terminal('running')).toBe(false)
   expect(terminal('compile_error')).toBe(true)
+})
+it('uses the credential reason for 401 on login but the session message elsewhere', async () => {
+  const body = JSON.stringify({ error: { code: 'UNAUTHENTICATED', message: 'Tài khoản không còn hoạt động' } })
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status: 401 })))
+  await expect(request('/auth/login', '', undefined, {})).rejects.toMatchObject({ status: 401, message: 'Tài khoản không còn hoạt động' })
+  await expect(request('/problems', 'token')).rejects.toMatchObject({ status: 401, message: 'Phiên đã hết hạn. Vui lòng đăng nhập lại.' })
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>', { status: 401 })))
+  await expect(request('/auth/login', '', undefined, {})).rejects.toMatchObject({ message: 'Email hoặc mật khẩu không đúng.' })
+})
+it('maps browser network failures to a Vietnamese JudgeError and keeps aborts', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+  await expect(request('/problems', 'token')).rejects.toMatchObject({ status: 0, message: NETWORK_ERROR })
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('aborted', 'AbortError')))
+  await expect(request('/problems', 'token')).rejects.toMatchObject({ name: 'AbortError' })
 })
