@@ -55,7 +55,15 @@ infrastructure/kubernetes/scripts/deploy.sh           # build 3 image + apply (-
 infrastructure/kubernetes/scripts/setup-vault.sh      # Vault Transit (mục 5); lần đầu tạo secrets/vault-init.json
 
 kubectl get pods -n cloudjudge
+```
 
+Tài khoản admin đầu tiên: đặt `ADMIN_EMAIL` và `ADMIN_PASSWORD` (≥ 12 ký tự, ví dụ `openssl rand -base64 18`) trong `.env`
+**trước** khi chạy `create-secrets.sh` (được `deploy.sh` gọi); script đưa chúng vào Secret `cloudjudge-backend` và Backend tự
+tạo admin khi khởi động nếu email đó chưa có (không đổi mật khẩu tài khoản đã tồn tại). Thiếu một trong hai thì không tạo;
+mật khẩu quá ngắn làm script dừng trước khi áp dụng Secret của Backend. Giảng viên: sinh viên tự đăng ký rồi admin đổi role
+ở trang Quản trị → Người dùng.
+
+```bash
 # HTTPS (TLS ở Ingress, chứng chỉ do CA nội bộ của cụm cấp — cert-manager, cluster/tls-issuers.yaml)
 kubectl -n cert-manager get secret cloudjudge-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > cloudjudge-ca.crt
 curl --cacert cloudjudge-ca.crt --resolve cloudjudge.local:443:$(minikube ip) https://cloudjudge.local/api/v1/health
