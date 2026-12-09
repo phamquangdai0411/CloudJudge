@@ -1,0 +1,207 @@
+{
+ "id": "04-submit-c-cpp",
+ "title": "Nộp C và C++ đúng (bài GCD)",
+ "device": {
+  "viewport": {
+   "width": 1280,
+   "height": 800
+  },
+  "deviceScaleFactor": 1
+ },
+ "checks": [
+  {
+   "name": "C lời giải đúng: result panel brought into view by the app after submit",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "C lời giải đúng: exactly one POST /submissions for repeated clicks",
+   "pass": true,
+   "detail": "POST count 1"
+  },
+  {
+   "name": "C lời giải đúng: no polling during 7s after terminal state",
+   "pass": true,
+   "detail": "GET count 0"
+  },
+  {
+   "name": "C lời giải đúng: score/time/memory on screen match API",
+   "pass": true,
+   "detail": "Điểm: 100 | Thời gian: 110 ms | Bộ nhớ: 4612 KiB"
+  },
+  {
+   "name": "C lời giải đúng: per-test rows match API (5)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "C lời giải đúng: API detail has no source code / hidden test data",
+   "pass": true,
+   "detail": "id,problemId,problemSlug,language,status,score,passedCount,totalCount,maxTimeMs,maxMemoryKb,attempt,createdAt,startedAt,finishedAt,compileOutput,systemMessage,testResults"
+  },
+  {
+   "name": "C correct solution → Đúng (AC)",
+   "pass": true,
+   "detail": "Kết quả: Đúng"
+  },
+  {
+   "name": "C++ lời giải đúng: result panel brought into view by the app after submit",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "C++ lời giải đúng: exactly one POST /submissions for repeated clicks",
+   "pass": true,
+   "detail": "POST count 1"
+  },
+  {
+   "name": "C++ lời giải đúng: no polling during 7s after terminal state",
+   "pass": true,
+   "detail": "GET count 0"
+  },
+  {
+   "name": "C++ lời giải đúng: score/time/memory on screen match API",
+   "pass": true,
+   "detail": "Điểm: 100 | Thời gian: 80 ms | Bộ nhớ: 7004 KiB"
+  },
+  {
+   "name": "C++ lời giải đúng: per-test rows match API (5)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "C++ lời giải đúng: API detail has no source code / hidden test data",
+   "pass": true,
+   "detail": "id,problemId,problemSlug,language,status,score,passedCount,totalCount,maxTimeMs,maxMemoryKb,attempt,createdAt,startedAt,finishedAt,compileOutput,systemMessage,testResults"
+  },
+  {
+   "name": "C++ correct solution → Đúng (AC)",
+   "pass": true,
+   "detail": "Kết quả: Đúng"
+  },
+  {
+   "name": "C/C++ submissions recorded with their language",
+   "pass": true,
+   "detail": "c/cpp"
+  },
+  {
+   "name": "no HTTP 5xx from API during scenario",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no uncaught page errors",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "notes": [],
+ "console": [],
+ "network": [
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems/gcd",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/submissions",
+   "status": 202
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/submissions",
+   "status": 202
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  }
+ ],
+ "states": [
+  {
+   "label": "C lời giải đúng",
+   "language": "c",
+   "submissionId": "298fbfc5-b8da-42a0-b44c-05886c569606",
+   "transitions": [
+    {
+     "tMs": 30,
+     "text": "Kết quả: Đang chấm"
+    },
+    {
+     "tMs": 1283,
+     "text": "Kết quả: Đúng"
+    }
+   ],
+   "apiCreateStatus": 202
+  },
+  {
+   "label": "C++ lời giải đúng",
+   "language": "cpp",
+   "submissionId": "55247bf9-d392-49c7-8186-b78aa7dcb83e",
+   "transitions": [
+    {
+     "tMs": 8,
+     "text": "Kết quả: Đang chấm"
+    },
+    {
+     "tMs": 2992,
+     "text": "Kết quả: Đúng"
+    }
+   ],
+   "apiCreateStatus": 202
+  }
+ ],
+ "dialogs": [],
+ "shotN": 4,
+ "screenshots": [
+  "screenshots/04-submit-c-cpp/01-c-loi-giai-dung-dang-cham.png",
+  "screenshots/04-submit-c-cpp/02-c-loi-giai-dung-ket-qua.png",
+  "screenshots/04-submit-c-cpp/03-cpp-loi-giai-dung-dang-cham.png",
+  "screenshots/04-submit-c-cpp/04-cpp-loi-giai-dung-ket-qua.png"
+ ],
+ "durationS": 48.663,
+ "video": "videos/04-submit-c-cpp.webm",
+ "scriptError": null
+}

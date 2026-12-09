@@ -1,0 +1,83 @@
+{
+ "base": "https://cloudjudge.local:18443",
+ "browser": "chrome 150.0.7871.101 headless",
+ "startedAt": "2026-12-09T00:13:49.297Z",
+ "scenarios": [
+  {
+   "id": "01-login-logout",
+   "title": "Đăng nhập đúng/sai, phiên không hợp lệ, đăng xuất",
+   "durationS": 28.02,
+   "video": "videos/01-login-logout.webm",
+   "pass": 16,
+   "fail": 0,
+   "limitations": []
+  },
+  {
+   "id": "02-problems",
+   "title": "Danh sách → chi tiết → ví dụ, giới hạn; loading/rỗng/lỗi",
+   "durationS": 24.739,
+   "video": "videos/02-problems.webm",
+   "pass": 20,
+   "fail": 0,
+   "limitations": [
+    "statement shown as plain text with raw Markdown markers (## / ```)",
+    "no search/filter control in Web UI (API supports ?search=&difficulty=)"
+   ]
+  },
+  {
+   "id": "03-submit-python-ac",
+   "title": "Nộp Python đúng → trạng thái → AC",
+   "durationS": 21.438,
+   "video": "videos/03-submit-python-ac.webm",
+   "pass": 11,
+   "fail": 0,
+   "limitations": []
+  },
+  {
+   "id": "04-submit-c-cpp",
+   "title": "Nộp C và C++ đúng (bài GCD)",
+   "durationS": 43.899,
+   "video": "videos/04-submit-c-cpp.webm",
+   "pass": 17,
+   "fail": 0,
+   "limitations": []
+  },
+  {
+   "id": "05-wa-and-compile-error",
+   "title": "Sai đáp án và lỗi biên dịch",
+   "durationS": 37.93,
+   "video": "videos/05-wa-and-compile-error.webm",
+   "pass": 19,
+   "fail": 0,
+   "limitations": []
+  },
+  {
+   "id": "06-history-and-access",
+   "title": "Lịch sử, chi tiết, reload và quyền truy cập chéo",
+   "durationS": 36.86,
+   "video": "videos/06-history-and-access.webm",
+   "pass": 16,
+   "fail": 0,
+   "limitations": []
+  },
+  {
+   "id": "07-mobile",
+   "title": "Luồng chính trên viewport điện thoại (mobile emulation 390×844)",
+   "durationS": 25.889,
+   "video": "videos/07-mobile.webm",
+   "pass": 18,
+   "fail": 0,
+   "limitations": []
+  },
+  {
+   "id": "08-tablet-layout",
+   "title": "Bố cục tablet 820×1180 (ảnh chụp, không quay video)",
+   "durationS": 3.216,
+   "video": null,
+   "pass": 6,
+   "fail": 0,
+   "limitations": []
+  }
+ ],
+ "finishedAt": "2026-12-09T00:17:33.441Z"
+}

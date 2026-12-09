@@ -1,0 +1,26 @@
+{
+ "base": "https://cloudjudge.local:18443",
+ "browser": "chrome 150.0.7871.101 headless",
+ "startedAt": "2026-12-09T00:17:55.263Z",
+ "scenarios": [
+  {
+   "id": "04-submit-c-cpp",
+   "title": "Nộp C và C++ đúng (bài GCD)",
+   "durationS": 48.663,
+   "video": "videos/04-submit-c-cpp.webm",
+   "pass": 17,
+   "fail": 0,
+   "limitations": []
+  },
+  {
+   "id": "05-wa-and-compile-error",
+   "title": "Sai đáp án và lỗi biên dịch",
+   "durationS": 38.817,
+   "video": "videos/05-wa-and-compile-error.webm",
+   "pass": 19,
+   "fail": 0,
+   "limitations": []
+  }
+ ],
+ "finishedAt": "2026-12-09T00:19:23.793Z"
+}

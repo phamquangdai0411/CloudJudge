@@ -1,0 +1,178 @@
+{
+ "id": "01-login-logout",
+ "title": "Đăng nhập đúng/sai, phiên không hợp lệ, đăng xuất",
+ "device": {
+  "viewport": {
+   "width": 1280,
+   "height": 800
+  },
+  "deviceScaleFactor": 1
+ },
+ "checks": [
+  {
+   "name": "login form shown without session",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "keyboard Tab reaches email input",
+   "pass": true,
+   "detail": "email"
+  },
+  {
+   "name": "focused input has visible focus indicator",
+   "pass": true,
+   "detail": "{\"outline\":\"auto 1px\",\"shadow\":\"none\"}"
+  },
+  {
+   "name": "empty form does not call API (native required validation)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "wrong password shows credential error (not session-expired text)",
+   "pass": true,
+   "detail": "Email hoặc mật khẩu không đúng"
+  },
+  {
+   "name": "still on login screen after wrong password",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "unknown email shows same generic credential error",
+   "pass": true,
+   "detail": "Email hoặc mật khẩu không đúng"
+  },
+  {
+   "name": "correct login shows problem list and nav",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "error banner cleared after successful login",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "logout returns to login form",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "password field empty after logout",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "reload without stored session requires login again",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "API without token returns 401",
+   "pass": true,
+   "detail": "401"
+  },
+  {
+   "name": "invalid/expired session returns to login with message",
+   "pass": true,
+   "detail": "Phiên đã hết hạn. Vui lòng đăng nhập lại."
+  },
+  {
+   "name": "no HTTP 5xx from API during scenario",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no uncaught page errors",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "notes": [
+  "Invalid-session step: the test replaced the Authorization header with a non-JWT value; the real backend answered 401."
+ ],
+ "console": [
+  {
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 401 ()"
+  },
+  {
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 401 ()"
+  },
+  {
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 401 ()"
+  },
+  {
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 401 ()"
+  }
+ ],
+ "network": [
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 401
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 401
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions",
+   "status": 401
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions?page=1",
+   "status": 401
+  }
+ ],
+ "states": [],
+ "dialogs": [],
+ "shotN": 4,
+ "screenshots": [
+  "screenshots/01-login-logout/01-dang-nhap.png",
+  "screenshots/01-login-logout/02-sai-mat-khau.png",
+  "screenshots/01-login-logout/03-sau-dang-nhap.png",
+  "screenshots/01-login-logout/04-phien-khong-hop-le.png"
+ ],
+ "durationS": 28.02,
+ "video": "videos/01-login-logout.webm",
+ "scriptError": null
+}

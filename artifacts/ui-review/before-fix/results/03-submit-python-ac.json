@@ -1,0 +1,133 @@
+{
+ "id": "03-submit-python-ac",
+ "title": "Nộp Python đúng → trạng thái → AC",
+ "device": {
+  "viewport": {
+   "width": 1280,
+   "height": 800
+  },
+  "deviceScaleFactor": 1
+ },
+ "checks": [
+  {
+   "name": "Python lời giải đúng: exactly one POST /submissions for repeated clicks",
+   "pass": true,
+   "detail": "POST count 1"
+  },
+  {
+   "name": "Python lời giải đúng: no polling during 7s after terminal state",
+   "pass": true,
+   "detail": "GET count 0"
+  },
+  {
+   "name": "Python lời giải đúng: score/time/memory on screen match API",
+   "pass": true,
+   "detail": "Điểm: 100 | Thời gian: 110 ms | Bộ nhớ: 14240 KiB"
+  },
+  {
+   "name": "Python lời giải đúng: per-test rows match API (3)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Python lời giải đúng: API detail has no source code / hidden test data",
+   "pass": true,
+   "detail": "id,problemId,problemSlug,language,status,score,passedCount,totalCount,maxTimeMs,maxMemoryKb,attempt,createdAt,startedAt,finishedAt,compileOutput,systemMessage,testResults"
+  },
+  {
+   "name": "Python correct solution → Đúng (AC)",
+   "pass": true,
+   "detail": "Kết quả: Đúng / accepted"
+  },
+  {
+   "name": "intermediate queued/running state observed on screen",
+   "pass": true,
+   "detail": "Kết quả: Đang chờ → Kết quả: Đang chấm → Kết quả: Đúng"
+  },
+  {
+   "name": "AC score is 100",
+   "pass": true,
+   "detail": "100"
+  },
+  {
+   "name": "no HTTP 5xx from API during scenario",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no uncaught page errors",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "notes": [],
+ "console": [],
+ "network": [
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=2",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems/sample-sum",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/submissions",
+   "status": 202
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  }
+ ],
+ "states": [
+  {
+   "label": "Python lời giải đúng",
+   "language": "python",
+   "submissionId": "952fa90f-88f3-4cae-bed7-f443339d842c",
+   "transitions": [
+    {
+     "tMs": 7,
+     "text": "Kết quả: Đang chờ"
+    },
+    {
+     "tMs": 1046,
+     "text": "Kết quả: Đang chấm"
+    },
+    {
+     "tMs": 2500,
+     "text": "Kết quả: Đúng"
+    }
+   ],
+   "apiCreateStatus": 202
+  }
+ ],
+ "dialogs": [],
+ "durationS": 18.02,
+ "video": "videos/03-submit-python-ac.webm",
+ "scriptError": null
+}

@@ -1,0 +1,97 @@
+{
+ "id": "06-history-and-access",
+ "title": "Lịch sử, chi tiết, reload và quyền truy cập chéo",
+ "device": {
+  "viewport": {
+   "width": 1280,
+   "height": 800
+  },
+  "deviceScaleFactor": 1
+ },
+ "checks": [
+  {
+   "name": "history lists own submissions",
+   "pass": true,
+   "detail": "5 rows"
+  },
+  {
+   "name": "history detail shows result panel for selected submission",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "history still readable after reload + login",
+   "pass": true,
+   "detail": "5"
+  },
+  {
+   "name": "scenario completed without script error",
+   "pass": false,
+   "detail": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('heading', { name: 'Bài tập', level: 1 }) to be visible\u001b[22m\n"
+  },
+  {
+   "name": "no HTTP 5xx from API during scenario",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no uncaught page errors",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "notes": [],
+ "console": [],
+ "network": [
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions?page=1",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions?page=1",
+   "status": 200
+  }
+ ],
+ "states": [],
+ "dialogs": [],
+ "durationS": 29.98,
+ "video": "videos/06-history-and-access.webm",
+ "scriptError": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('heading', { name: 'Bài tập', level: 1 }) to be visible\u001b[22m\n"
+}

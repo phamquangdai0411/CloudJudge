@@ -1,0 +1,180 @@
+{
+ "id": "07-mobile",
+ "title": "Luồng chính trên viewport điện thoại (mobile emulation 390×844)",
+ "device": {
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "deviceScaleFactor": 2,
+  "isMobile": true,
+  "hasTouch": true
+ },
+ "checks": [
+  {
+   "name": "login: no horizontal overflow",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "list: no horizontal overflow",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "header nav fully inside viewport",
+   "pass": true,
+   "detail": "{\"x\":301.8125,\"y\":18,\"width\":72.1875,\"height\":24}"
+  },
+  {
+   "name": "header nav touch target ≥ 24px tall",
+   "pass": true,
+   "detail": "24"
+  },
+  {
+   "name": "mobile: detail brought into view after tap",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "detail: no horizontal overflow",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Mobile: nộp Python đúng: result panel brought into view by the app after submit",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Mobile: nộp Python đúng: exactly one POST /submissions for repeated clicks",
+   "pass": true,
+   "detail": "POST count 1"
+  },
+  {
+   "name": "Mobile: nộp Python đúng: no polling during 7s after terminal state",
+   "pass": true,
+   "detail": "GET count 0"
+  },
+  {
+   "name": "Mobile: nộp Python đúng: score/time/memory on screen match API",
+   "pass": true,
+   "detail": "Điểm: 100 | Thời gian: 80 ms | Bộ nhớ: 14296 KiB"
+  },
+  {
+   "name": "Mobile: nộp Python đúng: per-test rows match API (3)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Mobile: nộp Python đúng: API detail has no source code / hidden test data",
+   "pass": true,
+   "detail": "id,problemId,problemSlug,language,status,score,passedCount,totalCount,maxTimeMs,maxMemoryKb,attempt,createdAt,startedAt,finishedAt,compileOutput,systemMessage,testResults"
+  },
+  {
+   "name": "mobile submit → Đúng (AC)",
+   "pass": true,
+   "detail": "Kết quả: Đúng"
+  },
+  {
+   "name": "result: no horizontal overflow",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "result reload button inside viewport width",
+   "pass": true,
+   "detail": "{\"x\":37,\"y\":854.34375,\"width\":97.796875,\"height\":24}"
+  },
+  {
+   "name": "history: no horizontal overflow",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "no HTTP 5xx from API during scenario",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no uncaught page errors",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "notes": [],
+ "console": [],
+ "network": [
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=2",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems/sample-sum",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/submissions",
+   "status": 202
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions?page=1",
+   "status": 200
+  }
+ ],
+ "states": [
+  {
+   "label": "Mobile: nộp Python đúng",
+   "language": "python",
+   "submissionId": "ea6bb6ce-12d4-40ce-a895-7278f56a5420",
+   "transitions": [
+    {
+     "tMs": 6,
+     "text": "Kết quả: Đang chờ"
+    },
+    {
+     "tMs": 499,
+     "text": "Kết quả: Đúng"
+    }
+   ],
+   "apiCreateStatus": 202
+  }
+ ],
+ "dialogs": [],
+ "shotN": 6,
+ "screenshots": [
+  "screenshots/07-mobile/01-dang-nhap.png",
+  "screenshots/07-mobile/02-danh-sach.png",
+  "screenshots/07-mobile/03-chi-tiet-de.png",
+  "screenshots/07-mobile/04-mobile-nop-python-dung-dang-cham.png",
+  "screenshots/07-mobile/05-mobile-nop-python-dung-ket-qua.png",
+  "screenshots/07-mobile/06-lich-su.png"
+ ],
+ "durationS": 25.889,
+ "video": "videos/07-mobile.webm",
+ "scriptError": null
+}

@@ -1,0 +1,64 @@
+{
+ "base": "https://cloudjudge.local:18443",
+ "browser": "chrome 150.0.7871.101 headless",
+ "startedAt": "2026-12-08T23:54:45.888Z",
+ "scenarios": [
+  {
+   "id": "02-problems",
+   "title": "Danh sách → chi tiết → ví dụ, giới hạn; loading/rỗng/lỗi",
+   "durationS": 21.517,
+   "video": "videos/02-problems.webm",
+   "pass": 16,
+   "fail": 3
+  },
+  {
+   "id": "03-submit-python-ac",
+   "title": "Nộp Python đúng → trạng thái → AC",
+   "durationS": 18.02,
+   "video": "videos/03-submit-python-ac.webm",
+   "pass": 10,
+   "fail": 0
+  },
+  {
+   "id": "04-submit-c-cpp",
+   "title": "Nộp C và C++ đúng (bài GCD)",
+   "durationS": 36.946,
+   "video": "videos/04-submit-c-cpp.webm",
+   "pass": 15,
+   "fail": 0
+  },
+  {
+   "id": "05-wa-and-compile-error",
+   "title": "Sai đáp án và lỗi biên dịch",
+   "durationS": 31.765,
+   "video": "videos/05-wa-and-compile-error.webm",
+   "pass": 17,
+   "fail": 0
+  },
+  {
+   "id": "06-history-and-access",
+   "title": "Lịch sử, chi tiết, reload và quyền truy cập chéo",
+   "durationS": 29.98,
+   "video": "videos/06-history-and-access.webm",
+   "pass": 5,
+   "fail": 1
+  },
+  {
+   "id": "07-mobile",
+   "title": "Luồng chính trên viewport điện thoại (mobile emulation 390×844)",
+   "durationS": 37.516,
+   "video": "videos/07-mobile.webm",
+   "pass": 6,
+   "fail": 1
+  },
+  {
+   "id": "08-tablet-layout",
+   "title": "Bố cục tablet 820×1180 (ảnh chụp, không quay video)",
+   "durationS": 3.856,
+   "video": null,
+   "pass": 6,
+   "fail": 0
+  }
+ ],
+ "finishedAt": "2026-12-08T23:57:48.055Z"
+}

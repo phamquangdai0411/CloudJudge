@@ -1,0 +1,78 @@
+{
+ "id": "08-tablet-layout",
+ "title": "Bố cục tablet 820×1180 (ảnh chụp, không quay video)",
+ "device": {
+  "viewport": {
+   "width": 820,
+   "height": 1180
+  },
+  "deviceScaleFactor": 1,
+  "isMobile": true,
+  "hasTouch": true
+ },
+ "checks": [
+  {
+   "name": "tablet login: no horizontal overflow",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet list: no horizontal overflow",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet detail: no horizontal overflow",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet result: no horizontal overflow",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "no HTTP 5xx from API during scenario",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no uncaught page errors",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "notes": [],
+ "console": [],
+ "network": [
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems/gcd",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  }
+ ],
+ "states": [],
+ "dialogs": [],
+ "durationS": 3.856,
+ "scriptError": null
+}

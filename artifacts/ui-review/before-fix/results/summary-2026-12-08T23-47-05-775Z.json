@@ -1,0 +1,16 @@
+{
+ "base": "https://cloudjudge.local:18443",
+ "browser": "chrome 150.0.7871.101 headless",
+ "startedAt": "2026-12-08T23:47:05.775Z",
+ "scenarios": [
+  {
+   "id": "01-login-logout",
+   "title": "Đăng nhập đúng/sai, phiên không hợp lệ, đăng xuất",
+   "durationS": 37.139,
+   "video": "videos/01-login-logout.webm",
+   "pass": 10,
+   "fail": 4
+  }
+ ],
+ "finishedAt": "2026-12-08T23:47:45.265Z"
+}

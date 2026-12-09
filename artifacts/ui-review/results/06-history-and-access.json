@@ -1,0 +1,224 @@
+{
+ "id": "06-history-and-access",
+ "title": "Lịch sử, chi tiết, reload và quyền truy cập chéo",
+ "device": {
+  "viewport": {
+   "width": 1280,
+   "height": 800
+  },
+  "deviceScaleFactor": 1
+ },
+ "checks": [
+  {
+   "name": "history lists own submissions",
+   "pass": true,
+   "detail": "20 rows"
+  },
+  {
+   "name": "history: selected submission detail brought into view by the app",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "history detail shows result panel for selected submission",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "history still readable after reload + login",
+   "pass": true,
+   "detail": "20"
+  },
+  {
+   "name": "B's history does not show A's submissions",
+   "pass": true,
+   "detail": "0 rows"
+  },
+  {
+   "name": "B nộp Python: result panel brought into view by the app after submit",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "B nộp Python: exactly one POST /submissions for repeated clicks",
+   "pass": true,
+   "detail": "POST count 1"
+  },
+  {
+   "name": "B nộp Python: no polling during 7s after terminal state",
+   "pass": true,
+   "detail": "GET count 0"
+  },
+  {
+   "name": "B nộp Python: score/time/memory on screen match API",
+   "pass": true,
+   "detail": "Điểm: 100 | Thời gian: 70 ms | Bộ nhớ: 14300 KiB"
+  },
+  {
+   "name": "B nộp Python: per-test rows match API (3)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "B nộp Python: API detail has no source code / hidden test data",
+   "pass": true,
+   "detail": "id,problemId,problemSlug,language,status,score,passedCount,totalCount,maxTimeMs,maxMemoryKb,attempt,createdAt,startedAt,finishedAt,compileOutput,systemMessage,testResults"
+  },
+  {
+   "name": "B history now shows exactly its own 1 submission",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "B requesting A's submission gets 404 from backend",
+   "pass": true,
+   "detail": "404"
+  },
+  {
+   "name": "UI shows not-found/no-permission message, no data of A",
+   "pass": true,
+   "detail": "Không tìm thấy dữ liệu hoặc bạn không có quyền truy cập."
+  },
+  {
+   "name": "no HTTP 5xx from API during scenario",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no uncaught page errors",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "notes": [
+  "Cross-access UI step tampers the request URL in the browser (as a malicious user could); authorisation is decided by the real backend."
+ ],
+ "console": [
+  {
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 404 ()"
+  }
+ ],
+ "network": [
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions?page=1",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=2",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems/sample-sum",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/submissions",
+   "status": 202
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 404
+  }
+ ],
+ "states": [
+  {
+   "label": "B nộp Python",
+   "language": "python",
+   "submissionId": "1cf67a77-2400-4ec3-811c-77697081b6ab",
+   "transitions": [
+    {
+     "tMs": 6,
+     "text": "Kết quả: Đang chờ"
+    },
+    {
+     "tMs": 320,
+     "text": "Kết quả: Đúng"
+    }
+   ],
+   "apiCreateStatus": 202
+  }
+ ],
+ "dialogs": [],
+ "shotN": 5,
+ "screenshots": [
+  "screenshots/06-history-and-access/01-lich-su.png",
+  "screenshots/06-history-and-access/02-chi-tiet-bai-nop.png",
+  "screenshots/06-history-and-access/03-b-nop-python-dang-cham.png",
+  "screenshots/06-history-and-access/04-b-nop-python-ket-qua.png",
+  "screenshots/06-history-and-access/05-truy-cap-cheo-bi-tu-choi.png"
+ ],
+ "durationS": 36.86,
+ "video": "videos/06-history-and-access.webm",
+ "scriptError": null
+}
