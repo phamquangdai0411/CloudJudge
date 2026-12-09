@@ -673,7 +673,7 @@
     },
     {
       "type": "row",
-      "title": "Chấm bài",
+      "title": "HTTP Backend theo route (prom-client)",
       "id": 16,
       "collapsed": false,
       "gridPos": {
@@ -685,9 +685,177 @@
     },
     {
       "type": "timeseries",
+      "title": "Request rate theo route",
+      "description": "Đo trong Backend (/metrics, PodMonitor backend); bỏ health probe",
+      "id": 17,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (method, route) (rate(cloudjudge_http_requests_total{route!~\"/health/.*|/metrics\"}[1m]))",
+          "legendFormat": "{{method}} {{route}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Latency p95 theo route",
+      "description": "Thời gian Backend xử lý (không gồm Ingress). Giá trị nội suy từ histogram, cửa sổ 5 phút",
+      "id": 18,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, method, route) (rate(cloudjudge_http_request_duration_seconds_bucket{route!~\"/health/.*|/metrics\"}[5m])))",
+          "legendFormat": "p95 {{method}} {{route}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Lỗi 5xx theo route",
+      "description": "503 khi PostgreSQL hoặc Vault không sẵn sàng",
+      "id": 19,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (route, status) (rate(cloudjudge_http_requests_total{status=~\"5..\"}[1m]))",
+          "legendFormat": "{{status}} {{route}}"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Chấm bài",
+      "id": 20,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 41
+      }
+    },
+    {
+      "type": "timeseries",
       "title": "Thông lượng chấm (job/phút) theo verdict",
       "description": "",
-      "id": 17,
+      "id": 21,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -696,7 +864,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 33
+        "y": 42
       },
       "fieldConfig": {
         "defaults": {
@@ -739,7 +907,7 @@
       "type": "timeseries",
       "title": "Thời gian chấm một job",
       "description": "Biên dịch + chạy mọi test trong sandbox",
-      "id": 18,
+      "id": 22,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -748,7 +916,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 33
+        "y": 42
       },
       "fieldConfig": {
         "defaults": {
@@ -800,7 +968,7 @@
       "type": "timeseries",
       "title": "End-to-end (job creation -> completed delivery)",
       "description": "Includes queue/retries; duplicate deliveries may count twice. Exact per-submission latency comes from DB.",
-      "id": 19,
+      "id": 23,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -809,7 +977,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 41
+        "y": 50
       },
       "fieldConfig": {
         "defaults": {
@@ -860,20 +1028,20 @@
     {
       "type": "row",
       "title": "Tài nguyên",
-      "id": 20,
+      "id": 24,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 49
+        "y": 58
       }
     },
     {
       "type": "timeseries",
       "title": "CPU theo Pod",
       "description": "",
-      "id": 21,
+      "id": 25,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -882,7 +1050,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 50
+        "y": 59
       },
       "fieldConfig": {
         "defaults": {
@@ -925,7 +1093,7 @@
       "type": "timeseries",
       "title": "RAM theo Pod",
       "description": "",
-      "id": 22,
+      "id": 26,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -934,7 +1102,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 50
+        "y": 59
       },
       "fieldConfig": {
         "defaults": {
@@ -977,7 +1145,7 @@
       "type": "timeseries",
       "title": "CPU node (toàn máy)",
       "description": "",
-      "id": 23,
+      "id": 27,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -986,7 +1154,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 50
+        "y": 59
       },
       "fieldConfig": {
         "defaults": {

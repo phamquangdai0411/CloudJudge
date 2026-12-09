@@ -64,7 +64,7 @@ Metric của Worker:
 | `cloudjudge_worker_requeued_jobs_total` | counter | Job trả lại `pending` vì lỗi bất ngờ (NACK) |
 | `cloudjudge_worker_busy` | gauge | 1 khi đang chấm |
 
-Chưa có: metric theo route của Backend (`/metrics` bằng prom-client) — thuộc phần Backend (Công).
+Metric theo route của Backend (`/metrics`, prom-client): PodMonitor `backend` (`prometheus/podmonitors.yaml`), hàng "HTTP Backend theo route" trong dashboard — target UP trên cụm 2026-12-09.
 Request rate/latency hiện đo tại Ingress, đủ cho tiêu chí 6.4.
 
 Lưu ý khi đọc: KEDA xoá Pod Worker khi rảnh nên counter reset theo vòng đời Pod — dashboard dùng
