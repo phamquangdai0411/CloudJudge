@@ -8,6 +8,8 @@ export interface Problem {
   allowedLanguages: Language[]
   timeLimitMs: number
   memoryLimitKb: number
+  tags?: string[]
+  outputLimitKb?: number
   statementMd?: string
   samples?: { order: number; input: string; expectedOutput: string }[]
 }
@@ -19,6 +21,9 @@ export interface Submission {
   score: number | null
   maxTimeMs: number | null
   maxMemoryKb: number | null
+  passedCount?: number | null
+  totalCount?: number | null
+  createdAt?: string
   compileOutput?: string | null
   systemMessage?: string | null
   testResults?: {

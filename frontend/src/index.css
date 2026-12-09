@@ -1,46 +1,407 @@
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+@import '@fontsource/be-vietnam-pro/800.css';
 @import 'tailwindcss';
 
+/* Design tokens (Tailwind v4 generates utilities such as bg-brand, text-ink, border-line, shadow-soft). */
 @theme {
-  --font-sans:
-    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-    sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: 'Be Vietnam Pro', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, 'Liberation Mono', monospace;
+
+  --color-cloud: #f0f7ff; /* page background */
+  --color-brand: #2563eb; /* buttons, accents */
+  --color-brand-hover: #1d4ed8; /* hover; also text on brand-soft for contrast */
+  --color-brand-soft: #dbeafe;
+  --color-ink: #102a43; /* main text */
+  --color-muted: #486581; /* secondary text, ≥ 4.5:1 on white and cloud */
+  --color-line: #d3e4f8; /* light blue borders */
+  --color-bolt: #facc15; /* lightning accent */
+  --color-editor: #0f1b2d;
+
+  --radius-card: 1rem;
+  --shadow-soft: 0 1px 2px rgb(16 42 67 / 0.04), 0 6px 20px rgb(37 99 235 / 0.07);
+  --shadow-lifted: 0 18px 48px rgb(37 99 235 / 0.14);
 }
 
 html {
   color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 420px at 15% -10%, #dbeafe 0%, transparent 60%),
+    radial-gradient(900px 360px at 100% 0%, #e0f2fe 0%, transparent 55%),
+    var(--color-cloud);
+  background-attachment: fixed;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.55;
 }
 
 @layer base {
-  button {
+  button,
+  a,
+  select,
+  [role='tab'] {
     cursor: pointer;
   }
-  button:disabled {
+  button:disabled,
+  select:disabled {
     cursor: not-allowed;
-    opacity: 0.5;
   }
-  input,
-  select,
-  textarea {
-    display: block;
-    width: 100%;
-    border: 1px solid #cbd5e1;
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
     border-radius: 0.5rem;
-    padding: 0.65rem;
-    margin: 0.4rem 0 1rem;
   }
-  pre {
-    overflow-wrap: anywhere;
+  ::selection {
+    background: #bfdbfe;
   }
-  button:focus-visible,
-  a:focus-visible {
-    outline: 2px solid #2563eb;
-    outline-offset: 3px;
+  /* Code must show exactly what was typed: no programming ligatures (<< must not become ≪). */
+  code,
+  pre,
+  kbd,
+  samp,
+  textarea,
+  .font-mono {
+    font-variant-ligatures: none;
+    font-feature-settings:
+      'liga' 0,
+      'calt' 0;
   }
 }
-.primary {
-  border-radius: 0.5rem;
-  background: #0f172a;
-  color: white;
-  padding: 0.65rem 1.2rem;
+
+/* Component classes live in the components layer so Tailwind utilities (pl-10, w-auto, text-right…) can override them. */
+@layer components {
+.field {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: #fff;
+  color: var(--color-ink);
+  padding: 0.6rem 0.85rem;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.field::placeholder {
+  color: #6b84a0;
+}
+.field:hover {
+  border-color: #a9c8ef;
+}
+.field:focus,
+.field:focus-visible {
+  outline: none;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 0.25);
+}
+input[type='search']::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+  color: var(--color-brand);
+}
+.btn-link:hover {
+  color: var(--color-brand-hover);
+  text-decoration: underline;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -4rem;
+  z-index: 50;
+  border-radius: 0.75rem;
+  background: var(--color-brand);
+  color: #fff;
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+.banner {
+  background: linear-gradient(120deg, #dbeafe 0%, #eff6ff 55%, #e0f2fe 100%);
+}
+
+/* Tables: compact desktop data tables. */
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.data-table th {
+  background: var(--color-cloud);
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: left;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.data-table td {
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid #e6eff9;
+  vertical-align: middle;
+}
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.data-table tbody tr:hover td {
+  background: #f6faff;
+}
+.data-table tbody tr.is-selected td {
+  background: #eaf2ff;
+}
+.data-table tbody tr.is-selected td:first-child {
+  box-shadow: inset 4px 0 0 var(--color-brand);
+}
+
+/* Problem statements rendered from Markdown (React elements only). */
+.markdown {
+  color: var(--color-ink);
+}
+.markdown > * + * {
+  margin-top: 0.75rem;
+}
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  margin-top: 1.4rem;
+}
+.markdown h2 {
+  font-size: 1.2rem;
+}
+.markdown h3 {
+  font-size: 1.05rem;
+}
+.markdown h3::before,
+.markdown h2::before {
+  content: '';
+  width: 4px;
+  height: 1.1em;
+  border-radius: 4px;
+  background: var(--color-brand);
+}
+.markdown ul,
+.markdown ol {
+  padding-left: 1.4rem;
+}
+.markdown ul {
+  list-style: disc;
+}
+.markdown ol {
+  list-style: decimal;
+}
+.markdown code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: #eaf2ff;
+  color: #12355b;
+  border-radius: 0.35rem;
+  padding: 0.05rem 0.35rem;
+}
+.markdown .table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+}
+.markdown table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.markdown th,
+.markdown td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--color-line);
+}
+.markdown th {
+  background: var(--color-cloud);
+  font-weight: 700;
+}
+.markdown tr:last-child td {
+  border-bottom: 0;
+}
+
+.code-block {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  background: #f4f8fd;
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  white-space: pre;
+}
+.code-block code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* Code editor: textarea over a highlighted copy; both share exact metrics. */
+.editor {
+  display: flex;
+  height: clamp(18rem, 52vh, 34rem);
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: var(--color-editor);
+  border: 1px solid #1e3a5f;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.editor:focus-within {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+.editor-gutter {
+  flex: none;
+  min-width: 3rem;
+  overflow: hidden;
+  padding: 0.75rem 0.6rem 0.75rem 0;
+  text-align: right;
+  color: #7f93ad;
+  background: #0b1626;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.editor-body {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.editor-highlight,
+.editor-input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0.75rem;
+  border: 0;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  tab-size: 4;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.editor-highlight {
+  overflow: hidden;
+  color: #e2e8f0;
+  pointer-events: none;
+}
+.editor-input {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  overflow: auto;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: #f8fafc;
+  outline: none;
+}
+.editor-input::placeholder {
+  color: #8aa0bb;
+  -webkit-text-fill-color: #8aa0bb;
+}
+.editor-input::selection {
+  background: rgb(96 165 250 / 0.35);
+}
+.tok-keyword {
+  color: #93c5fd;
+}
+.tok-type {
+  color: #c4b5fd;
+}
+.tok-builtin {
+  color: #67e8f9;
+}
+.tok-string {
+  color: #86efac;
+}
+.tok-number {
+  color: #fcd34d;
+}
+.tok-comment {
+  color: #94a3b8;
+  font-style: italic;
+}
+.tok-preprocessor {
+  color: #f9a8d4;
+}
+
+/* Desktop workspace: statement scrolls inside its column so the editor stays visible. */
+@media (min-width: 64rem) {
+  .workspace-pane {
+    position: sticky;
+    top: 5rem;
+    max-height: calc(100vh - 6.5rem);
+    overflow: auto;
+  }
+}
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #e6effa 0%, #f3f8fe 50%, #e6effa 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.spinner {
+  animation: spin 0.8s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+main > * {
+  animation: rise 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

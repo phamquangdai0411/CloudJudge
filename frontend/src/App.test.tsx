@@ -1,72 +1,193 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
-afterEach(()=>{cleanup();vi.unstubAllGlobals()})
-const problem={id:'p',slug:'sum',title:'Tổng thử',difficulty:'easy',allowedLanguages:['python'],timeLimitMs:1000,memoryLimitKb:262144,statementMd:'Đề công khai',samples:[{order:1,input:'1 2',expectedOutput:'3'}]}
-const result={id:'s',problemSlug:'sum',language:'python',status:'accepted',score:100,maxTimeMs:5,maxMemoryKb:1024,testResults:[{order:1,verdict:'accepted',timeMs:5,memoryKb:1024}]}
-function serve(expired=false){
- const spy=vi.fn<typeof fetch>(async(url)=>{
- const path=String(url)
- let body:unknown={};let status=200
- if(path.endsWith('/auth/login')) body={accessToken:'synthetic-test-token'}
- else if(path.endsWith('/problems?page=1')){body=expired?{}:{data:[problem],meta:{page:1,pageSize:20,total:1}};if(expired)status=401}
- else if(path.endsWith('/problems/sum'))body=problem
- else if(path.endsWith('/submissions?page=1'))body={data:[result],meta:{page:1,pageSize:20,total:1}}
- else if(path.endsWith('/submissions/s'))body=result
- else if(path.endsWith('/submissions')){status=202;body={id:'s'}}
- else throw new Error('Unexpected test request')
- return new Response(JSON.stringify(body),{status})
- });vi.stubGlobal('fetch',spy);return spy
+
+beforeEach(() => {
+  window.history.replaceState(null, '', '/')
+  Element.prototype.scrollIntoView = vi.fn()
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const statement = '# Tổng thử\n\n## Yêu cầu\nIn **tổng** của `a` và `b`. <img src=x onerror=alert(1)><script>alert(2)</script>\n\n| Input | Output |\n|---|---|\n| `1 2` | `3` |\n\n```text\n1 2\n```'
+const problem = { id: 'p', slug: 'sum', title: 'Tổng thử', difficulty: 'easy', allowedLanguages: ['python', 'cpp'], timeLimitMs: 1000, memoryLimitKb: 262144, statementMd: statement, samples: [{ order: 1, input: '1 2', expectedOutput: '3' }] }
+const result = { id: 's', problemSlug: 'sum', language: 'python', status: 'accepted', score: 100, passedCount: 1, totalCount: 1, maxTimeMs: 5, maxMemoryKb: 1024, createdAt: '2026-12-09T00:00:00Z', testResults: [{ order: 1, verdict: 'accepted', timeMs: 5, memoryKb: 1024 }] }
+const user = { id: 'u1', email: 'student@example.invalid', fullName: 'Sinh Viên Thử', role: 'student' }
+
+type Override = (path: string, init?: RequestInit) => Response | undefined
+function serve(override?: Override) {
+  const spy = vi.fn<typeof fetch>(async (input, init) => {
+    const url = new URL(String(input), 'http://test.invalid')
+    const path = url.pathname.replace('/api/v1', '')
+    const custom = override?.(path + url.search, init)
+    if (custom) return custom
+    let body: unknown = {}
+    let status = 200
+    if (path === '/auth/login') body = { accessToken: 'synthetic-test-token', user }
+    else if (path === '/problems') body = { data: [problem], meta: { page: 1, pageSize: 20, total: 1 } }
+    else if (path === '/problems/sum') body = problem
+    else if (path === '/submissions' && init?.method === 'POST') {
+      status = 202
+      body = { id: 's' }
+    } else if (path === '/submissions') body = { data: [result], meta: { page: 1, pageSize: 20, total: 1 } }
+    else if (path === '/submissions/s') body = result
+    else throw new Error('Unexpected test request ' + path)
+    return new Response(JSON.stringify(body), { status })
+  })
+  vi.stubGlobal('fetch', spy)
+  return spy
 }
-async function login(){const user=userEvent.setup();await user.type(screen.getByLabelText('Email'),'student@example.invalid');await user.type(screen.getByLabelText('Mật khẩu'),'synthetic-password');await user.click(screen.getByRole('button',{name:'Đăng nhập'}));return user}
-it('renders real-contract login/problem/submit/result/history/logout states',async()=>{
- const spy=serve();render(<App/>);const user=await login()
- await user.click(await screen.findByRole('button',{name:'Tổng thử · Dễ'}))
- expect(await screen.findByText('Đề công khai')).toBeVisible()
- await user.type(screen.getByLabelText('Mã nguồn'),'print(3)')
- await user.click(screen.getByRole('button',{name:'Nộp bài'}))
- expect(await screen.findByText('Kết quả: Đúng')).toBeVisible()
- await user.click(screen.getByRole('button',{name:'Lịch sử'}))
- expect(await screen.findByRole('button',{name:'sum · Python · Đúng'})).toBeVisible()
- await user.click(screen.getByRole('button',{name:'Đăng xuất'}))
- expect(screen.getByRole('heading',{name:'Đăng nhập'})).toBeVisible()
- expect(screen.queryByText('Kết quả: Đúng')).not.toBeInTheDocument()
- expect(spy.mock.calls.filter(c=>String(c[0]).endsWith('/submissions'))).toHaveLength(1)
+const calls = (spy: ReturnType<typeof serve>, match: (url: string, init?: RequestInit) => boolean) => spy.mock.calls.filter(([url, init]) => match(String(url), init))
+
+async function login(email = 'student@example.invalid') {
+  const u = userEvent.setup()
+  await u.clear(screen.getByLabelText('Email'))
+  await u.type(screen.getByLabelText('Email'), email)
+  await u.type(screen.getByLabelText('Mật khẩu'), 'synthetic-password')
+  await u.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+  return u
+}
+
+it('runs login → problem → submit → result → history → logout on the real API contract', async () => {
+  const spy = serve()
+  render(<App />)
+  const u = await login()
+  await u.click(await screen.findByRole('link', { name: 'Tổng thử' }))
+  expect(await screen.findByRole('heading', { name: 'Tổng thử', level: 1 })).toBeVisible()
+  expect(screen.getByText('Thời gian: 1 giây')).toBeInTheDocument()
+  expect(screen.getByText('Bộ nhớ: 256 MiB')).toBeInTheDocument()
+  await u.type(screen.getByLabelText('Trình soạn thảo mã nguồn'), 'print(3)')
+  const submit = screen.getByRole('button', { name: 'Nộp bài' })
+  await u.click(submit)
+  await u.click(submit)
+  expect(await screen.findByText('Mã bài nộp: s', { exact: false })).toBeInTheDocument()
+  await waitFor(() => expect(screen.getAllByText('Đúng').length).toBeGreaterThan(0))
+  expect(calls(spy, (url, init) => url.endsWith('/submissions') && init?.method === 'POST')).toHaveLength(1)
+  const posted = calls(spy, (url, init) => url.endsWith('/submissions') && init?.method === 'POST')[0][1]
+  expect(JSON.parse(String(posted?.body))).toEqual({ problemId: 'p', language: 'python', sourceCode: 'print(3)' })
+  await u.click(screen.getByRole('link', { name: /Lịch sử/ }))
+  expect(await screen.findByRole('heading', { name: 'Bài nộp của tôi' })).toBeVisible()
+  const table = screen.getByRole('table', { name: /Lịch sử bài nộp/ })
+  expect(within(table).getByRole('link', { name: 'Tổng thử' })).toBeInTheDocument()
+  await u.click(screen.getByRole('button', { name: /Tài khoản/ }))
+  await u.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+  expect(screen.getByRole('heading', { name: 'Chào mừng trở lại' })).toBeVisible()
+  expect(screen.queryByText('Mã bài nộp: s', { exact: false })).not.toBeInTheDocument()
+  expect(window.location.hash).toBe('#/problems')
 })
-it('clears the authenticated view when API rejects an expired session',async()=>{
- serve(true);render(<App/>);await login()
- await waitFor(()=>expect(screen.getByRole('heading',{name:'Đăng nhập'})).toBeVisible())
- expect(screen.getByRole('alert')).toHaveTextContent('Phiên đã hết hạn')
- expect(screen.queryByRole('button',{name:'Lịch sử'})).not.toBeInTheDocument()
+
+it('renders statement Markdown as elements and never as raw HTML', async () => {
+  serve()
+  window.history.replaceState(null, '', '/#/problems/sum')
+  render(<App />)
+  await login()
+  const article = await screen.findByRole('article')
+  await within(article).findByRole('heading', { name: 'Yêu cầu', level: 3 })
+  expect(within(article).getAllByRole('heading', { name: 'Tổng thử' })).toHaveLength(1) // duplicate # title dropped
+  expect(within(article).getByText('tổng').tagName).toBe('STRONG')
+  expect(within(article).getByRole('table', { name: '' })).toBeInTheDocument()
+  expect(article.querySelector('pre.code-block')?.textContent).toBe('1 2')
+  expect(article.querySelector('img')).toBeNull()
+  expect(article.querySelector('script')).toBeNull()
+  expect(article.textContent).toContain('<img src=x onerror=alert(1)>')
 })
-it('reports rejected credentials as a login error, not an expired session',async()=>{
- vi.stubGlobal('fetch',vi.fn<typeof fetch>(async()=>new Response(JSON.stringify({error:{code:'UNAUTHENTICATED',message:'Email hoặc mật khẩu không đúng'}}),{status:401})))
- render(<App/>);await login()
- expect(await screen.findByRole('alert')).toHaveTextContent('Email hoặc mật khẩu không đúng')
- expect(screen.getByRole('alert')).not.toHaveTextContent('hết hạn')
- expect(screen.getByRole('heading',{name:'Đăng nhập'})).toBeVisible()
+
+it('shows compiler output as text and em dashes for unmeasured time and memory', async () => {
+  const ce = { ...result, status: 'compile_error', score: 0, passedCount: 0, maxTimeMs: null, maxMemoryKb: null, testResults: [], compileOutput: 'main.cpp:1: error: <b onmouseover=alert(1)>bad</b>' }
+  serve((path) => (path === '/submissions/s' ? new Response(JSON.stringify(ce)) : undefined))
+  window.history.replaceState(null, '', '/#/history/s')
+  render(<App />)
+  await login()
+  const output = await screen.findByText(/main\.cpp:1: error/)
+  expect(output.closest('pre')).not.toBeNull()
+  expect(document.querySelector('pre b')).toBeNull()
+  expect(screen.getByText('Lỗi biên dịch', { selector: 'span' })).toBeInTheDocument()
+  const stats = screen.getByText('Thời gian', { selector: 'dt' }).closest('div')
+  expect(stats).toHaveTextContent('—')
 })
-it('shows a Vietnamese message when the API cannot be reached',async()=>{
- vi.stubGlobal('fetch',vi.fn<typeof fetch>(async()=>{throw new TypeError('Failed to fetch')}))
- render(<App/>);await login()
- expect(await screen.findByRole('alert')).toHaveTextContent('Không thể kết nối tới máy chủ')
- expect(screen.getByRole('alert')).not.toHaveTextContent('Failed to fetch')
+
+it('clears the authenticated view when API rejects an expired session', async () => {
+  serve((path) => (path.startsWith('/problems?') ? new Response('{}', { status: 401 }) : undefined))
+  render(<App />)
+  await login()
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Chào mừng trở lại' })).toBeVisible())
+  expect(screen.getByRole('alert')).toHaveTextContent('Phiên đã hết hạn')
+  expect(screen.queryByRole('link', { name: /Lịch sử/ })).not.toBeInTheDocument()
 })
-it('brings opened problem and result into view and starts the next session on the problem list',async()=>{
- const scroll=vi.fn();Element.prototype.scrollIntoView=scroll
- serve();render(<App/>);const user=await login()
- await user.click(await screen.findByRole('button',{name:'Tổng thử · Dễ'}))
- const heading=await screen.findByRole('heading',{name:'Tổng thử',level:2})
- await waitFor(()=>expect(heading).toHaveFocus())
- expect(scroll.mock.contexts).toContain(heading)
- expect(screen.getByRole('option',{name:'Python'})).toHaveValue('python')
- await user.click(screen.getByRole('button',{name:'Lịch sử'}))
- await user.click(await screen.findByRole('button',{name:'sum · Python · Đúng'}))
- const panel=(await screen.findByText('Kết quả: Đúng')).closest('section')
- await waitFor(()=>expect(scroll.mock.contexts).toContain(panel))
- await user.click(screen.getByRole('button',{name:'Đăng xuất'}))
- await user.clear(screen.getByLabelText('Email'))
- await login()
- expect(await screen.findByRole('heading',{name:'Bài tập',level:1})).toBeVisible()
+
+it('reports rejected credentials at the form, not as an expired session', async () => {
+  vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ error: { code: 'UNAUTHENTICATED', message: 'Email hoặc mật khẩu không đúng' } }), { status: 401 })))
+  render(<App />)
+  await login()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Email hoặc mật khẩu không đúng')
+  expect(screen.getByRole('alert')).not.toHaveTextContent('hết hạn')
+  expect(screen.getByLabelText('Mật khẩu')).toHaveValue('')
+})
+
+it('shows a Vietnamese network error with a working retry', async () => {
+  let offline = true
+  serve((path) => {
+    if (offline && path.startsWith('/problems?')) throw new TypeError('Failed to fetch')
+    return undefined
+  })
+  render(<App />)
+  const u = await login()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Không thể kết nối tới máy chủ')
+  expect(screen.getByRole('alert')).not.toHaveTextContent('Failed to fetch')
+  offline = false
+  await u.click(screen.getByRole('button', { name: 'Thử lại' }))
+  expect(await screen.findByRole('link', { name: 'Tổng thử' })).toBeInTheDocument()
+})
+
+it('searches and filters through the API across all pages', async () => {
+  const spy = serve()
+  window.history.replaceState(null, '', '/#/problems?page=2')
+  render(<App />)
+  const u = await login()
+  await screen.findByRole('link', { name: 'Tổng thử' })
+  await u.click(screen.getByRole('button', { name: 'Trung bình' }))
+  await u.type(screen.getByLabelText('Tìm bài tập theo tên'), 'tổng')
+  await waitFor(() => expect(calls(spy, (url) => url.includes('search=')).length).toBeGreaterThan(0))
+  const last = new URL(String(calls(spy, (url) => url.includes('/problems?')).at(-1)![0]), 'http://x')
+  expect(last.searchParams.get('search')).toBe('tổng')
+  expect(last.searchParams.get('difficulty')).toBe('medium')
+  expect(last.searchParams.get('page')).toBe('1')
+})
+
+it('keeps unsent code for the same user after expiry and drops it on logout', async () => {
+  let expire = false
+  serve((path) => (expire && path === '/problems/sum' ? new Response('{}', { status: 401 }) : undefined))
+  window.history.replaceState(null, '', '/#/problems/sum')
+  render(<App />)
+  const u = await login()
+  await u.type(await screen.findByLabelText('Trình soạn thảo mã nguồn'), 'x = 1')
+  expire = true
+  await u.click(within(screen.getByRole('navigation', { name: 'Điều hướng chính' })).getByRole('link', { name: 'Bài tập' }))
+  await u.click(await screen.findByRole('link', { name: 'Tổng thử' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Phiên đã hết hạn')
+  expire = false
+  await login()
+  expect(await screen.findByLabelText('Trình soạn thảo mã nguồn')).toHaveValue('x = 1')
+  await u.click(screen.getByRole('button', { name: /Tài khoản/ }))
+  await u.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+  await login()
+  await u.click(await screen.findByRole('link', { name: 'Tổng thử' }))
+  expect(await screen.findByLabelText('Trình soạn thảo mã nguồn')).toHaveValue('')
+})
+
+it('indents with Tab in the editor and leaves it with Esc then Tab', async () => {
+  serve()
+  window.history.replaceState(null, '', '/#/problems/sum')
+  render(<App />)
+  const u = await login()
+  const editor = await screen.findByLabelText('Trình soạn thảo mã nguồn')
+  await u.click(editor)
+  await u.keyboard('{Tab}')
+  expect(editor).toHaveValue('    ')
+  await u.keyboard('{Escape}{Tab}')
+  expect(editor).not.toHaveFocus()
+  expect(editor).toHaveValue('    ')
 })
