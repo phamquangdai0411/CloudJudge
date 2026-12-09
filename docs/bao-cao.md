@@ -76,7 +76,7 @@ hai trong năm lượt KEDA không bao giờ tăng quá 1 Worker nên thực ch�
 - Một máy Windows/Docker dùng chung với ứng dụng khác; minikube 1 node (quota 2 CPU/6 GiB); tối đa quan sát được 2 Pod Worker Ready. Không suy ra cho cụm nhiều node, chi phí cloud hay tính sẵn sàng cao.
 - Số đo thuộc commit `f951ff7`. **Chưa đo** phiên bản có mã hóa Vault; mã hóa thêm một lời gọi Vault mỗi bài nộp và mỗi lần relay nên thông lượng và độ trễ có thể khác.
 - Giao diện giảng viên/quản trị mới có test với API giả; chưa duyệt trên trình duyệt thật. Chưa chạy Backend với Vault thật, chưa diễn tập demo trọn vẹn trên cụm.
-- Khảo sát lớp: đã có thiết kế ([`survey-design.md`](survey-design.md)), **chưa thu dữ liệu** nên chưa có kết quả khảo sát.
+- Khảo sát lớp: đã có thiết kế ([`survey-design.md`](survey-design.md)), phiếu hỏi và công cụ tổng hợp có test, nhưng **chưa thu dữ liệu** nên chưa có kết quả khảo sát.
 - Corpus bài và ma trận lỗi (fault matrix) chưa đủ rộng; 20 bài pilot không sai lệch chỉ chứng minh cho tập nhỏ đó.
 
 ## 7. Hướng phát triển

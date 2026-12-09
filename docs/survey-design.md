@@ -1,6 +1,6 @@
 # Thiết kế khảo sát dùng thử CloudJudge trên lớp
 
-> **Trạng thái: chỉ là thiết kế. Chưa khảo sát ai, chưa có dữ liệu.** Không được điền, ước lượng hay trích số liệu khảo sát
+> **Trạng thái: đã có phiếu hỏi sẵn dùng ([`survey/questionnaire-vi.md`](../survey/questionnaire-vi.md)) và công cụ tổng hợp (`tools/analyze_survey.py`, có test bằng dữ liệu tổng hợp). Chưa khảo sát ai, chưa có dữ liệu thật.** Không được điền, ước lượng hay trích số liệu khảo sát
 > vào báo cáo cho đến khi có phản hồi thật (CLAUDE.md, quy tắc 4). Người phụ trách thực hiện: Công (theo bảng phân công).
 
 ## 1. Mục tiêu và câu hỏi
@@ -58,6 +58,8 @@ Câu lẻ phát biểu tích cực, câu chẵn phát biểu tiêu cực (đúng
 Bảng hỏi giảng viên (3 câu Likert + 1 câu mở): quản lý lớp và giao bài dễ thực hiện; thống kê của lớp đủ dùng; trang Quản trị/hàng đợi dễ hiểu; điều cần cải thiện.
 
 ## 5. Phân tích
+
+Công cụ: `python tools/analyze_survey.py survey/raw/phan-hoi.csv` (thêm `--lecturer` cho phiếu giảng viên). Cột CSV theo `survey/responses-template.csv`. Công cụ chỉ đếm, tính trung vị và tứ phân vị theo các quy tắc bên dưới; phiếu thiếu câu SUS bị loại và được báo số lượng; giá trị ngoài 1–5 là lỗi, không tự sửa.
 
 - **SUS**: với mỗi người, điểm câu lẻ = (đáp án − 1), điểm câu chẵn = (5 − đáp án), cộng 10 câu rồi nhân 2,5 (0–100). Câu bỏ trống: loại phiếu đó khỏi điểm SUS (ghi số phiếu bị loại).
   Báo cáo n, trung vị, khoảng tứ phân vị, min–max. Không gán nhãn "tốt/xấu" theo ngưỡng của tài liệu khác nếu không nêu rõ nguồn và giới hạn của bản dịch.
