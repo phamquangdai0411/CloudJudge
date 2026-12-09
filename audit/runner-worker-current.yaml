@@ -1,0 +1,153 @@
+apiVersion: v1
+data:
+  LOG_LEVEL: info
+  REDIS_ATTEMPTS: cloudjudge:grading:attempts
+  REDIS_HEARTBEAT_PREFIX: cloudjudge:grading:heartbeat
+  REDIS_QUEUE_DEAD: cloudjudge:grading:dead
+  REDIS_QUEUE_INFLIGHT: cloudjudge:grading:inflight
+  REDIS_QUEUE_PENDING: cloudjudge:grading:pending
+  REDIS_QUEUE_PROCESSING_PREFIX: cloudjudge:grading:processing
+  REDIS_RESULTS: cloudjudge:grading:results
+  WORKER_EXECUTION_ENABLED: 'true'
+  WORKER_METRICS_FIRST_SCRAPE_WAIT_S: '15'
+  WORKER_METRICS_PORT: '9102'
+  WORKER_PREFETCH: '1'
+  WORKER_TLE_RERUNS: '1'
+kind: ConfigMap
+metadata:
+  name: worker-config
+  namespace: cloudjudge-judge
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/name: grading-worker
+  name: grading-worker
+  namespace: cloudjudge-judge
+spec:
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: grading-worker
+  template:
+    metadata:
+      annotations:
+        dev.gvisor.spec.mount.ipc.options: rw,rprivate
+        dev.gvisor.spec.mount.ipc.share: pod
+        dev.gvisor.spec.mount.ipc.type: tmpfs
+      labels:
+        app.kubernetes.io/component: worker
+        app.kubernetes.io/name: grading-worker
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - /usr/local/bin/worker-entrypoint
+        env:
+        - name: WORKER_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: RUNNER_SOCKET
+          value: /ipc/grading.sock
+        envFrom:
+        - configMapRef:
+            name: worker-config
+        - secretRef:
+            name: cloudjudge-worker
+        image: cloudjudge-worker:remediation
+        imagePullPolicy: Never
+        name: worker
+        ports:
+        - containerPort: 9102
+          name: metrics
+        readinessProbe:
+          periodSeconds: 5
+          tcpSocket:
+            port: metrics
+        resources:
+          limits:
+            cpu: 200m
+            memory: 128Mi
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          runAsGroup: 10001
+          runAsNonRoot: true
+          runAsUser: 10001
+        startupProbe:
+          failureThreshold: 24
+          periodSeconds: 5
+          tcpSocket:
+            port: metrics
+        volumeMounts:
+        - mountPath: /tmp
+          name: worker-tmp
+        - mountPath: /ipc
+          name: ipc
+      - command:
+        - /usr/local/bin/runner-entrypoint
+        env:
+        - name: RUNNER_SOCKET
+          value: /ipc/grading.sock
+        - name: WORKER_TLE_RERUNS
+          value: '1'
+        image: cloudjudge-worker:remediation
+        imagePullPolicy: Never
+        name: runner
+        resources:
+          limits:
+            cpu: '1'
+            memory: 1Gi
+          requests:
+            cpu: 500m
+            memory: 128Mi
+        securityContext:
+          privileged: true
+          readOnlyRootFilesystem: true
+          runAsUser: 0
+        volumeMounts:
+        - mountPath: /tmp
+          name: tmp
+        - mountPath: /ipc
+          name: ipc
+        - mountPath: /var/local/lib/isolate
+          name: isolate
+        - mountPath: /run/isolate
+          name: locks
+      enableServiceLinks: false
+      nodeSelector:
+        cloudjudge.io/judge: 'true'
+      runtimeClassName: gvisor
+      securityContext:
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 60
+      volumes:
+      - emptyDir:
+          sizeLimit: 256Mi
+        name: tmp
+      - emptyDir:
+          medium: Memory
+          sizeLimit: 1Mi
+        name: ipc
+      - emptyDir:
+          medium: Memory
+          sizeLimit: 256Mi
+        name: isolate
+      - emptyDir:
+          medium: Memory
+          sizeLimit: 16Mi
+        name: locks
+      - emptyDir:
+          sizeLimit: 64Mi
+        name: worker-tmp

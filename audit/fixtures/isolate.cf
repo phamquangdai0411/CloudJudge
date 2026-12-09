@@ -1,0 +1,9 @@
+# Cấu hình Isolate cho CloudJudge Worker (chế độ không cgroup — ADR-04).
+# box_root phải là tmpfs khi chạy trong gVisor (overlay của gVisor làm Isolate báo
+# "Unexpected mountpoint") — xem research/spike-gvisor-isolate.md, thử C.
+box_root = /var/local/lib/isolate
+lock_root = /run/isolate/locks
+cg_root = /sys/fs/cgroup/isolate
+first_uid = 60000
+first_gid = 60000
+num_boxes = 100

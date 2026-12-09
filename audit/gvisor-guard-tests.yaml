@@ -1,0 +1,55 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: limits-guard-gvisor
+  namespace: cloudjudge-sandbox-test
+spec:
+  activeDeadlineSeconds: 300
+  automountServiceAccountToken: false
+  containers:
+  - args:
+    - uname -a; python -c 'from cloudjudge_worker.main import sandbox_self_test; from
+      cloudjudge_worker.sandbox import IsolateSandbox; sandbox_self_test(IsolateSandbox())'
+      && pytest -o addopts= -q -p no:cacheprovider tests/test_sandbox_integration.py
+      && exec pytest -o addopts= -q -p no:cacheprovider tests/test_security.py -k
+      'attack_blocked or private_tmp or finite_process'
+    command:
+    - sh
+    - -c
+    image: cloudjudge-worker-test:remediation
+    imagePullPolicy: Never
+    name: test
+    resources:
+      limits:
+        cpu: '1'
+        memory: 1Gi
+      requests:
+        cpu: 100m
+        memory: 128Mi
+    securityContext:
+      privileged: true
+      readOnlyRootFilesystem: true
+      runAsUser: 0
+    volumeMounts:
+    - mountPath: /tmp
+      name: tmp
+    - mountPath: /var/local/lib/isolate
+      name: isolate
+    - mountPath: /run/isolate
+      name: locks
+  restartPolicy: Never
+  runtimeClassName: gvisor
+  terminationGracePeriodSeconds: 30
+  volumes:
+  - emptyDir:
+      medium: Memory
+      sizeLimit: 128Mi
+    name: tmp
+  - emptyDir:
+      medium: Memory
+      sizeLimit: 256Mi
+    name: isolate
+  - emptyDir:
+      medium: Memory
+      sizeLimit: 16Mi
+    name: locks
