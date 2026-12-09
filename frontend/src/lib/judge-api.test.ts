@@ -84,6 +84,15 @@ it('logoutRequest swallows network errors so local sign-out always works', async
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
   await expect(logoutRequest()).resolves.toBeUndefined()
 })
+it('logoutRequest survives a reload right after sign-out (keepalive, cookie sent)', async () => {
+  const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+  vi.stubGlobal('fetch', fetcher)
+  await logoutRequest()
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  const [url, init] = fetcher.mock.calls[0] as [string, RequestInit]
+  expect(url).toMatch(/\/auth\/logout$/)
+  expect(init).toMatchObject({ method: 'POST', credentials: 'same-origin', keepalive: true })
+})
 
 it('request uses the given HTTP method and only sets a JSON body when one is passed', async () => {
   const fetcher = vi.fn().mockImplementation(async () => new Response('{}', { status: 200 }))
