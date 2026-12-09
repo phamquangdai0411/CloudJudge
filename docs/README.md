@@ -13,3 +13,4 @@
 | [matrix-30-analysis.md](matrix-30-analysis.md) | Kiểm tra độc lập ma trận 30 lượt và giới hạn kết luận |
 | [survey-design.md](survey-design.md) | Thiết kế khảo sát dùng thử trên lớp (chưa có dữ liệu) |
 | [demo-script.md](demo-script.md) | Kịch bản demo trên Codespace/minikube |
+| [verification-runbook.md](verification-runbook.md) | Quy trình kiểm chứng trên máy của nhóm (integration, trình duyệt, Vault) |
