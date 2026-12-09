@@ -65,10 +65,18 @@ function UserMenu() {
 export function AppShell({ children }: { children: ReactNode }) {
   const { route, user } = useSession()
   const section =
-    route.name === 'history' ? 'history' : route.name === 'teach' || route.name === 'course' ? 'teach' : route.name === 'admin' ? 'admin' : 'problems'
+    route.name === 'history'
+      ? 'history'
+      : route.name === 'teach' || route.name === 'course'
+        ? 'teach'
+        : route.name === 'admin'
+          ? 'admin'
+          : route.name === 'myCourses' || route.name === 'myCourse' || (route.name === 'problem' && route.courseId)
+            ? 'courses'
+            : 'problems'
   const isLecturer = user.role === 'lecturer' || user.role === 'admin'
   const link = (active: boolean) =>
-    `flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors ${active ? 'bg-brand-soft text-brand-hover' : 'text-ink hover:bg-cloud'}`
+    `flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-sm font-semibold transition-colors sm:px-3 ${active ? 'bg-brand-soft text-brand-hover' : 'text-ink hover:bg-cloud'}`
   return (
     <div className="min-h-screen">
       <a
@@ -96,6 +104,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Icon name="history" />
               Lịch sử
             </a>
+            {user.role === 'student' && (
+              <a href="#/courses" aria-label="Lớp của tôi" className={link(section === 'courses')} aria-current={section === 'courses' ? 'page' : undefined}>
+                <Icon name="users" />
+                <span className="sm:hidden">Lớp</span>
+                <span className="max-sm:hidden">Lớp của tôi</span>
+              </a>
+            )}
             {isLecturer && (
               <a href="#/teach" className={link(section === 'teach')} aria-current={section === 'teach' ? 'page' : undefined}>
                 <Icon name="users" />

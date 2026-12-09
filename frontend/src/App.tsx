@@ -11,6 +11,7 @@ import { HistoryPage } from './pages/HistoryPage'
 import { TeachPage } from './pages/TeachPage'
 import { CoursePage } from './pages/CoursePage'
 import { AdminPage } from './pages/AdminPage'
+import { MyCoursePage, MyCoursesPage } from './pages/MyCoursesPage'
 import { EmptyState } from './components/ui'
 
 const EXPIRED = 'Phiên đã hết hạn. Vui lòng đăng nhập lại.'
@@ -138,7 +139,9 @@ export default function App() {
     <SessionContext.Provider value={session}>
       <AppShell>
         {route.name === 'problems' && <ProblemsPage route={route} />}
-        {route.name === 'problem' && <ProblemPage key={route.slug} slug={route.slug} />}
+        {route.name === 'problem' && <ProblemPage key={`${route.slug}|${route.courseId ?? ''}`} slug={route.slug} courseId={route.courseId} />}
+        {route.name === 'myCourses' && <MyCoursesPage />}
+        {route.name === 'myCourse' && <MyCoursePage key={route.id} id={route.id} />}
         {route.name === 'history' && <HistoryPage route={route} />}
         {(route.name === 'teach' || route.name === 'course') &&
           (auth.user.role === 'lecturer' || auth.user.role === 'admin' ? (

@@ -11,11 +11,13 @@ export interface User {
 
 export type Route =
   | { name: 'problems'; page: number; search: string; difficulty: string }
-  | { name: 'problem'; slug: string }
+  | { name: 'problem'; slug: string; courseId?: string }
   | { name: 'history'; page: number; id?: string }
   | { name: 'teach' }
   | { name: 'course'; id: string; tab: CourseTab }
   | { name: 'admin'; tab: AdminTab }
+  | { name: 'myCourses' }
+  | { name: 'myCourse'; id: string }
 
 export const COURSE_TABS = ['students', 'problems', 'submissions', 'stats'] as const
 export type CourseTab = (typeof COURSE_TABS)[number]
@@ -57,7 +59,12 @@ export function parseHash(hash: string): Route {
   const [path, query = ''] = hash.replace(/^#\/?/, '').split('?')
   const params = new URLSearchParams(query)
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent)
-  if (parts[0] === 'problems' && parts[1]) return { name: 'problem', slug: parts[1] }
+  if (parts[0] === 'problems' && parts[1]) {
+    // `?course=<id>`: the problem was opened from a class, so the submission is counted for that class.
+    const course = params.get('course')
+    return course ? { name: 'problem', slug: parts[1], courseId: course } : { name: 'problem', slug: parts[1] }
+  }
+  if (parts[0] === 'courses') return parts[1] ? { name: 'myCourse', id: parts[1] } : { name: 'myCourses' }
   if (parts[0] === 'teach') {
     return parts[1] ? { name: 'course', id: parts[1], tab: oneOf(COURSE_TABS, parts[2], 'students') } : { name: 'teach' }
   }
@@ -73,7 +80,12 @@ export function parseHash(hash: string): Route {
 }
 
 export function routeHash(route: Route): string {
-  if (route.name === 'problem') return '#/problems/' + encodeURIComponent(route.slug)
+  if (route.name === 'problem') {
+    const base = '#/problems/' + encodeURIComponent(route.slug)
+    return route.courseId ? base + '?course=' + encodeURIComponent(route.courseId) : base
+  }
+  if (route.name === 'myCourses') return '#/courses'
+  if (route.name === 'myCourse') return '#/courses/' + encodeURIComponent(route.id)
   if (route.name === 'teach') return '#/teach'
   if (route.name === 'course') return `#/teach/${encodeURIComponent(route.id)}` + (route.tab === 'students' ? '' : '/' + route.tab)
   if (route.name === 'admin') return '#/admin' + (route.tab === 'system' ? '' : '/' + route.tab)

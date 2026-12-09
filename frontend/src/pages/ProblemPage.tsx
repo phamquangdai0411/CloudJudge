@@ -6,6 +6,10 @@ import { difficultyNames, formatKb, formatLimitMs, languageNames } from '../lib/
 import { Markdown } from '../components/Markdown'
 import { HOME, errorMessage, routeHash, useSession } from '../lib/session'
 import { useSubmissionWatcher } from '../lib/useSubmission'
+import { useLoad } from '../lib/useLoad'
+import { AssignmentBadge } from './MyCoursesPage'
+import { dueText } from '../lib/courses'
+import type { MyCourseDetail } from '../lib/courses'
 import { CodeEditor } from '../components/CodeEditor'
 import { SubmissionResult } from '../components/SubmissionResult'
 import { BoltIcon, Button, Card, DifficultyBadge, EmptyState, ErrorBanner, Icon, Skeleton } from '../components/ui'
@@ -57,8 +61,13 @@ function Meta({ icon, children }: { icon: 'clock' | 'memory' | 'code'; children:
   )
 }
 
-export function ProblemPage({ slug }: { slug: string }) {
+/** `courseId`: opened from "Lớp của tôi", so submissions carry the class id and count for that class. */
+export function ProblemPage({ slug, courseId }: { slug: string; courseId?: string }) {
   const { api, drafts, titles } = useSession()
+  const course = useLoad<MyCourseDetail>(courseId ? '/courses/' + encodeURIComponent(courseId) : null)
+  const assignment = course.data?.problems.find((p) => p.slug === slug)
+  // Known to be outside the open window (or not assigned): the server would refuse with 403 anyway.
+  const courseClosed = !!courseId && !!course.data && assignment?.state !== 'open'
   const [problem, setProblem] = useState<Problem | null>(null)
   const [retry, setRetry] = useState(0)
   const [failure, setFailure] = useState<{ attempt: number; message: string; notFound: boolean } | null>(null)
@@ -112,12 +121,12 @@ export function ProblemPage({ slug }: { slug: string }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!problem || lock.current || pending || cooling) return
+    if (!problem || lock.current || pending || cooling || courseClosed) return
     lock.current = true
     setSubmitting(true)
     setSubmitError('')
     try {
-      const created = await api<{ id: string }>('/submissions', undefined, { problemId: problem.id, language, sourceCode: source })
+      const created = await api<{ id: string }>('/submissions', undefined, { problemId: problem.id, language, sourceCode: source, ...(courseId ? { courseId } : {}) })
       setSubmission({ id: created.id, problemSlug: problem.slug, language, status: 'queued', score: null, maxTimeMs: null, maxMemoryKb: null })
       setWatchId(created.id)
       setTab('result')
@@ -156,15 +165,55 @@ export function ProblemPage({ slug }: { slug: string }) {
   return (
     <div className="space-y-4">
       <nav aria-label="Vị trí" className="flex items-center gap-1.5 text-sm text-muted">
-        <a href={routeHash(HOME)} className="inline-flex items-center gap-1 rounded hover:text-brand">
-          <Icon name="home" />
-          Bài tập
-        </a>
+        {courseId ? (
+          <>
+            <a href={routeHash({ name: 'myCourses' })} className="inline-flex items-center gap-1 rounded hover:text-brand">
+              <Icon name="users" />
+              Lớp của tôi
+            </a>
+            <Icon name="chevronRight" className="h-3.5 w-3.5" />
+            <a href={routeHash({ name: 'myCourse', id: courseId })} className="rounded hover:text-brand">
+              {course.data?.code ?? 'Lớp'}
+            </a>
+          </>
+        ) : (
+          <a href={routeHash(HOME)} className="inline-flex items-center gap-1 rounded hover:text-brand">
+            <Icon name="home" />
+            Bài tập
+          </a>
+        )}
         <Icon name="chevronRight" className="h-3.5 w-3.5" />
         <span className="truncate font-semibold text-ink" aria-current="page">
           {title}
         </span>
       </nav>
+
+      {courseId &&
+        (course.error ? (
+          <ErrorBanner message={`Không tải được thông tin lớp: ${course.error}`} onRetry={course.reload} />
+        ) : course.data ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-line bg-brand-soft/60 px-4 py-3 text-sm text-ink" role="status">
+            <Icon name="users" className="h-4 w-4 text-brand" />
+            <span>
+              Đang làm cho lớp <strong>{course.data.code}</strong> — {course.data.name}
+            </span>
+            {assignment ? (
+              <>
+                <AssignmentBadge state={assignment.state} />
+                <span className="text-muted">{dueText(assignment)}</span>
+              </>
+            ) : (
+              <span className="font-semibold text-amber-900">
+                Bài này không được giao cho lớp.{' '}
+                <a href={routeHash({ name: 'problem', slug })} className="underline">
+                  Luyện tập ngoài lớp
+                </a>
+              </span>
+            )}
+          </div>
+        ) : (
+          <Skeleton className="h-12 w-full" />
+        ))}
 
       <div role="tablist" aria-label="Khu vực làm bài" className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-white p-1 lg:hidden">
         {TABS.map((t) => (
@@ -256,11 +305,12 @@ export function ProblemPage({ slug }: { slug: string }) {
               <CodeEditor value={source} onChange={setSource} language={language} />
               {submitError && <ErrorBanner message={submitError} />}
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" size="lg" className="w-full sm:w-auto sm:min-w-44" busy={submitting} disabled={!problem || pending || cooling}>
+                <Button type="submit" size="lg" className="w-full sm:w-auto sm:min-w-44" busy={submitting} disabled={!problem || pending || cooling || courseClosed}>
                   {!submitting && <BoltIcon className="h-5 w-5" />}
                   {submitting ? 'Đang gửi…' : 'Nộp bài'}
                 </Button>
                 {pending && <p className="text-sm text-muted">Đang chấm bài trước; có thể nộp lại khi có kết quả.</p>}
+                {courseClosed && <p className="text-sm text-amber-900">Bài này hiện không nhận bài nộp cho lớp.</p>}
                 {cooling && <p className="text-sm text-amber-900">Vui lòng chờ {Math.ceil((cooldownUntil - now) / 1000)} giây trước khi nộp lại.</p>}
               </div>
             </form>

@@ -322,3 +322,57 @@ it('explains a duplicate email and blocks too-short passwords before calling the
   expect(screen.getByRole('heading', { name: 'Chào mừng trở lại' })).toBeVisible()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
+
+const myCourse = { id: 'c1', code: 'CTDL-01', name: 'Cấu trúc dữ liệu', description: null, lecturer: { fullName: 'Cô Giáo Thử' }, problemCount: 2, openCount: 1, nextDueAt: '2026-12-20T10:00:00Z' }
+const assignment = (state: string, extra: object = {}) => ({ problemId: 'p', slug: 'sum', title: 'Tổng thử', difficulty: 'easy', opensAt: null, dueAt: '2026-12-20T10:00:00Z', state, bestScore: null, solved: false, submissions: 0, ...extra })
+function serveCourses(problems: object[]) {
+  return serve((path) => {
+    if (path === '/courses') return new Response(JSON.stringify({ data: [myCourse] }))
+    if (path === '/courses/c1') return new Response(JSON.stringify({ ...myCourse, problems }))
+    return undefined
+  })
+}
+
+it('lists my classes and submits an assigned problem with the class id', async () => {
+  const spy = serveCourses([assignment('open'), { ...assignment('upcoming'), problemId: 'q', slug: 'later', title: 'Bài sắp mở', opensAt: '2026-12-15T00:00:00Z' }])
+  render(<App />)
+  const u = await login()
+  await u.click(within(screen.getByRole('navigation', { name: 'Điều hướng chính' })).getByRole('link', { name: 'Lớp của tôi' }))
+  expect(await screen.findByRole('heading', { name: 'Lớp của tôi', level: 1 })).toBeVisible()
+  await u.click(await screen.findByRole('link', { name: /CTDL-01 — Cấu trúc dữ liệu/ }))
+  expect(await screen.findByRole('heading', { name: 'CTDL-01 — Cấu trúc dữ liệu', level: 1 })).toBeVisible()
+  expect(screen.getByText('Đang mở')).toBeInTheDocument()
+  expect(screen.getByText('Chưa mở')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Làm bài Bài sắp mở' })).not.toBeInTheDocument()
+  await u.click(screen.getByRole('link', { name: 'Làm bài Tổng thử' }))
+  expect(window.location.hash).toBe('#/problems/sum?course=c1')
+  expect(await screen.findByText('Đang làm cho lớp', { exact: false })).toBeInTheDocument()
+  await screen.findByRole('heading', { name: 'Tổng thử', level: 1 })
+  await u.type(screen.getByLabelText('Trình soạn thảo mã nguồn'), 'print(3)')
+  await u.click(screen.getByRole('button', { name: 'Nộp bài' }))
+  expect(await screen.findByText('Mã bài nộp: s', { exact: false })).toBeInTheDocument()
+  const posted = calls(spy, (url, init) => url.endsWith('/submissions') && init?.method === 'POST')
+  expect(posted).toHaveLength(1)
+  expect(JSON.parse(String(posted[0][1]?.body))).toEqual({ problemId: 'p', language: 'python', sourceCode: 'print(3)', courseId: 'c1' })
+})
+
+it('does not submit for a class when the assignment is past its due date', async () => {
+  const spy = serveCourses([assignment('closed', { dueAt: '2026-12-01T00:00:00Z' })])
+  window.history.replaceState(null, '', '/#/problems/sum?course=c1')
+  render(<App />)
+  const u = await login()
+  expect(await screen.findByText('Bài này hiện không nhận bài nộp cho lớp.')).toBeInTheDocument()
+  expect(screen.getByText('Đã hết hạn')).toBeInTheDocument()
+  const submit = screen.getByRole('button', { name: 'Nộp bài' })
+  expect(submit).toBeDisabled()
+  await u.click(submit)
+  expect(calls(spy, (url, init) => url.endsWith('/submissions') && init?.method === 'POST')).toHaveLength(0)
+})
+
+it('shows an empty state when the student is in no class', async () => {
+  serve((path) => (path === '/courses' ? new Response(JSON.stringify({ data: [] })) : undefined))
+  window.history.replaceState(null, '', '/#/courses')
+  render(<App />)
+  await login()
+  expect(await screen.findByText('Bạn chưa thuộc lớp nào')).toBeInTheDocument()
+})
