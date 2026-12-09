@@ -113,17 +113,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             <a href={routeHash(HOME)} className="mr-auto rounded-xl text-ink lg:mr-6" aria-label="CloudJudge — danh sách bài tập">
               <Logo compact />
             </a>
-            {/* One navigation: pills in the header from 640px, a dock at the bottom of the screen on phones. */}
+            {/* One navigation: pills in the header from 640px (icon-only until 1024px), a dock at the bottom of the screen on phones. */}
             <nav aria-label="Điều hướng chính" className="main-nav pill-nav lg:mr-auto">
               {items.map((item) => (
-                <a key={item.id} href={item.href} className="pill" aria-current={current(item.id)} aria-label={item.short === item.label ? undefined : item.label}>
+                <a key={item.id} href={item.href} className="pill" title={item.label} aria-current={current(item.id)} aria-label={item.short === item.label ? undefined : item.label}>
                   <Icon name={item.icon} className="h-5 w-5" />
+                  {/* Phone dock: short label. 640–1023px: icon only (text kept for screen readers). ≥1024px: full label. */}
                   {item.short === item.label ? (
-                    item.label
+                    <span className="sm:max-lg:sr-only">{item.label}</span>
                   ) : (
                     <>
-                      <span className="md:hidden">{item.short}</span>
-                      <span className="max-md:hidden">{item.label}</span>
+                      <span className="sm:hidden">{item.short}</span>
+                      <span className="max-sm:hidden sm:max-lg:sr-only">{item.label}</span>
                     </>
                   )}
                 </a>

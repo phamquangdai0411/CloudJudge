@@ -288,7 +288,8 @@ function UsersTab() {
         <EmptyState title="Không có người dùng phù hợp" />
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-line">
-          <table className="data-table">
+          {/* Fixed minimum width: on narrow screens the table scrolls inside its card instead of squeezing the role select and lock button. */}
+          <table className="data-table min-w-[56rem]">
             <thead><tr><th className={th}>Họ tên</th><th className={th}>Email</th><th className={th}>Vai trò</th><th className={th}>Đăng nhập lần cuối</th><th className={th}>Trạng thái</th></tr></thead>
             <tbody className="divide-y divide-line">
               {rows.map((u) => (
@@ -296,12 +297,12 @@ function UsersTab() {
                   <td className={td}>{u.fullName}</td>
                   <td className={td}>{u.email}</td>
                   <td className={td}>
-                    <select aria-label={`Vai trò của ${u.fullName}`} className="field min-h-9 py-1" value={u.role} disabled={u.id === me.id || update.busy} onChange={(e) => patch(u.id, { role: e.target.value })}>
+                    <select aria-label={`Vai trò của ${u.fullName}`} className="field min-h-9 min-w-[9.5rem] py-1" value={u.role} disabled={u.id === me.id || update.busy} onChange={(e) => patch(u.id, { role: e.target.value })}>
                       {ROLES.map((r) => <option key={r} value={r}>{roleNames[r]}</option>)}
                     </select>
                   </td>
                   <td className={td}>{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : '—'}</td>
-                  <td className={td}>
+                  <td className="whitespace-nowrap">
                     {u.isActive ? (
                       u.id === me.id ? 'Đang hoạt động' : <ConfirmButton label={`Khoá ${u.fullName}`} confirmLabel="Xác nhận khoá" busy={update.busy} onConfirm={() => patch(u.id, { isActive: false })} />
                     ) : (

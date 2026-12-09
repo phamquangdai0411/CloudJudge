@@ -148,6 +148,20 @@ it('shows a Vietnamese network error with a working retry', async () => {
   expect(await screen.findByRole('link', { name: 'Tổng thử' })).toBeInTheDocument()
 })
 
+it('opens a new page at the top but keeps the scroll position for filters', async () => {
+  serve()
+  render(<App />)
+  const u = await login()
+  await screen.findByRole('link', { name: 'Tổng thử' })
+  vi.mocked(window.scrollTo).mockClear()
+  await u.click(screen.getByRole('button', { name: 'Trung bình' }))
+  await screen.findByRole('button', { name: 'Trung bình', pressed: true })
+  expect(window.scrollTo).not.toHaveBeenCalled()
+  await u.click(within(screen.getByRole('navigation', { name: 'Điều hướng chính' })).getByRole('link', { name: 'Lịch sử' }))
+  await screen.findByRole('heading', { name: 'Bài nộp của tôi' })
+  expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+})
+
 it('searches and filters through the API across all pages', async () => {
   const spy = serve()
   window.history.replaceState(null, '', '/#/problems?page=2')
