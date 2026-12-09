@@ -1,0 +1,12 @@
+{
+  "name": "cloudjudge-ui-review",
+  "private": true,
+  "type": "module",
+  "description": "Browser UI review and video recording against the running CloudJudge lab (not part of npm workspaces)",
+  "scripts": {
+    "record": "node record.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.65.2"
+  }
+}
