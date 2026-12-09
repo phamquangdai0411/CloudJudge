@@ -124,6 +124,20 @@ Quản lý đề cho giảng viên (tác giả của đề hoặc admin; mục 4
 checker hoặc bộ test → `version + 1`. Đề đã có bài nộp chỉ bị ẩn (`result: "hidden"`), chưa có thì xoá hẳn. Không xoá
 được test case cuối cùng (409).
 
+### Lớp của tôi — `/courses` (sinh viên) **[Đã có]**
+
+Quyền: mọi người dùng đã đăng nhập, chỉ thấy lớp **chưa lưu trữ** mà mình là thành viên. Lớp không phải thành viên
+hoặc đã lưu trữ → **404**. Chỉ liệt kê đề đã công bố (đề nháp chưa mở được ở `GET /problems/{slug}`).
+
+| Method | Path | Mô tả |
+|---|---|---|
+| GET | `/courses` | `{data: [{id, code, name, description, lecturer:{fullName}, problemCount, openCount, nextDueAt}]}` — `openCount`: số bài đang trong khoảng `opensAt`–`dueAt`; `nextDueAt`: hạn gần nhất của bài đang mở |
+| GET | `/courses/{id}` | Như trên + `problems: [{problemId, slug, title, difficulty, opensAt, dueAt, state, bestScore, solved, submissions}]`. `state` tính theo giờ máy chủ: `upcoming` (chưa mở), `open`, `closed` (đã hết hạn) — cùng quy tắc với nộp bài theo lớp. `bestScore`/`solved`/`submissions` chỉ tính bài nộp của chính người gọi **gắn lớp này** |
+
+Giao diện: trang "Lớp của tôi" (`#/courses`, `#/courses/{id}`). Mở bài từ lớp → `#/problems/{slug}?course={id}`, khi
+nộp gửi kèm `courseId`, nên bài nộp hiện ở tab "Bài nộp" và "Thống kê" của giảng viên. Mở bài từ danh sách "Bài tập"
+→ không kèm `courseId` (luyện tập, không tính cho lớp).
+
 ## 7. Quản trị — `/admin` **[Đã có]**
 
 Chỉ `admin`.
@@ -147,5 +161,6 @@ Chỉ `admin`.
 | Tạo/sửa đề, test case | ✘ | ✔ (đề của mình) | ✔ |
 | Nộp bài | ✔ | ✔ | ✔ |
 | Xem bài nộp | của mình | của SV trong lớp mình | tất cả |
+| Xem lớp mình tham gia, bài được giao (`/courses`) | ✔ (lớp là thành viên) | ✔ (lớp là thành viên) | ✔ (lớp là thành viên) |
 | Quản lý lớp/sinh viên | ✘ | ✔ (lớp của mình) | ✔ |
 | Giám sát queue/worker, rejudge | ✘ | ✘ | ✔ |
