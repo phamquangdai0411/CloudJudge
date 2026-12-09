@@ -264,3 +264,61 @@ it('revokes the session on the server when logging out', async () => {
   expect(out[0][1]?.method).toBe('POST')
   expect(header(out[0][1], 'X-Requested-With')).toBe('cloudjudge')
 })
+
+async function openRegister() {
+  const u = userEvent.setup()
+  await u.click(await screen.findByRole('button', { name: 'Đăng ký sinh viên' }))
+  return u
+}
+
+it('registers a student, then signs in with the same credentials', async () => {
+  const spy = serve((path) => (path === '/auth/register' ? new Response(JSON.stringify({ user }), { status: 201 }) : undefined))
+  render(<App />)
+  const u = await openRegister()
+  expect(screen.getByRole('heading', { name: 'Tạo tài khoản sinh viên' })).toBeVisible()
+  await u.type(screen.getByLabelText('Họ và tên'), '  Sinh Viên Thử ')
+  await u.type(screen.getByLabelText('Email'), 'student@example.invalid')
+  await u.type(screen.getByLabelText('Mã sinh viên (không bắt buộc)'), 'SV12345')
+  await u.type(screen.getByLabelText('Mật khẩu'), 'mat-khau-dai-du')
+  await u.click(screen.getByRole('button', { name: 'Đăng ký' }))
+  expect(await screen.findByRole('link', { name: 'Tổng thử' })).toBeInTheDocument()
+  const register = calls(spy, (url) => url.endsWith('/auth/register'))
+  expect(register).toHaveLength(1)
+  expect(JSON.parse(String(register[0][1]?.body))).toEqual({ email: 'student@example.invalid', password: 'mat-khau-dai-du', fullName: 'Sinh Viên Thử', studentCode: 'SV12345' })
+  expect(calls(spy, (url) => url.endsWith('/auth/login'))).toHaveLength(1)
+})
+
+it('omits an empty student code and never signs in when registration is refused', async () => {
+  const spy = serve((path) => {
+    if (path !== '/auth/register') return undefined
+    return new Response(JSON.stringify({ error: { code: 'FORBIDDEN', message: 'tắt' } }), { status: 403 })
+  })
+  render(<App />)
+  const u = await openRegister()
+  await u.type(screen.getByLabelText('Họ và tên'), 'An')
+  await u.type(screen.getByLabelText('Email'), 'an@example.invalid')
+  await u.type(screen.getByLabelText('Mật khẩu'), 'mat-khau-dai-du')
+  await u.click(screen.getByRole('button', { name: 'Đăng ký' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Hệ thống đang tắt tự đăng ký')
+  expect(JSON.parse(String(calls(spy, (url) => url.endsWith('/auth/register'))[0][1]?.body))).not.toHaveProperty('studentCode')
+  expect(calls(spy, (url) => url.endsWith('/auth/login'))).toHaveLength(0)
+  expect(screen.getByLabelText('Mật khẩu')).toHaveValue('')
+})
+
+it('explains a duplicate email and blocks too-short passwords before calling the API', async () => {
+  const spy = serve((path) => (path === '/auth/register' ? new Response(JSON.stringify({ error: { code: 'CONFLICT', message: 'x' } }), { status: 409 }) : undefined))
+  render(<App />)
+  const u = await openRegister()
+  await u.type(screen.getByLabelText('Họ và tên'), 'An')
+  await u.type(screen.getByLabelText('Email'), 'an@example.invalid')
+  await u.type(screen.getByLabelText('Mật khẩu'), 'ngan')
+  await u.click(screen.getByRole('button', { name: 'Đăng ký' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mật khẩu tối thiểu 8 ký tự.')
+  expect(calls(spy, (url) => url.endsWith('/auth/register'))).toHaveLength(0) // blocked before the API call
+  await u.type(screen.getByLabelText('Mật khẩu'), '-da-du-dai')
+  await u.click(screen.getByRole('button', { name: 'Đăng ký' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Email hoặc mã sinh viên đã được sử dụng.')
+  await u.click(screen.getByRole('button', { name: 'Đăng nhập' })) // back to the sign-in form: error cleared
+  expect(screen.getByRole('heading', { name: 'Chào mừng trở lại' })).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
