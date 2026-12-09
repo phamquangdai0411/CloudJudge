@@ -51,8 +51,13 @@ Kết quả chạy trong **môi trường thay thế** (VM Linux không có Dock
 (cần Isolate/gVisor hoặc Redis ACL thật), `ruff` sạch. Test thất bại duy nhất là giới hạn nộp bài 4.4: Backend dùng `EXPIRE … NX` (cần Redis ≥ 7.0) nên không chạy được trên Redis 6.2.
 Với giao diện giảng viên/quản trị và backoff của Worker, đã thử mutation (cố ý phá chặn quyền, xác nhận trước khi xoá, thời gian chờ, "lượt cuối không chờ") và test đều bắt được.
 
+**Đã kiểm chứng trên máy của nhóm (2026-12-09, Windows 11, Docker 29.7.2, Node 26.14.0):** trong bản sao riêng của nhánh `integration/lecturer-admin`
+(commit `002ba5c`), PostgreSQL 17.12 (`postgres:17-alpine`) và Redis (`redis:8-alpine`, đăng nhập bằng ACL user `backend`) bằng `docker compose`,
+`npm run check` thoát 0: Backend **120/120** test đạt (5 file integration, gồm giới hạn nộp bài 4.4 mà Redis 6.2 không chạy được), Frontend **46/46**;
+lint 0 lỗi, 1 cảnh báo của React Compiler ở `frontend/src/App.tsx` (đọc `ref` lúc render; thử đổi sang `useState` làm cảnh báo tăng lên 5 nên giữ nguyên). Với migration 001, `citext` và `pg_trgm` có thật, không còn mô phỏng.
+Chưa xác nhận số phiên bản Redis (lệnh `INFO server` trong script trả về rỗng; chỉ biết tag image là 8). Không chạy Worker, `ruff`/`pytest` Worker ở lần này.
+
 **Chưa kiểm chứng, cần chạy lại trên máy của nhóm trước khi ghi ✅:**
-bộ integration của Backend (`npm test -w backend` với `TEST_DATABASE_URL`, `TEST_REDIS_URL`) trên PostgreSQL 17 và Redis ≥ 7 (có `citext`, `pg_trgm`; trong VM `citext` được mô phỏng bằng SQL và `pg_trgm` bị bỏ qua, chỉ ở môi trường thử, không commit);
 Backend với Vault thật; cookie refresh trên trình duyệt thật; giao diện trên trình duyệt thật (mới có test với API giả); gVisor/Gatekeeper/Vault/Grafana trên cụm;
 CI GitHub (chỉ chạy được sau khi chủ repo cho phép push); đo lại hiệu năng với mã có Vault.
 
