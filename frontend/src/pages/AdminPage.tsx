@@ -6,6 +6,8 @@ import { formatDateTime, formatMs } from '../lib/format'
 import { useSession } from '../lib/session'
 import type { AdminTab } from '../lib/session'
 import { Tabs } from '../components/Tabs'
+import { PageHero } from '../components/PageHero'
+import { PedestalScene } from '../components/scene/illustrations'
 import { Button, Card, ConfirmButton, EmptyState, ErrorBanner, Icon, Pagination, Skeleton, StatusBadge, TextField } from '../components/ui'
 
 interface SystemInfo {
@@ -29,8 +31,8 @@ interface DeadInfo { total: number; data: { index: number; jobId: string | null;
 interface RequeueResult { requeued: { submissionId: string; attempt: number }[]; skipped: { index: number; jobId: string | null; reason: string }[] }
 interface UserRow { id: string; email: string; fullName: string; studentCode?: string | null; role: string; isActive: boolean; lastLoginAt: string | null }
 
-const th = 'px-3 py-2 text-left text-sm font-semibold text-muted'
-const td = 'px-3 py-2 align-middle'
+const th = ''
+const td = ''
 const roleNames: Record<string, string> = { student: 'Sinh viên', lecturer: 'Giảng viên', admin: 'Quản trị viên' }
 const ROLES = ['student', 'lecturer', 'admin'] as const
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -43,9 +45,9 @@ const Loading = ({ label }: { label: string }) => (
 )
 function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="rounded-xl border border-line bg-white p-3">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="mt-0.5 text-2xl font-extrabold text-ink">{value}</dd>
+    <div className="card p-4">
+      <dt className="text-sm font-semibold text-muted">{label}</dt>
+      <dd className="mt-1 text-3xl font-extrabold text-ink tabular-nums">{value}</dd>
     </div>
   )
 }
@@ -70,13 +72,13 @@ function SystemTab() {
   return (
     <div className="space-y-5">
       <Refresh onClick={reload} at={data.measuredAt} />
-      <Card className="p-3 sm:p-5">
-        <h2 className="mb-3 text-lg font-bold text-ink">Bài nộp theo cửa sổ thời gian</h2>
+      <Card className="reveal p-3 sm:p-6">
+        <h2 className="mb-4 text-xl font-extrabold text-ink">Bài nộp theo cửa sổ thời gian</h2>
         {data.windows.length === 0 ? (
           <p className="text-muted">Chưa có bài nộp nào trong 24 giờ qua.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
+          <div className="overflow-x-auto rounded-2xl border border-line">
+            <table className="data-table">
               <thead><tr><th className={th}>Khoảng</th><th className={th}>Bài nộp</th><th className={th}>Đã chấm xong</th><th className={th}>Chờ TB</th><th className={th}>Chờ p95</th><th className={th}>Chấm TB</th></tr></thead>
               <tbody className="divide-y divide-line">
                 {data.windows.map((w) => (
@@ -87,8 +89,8 @@ function SystemTab() {
           </div>
         )}
       </Card>
-      <Card className="p-3 sm:p-5">
-        <h2 className="mb-3 text-lg font-bold text-ink">Kết quả trong 24 giờ qua</h2>
+      <Card className="reveal p-3 sm:p-6">
+        <h2 className="mb-4 text-xl font-extrabold text-ink">Kết quả trong 24 giờ qua</h2>
         {Object.keys(data.statusLast24h).length === 0 ? (
           <p className="text-muted">Chưa có dữ liệu.</p>
         ) : (
@@ -125,14 +127,14 @@ function QueueTab() {
         <Stat label="Kết quả chờ nhận (results)" value={data.results} />
         <Stat label="Job lỗi (dead)" value={data.dead} />
       </dl>
-      <Card className="p-3 sm:p-5">
-        <h2 className="mb-3 text-lg font-bold text-ink">Job Worker đang giữ</h2>
+      <Card className="reveal p-3 sm:p-6">
+        <h2 className="mb-4 text-xl font-extrabold text-ink">Job Worker đang giữ</h2>
         {data.processing.length === 0 ? <p className="text-muted">Không có Worker nào đang giữ job.</p> : (
           <ul className="divide-y divide-line">{data.processing.map((p) => <li key={p.workerId} className="flex justify-between py-2"><span className="break-all">{p.workerId}</span><span className="font-semibold">{p.length}</span></li>)}</ul>
         )}
       </Card>
-      <Card className="p-3 sm:p-5">
-        <h2 className="mb-3 text-lg font-bold text-ink">Kết quả Backend đang xử lý</h2>
+      <Card className="reveal p-3 sm:p-6">
+        <h2 className="mb-4 text-xl font-extrabold text-ink">Kết quả Backend đang xử lý</h2>
         {data.resultsProcessing.length === 0 ? <p className="text-muted">Không có.</p> : (
           <ul className="divide-y divide-line">{data.resultsProcessing.map((p) => <li key={p.backendId} className="flex justify-between py-2"><span className="break-all">{p.backendId}</span><span className="font-semibold">{p.length}</span></li>)}</ul>
         )}
@@ -149,12 +151,12 @@ function WorkersTab() {
   return (
     <div className="space-y-4">
       <Refresh onClick={reload} />
-      <Card className="p-3 sm:p-5">
+      <Card className="reveal p-3 sm:p-6">
         {rows.length === 0 ? (
           <EmptyState title="Chưa thấy Worker nào">Chỉ hiện Worker đã chấm trong 24 giờ qua hoặc đang giữ job. Số Pod Worker xem trên Grafana.</EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
+          <div className="overflow-x-auto rounded-2xl border border-line">
+            <table className="data-table">
               <thead><tr><th className={th}>Worker</th><th className={th}>Trạng thái</th><th className={th}>Đang giữ</th><th className={th}>Đã chấm (24 giờ)</th><th className={th}>Chấm TB</th><th className={th}>Xong lần cuối</th></tr></thead>
               <tbody className="divide-y divide-line">
                 {rows.map((w) => (
@@ -201,8 +203,8 @@ function JobsTab() {
   const entries = dlq.data?.data ?? []
   return (
     <div className="space-y-5">
-      <Card className="p-4 sm:p-5">
-        <h2 className="text-lg font-bold text-ink">Chấm lại một bài nộp</h2>
+      <Card className="reveal p-4 sm:p-6">
+        <h2 className="text-xl font-extrabold text-ink">Chấm lại một bài nộp</h2>
         <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={(e) => void submitRejudge(e)}>
           <TextField className="min-w-64 flex-1" label="Mã bài nộp (UUID)" value={submissionId} onChange={(e) => setSubmissionId(e.target.value)} />
           <Button type="submit" busy={rejudge.busy} disabled={!validId}>Chấm lại</Button>
@@ -210,7 +212,7 @@ function JobsTab() {
         {rejudge.error && <div className="mt-3"><ErrorBanner message={rejudge.error} /></div>}
         {rejudged && <p className="mt-3 text-sm" role="status">{rejudged}</p>}
       </Card>
-      <Card className="p-3 sm:p-5">
+      <Card className="reveal p-3 sm:p-6">
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <h2 className="mr-auto text-lg font-bold text-ink">Job lỗi (dead){dlq.data ? `: ${dlq.data.total}` : ''}</h2>
           <Button variant="secondary" size="sm" onClick={dlq.reload}><Icon name="refresh" />Làm mới</Button>
@@ -232,8 +234,8 @@ function JobsTab() {
         ) : entries.length === 0 ? (
           <EmptyState title="Không có job lỗi" />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
+          <div className="overflow-x-auto rounded-2xl border border-line">
+            <table className="data-table">
               <thead><tr><th className={th}>#</th><th className={th}>Bài nộp</th><th className={th}>Lần</th><th className={th}>Đọc được</th></tr></thead>
               <tbody className="divide-y divide-line">
                 {entries.map((e) => (
@@ -265,7 +267,7 @@ function UsersTab() {
     void update.run(() => api(`/admin/users/${id}`, undefined, body, 'PATCH')).then((ok) => ok && reload())
   const rows = data?.data ?? []
   return (
-    <Card className="space-y-4 p-3 sm:p-5">
+    <Card className="reveal space-y-4 p-3 sm:p-6">
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setPage(1); setQuery(search.trim()) }}>
         <TextField className="min-w-56 flex-1" label="Tìm người dùng" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={100} placeholder="Tên, email hoặc mã SV" />
         <div>
@@ -285,8 +287,8 @@ function UsersTab() {
       ) : rows.length === 0 ? (
         <EmptyState title="Không có người dùng phù hợp" />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full">
+        <div className="overflow-x-auto rounded-2xl border border-line">
+          <table className="data-table">
             <thead><tr><th className={th}>Họ tên</th><th className={th}>Email</th><th className={th}>Vai trò</th><th className={th}>Đăng nhập lần cuối</th><th className={th}>Trạng thái</th></tr></thead>
             <tbody className="divide-y divide-line">
               {rows.map((u) => (
@@ -320,15 +322,15 @@ function UsersTab() {
 
 export function AdminPage({ tab }: { tab: AdminTab }) {
   const items = [
-    { id: 'system', label: 'Hệ thống' },
-    { id: 'queue', label: 'Hàng đợi' },
-    { id: 'workers', label: 'Worker' },
-    { id: 'jobs', label: 'Chấm lại & job lỗi' },
-    { id: 'users', label: 'Người dùng' },
+    { id: 'system', label: 'Hệ thống', icon: 'chart' },
+    { id: 'queue', label: 'Hàng đợi', icon: 'inbox' },
+    { id: 'workers', label: 'Worker', icon: 'cpu' },
+    { id: 'jobs', label: 'Chấm lại & job lỗi', icon: 'refresh' },
+    { id: 'users', label: 'Người dùng', icon: 'users' },
   ] as const
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-extrabold tracking-tight text-ink">Quản trị</h1>
+      <PageHero underline title="Quản trị" subtitle="Theo dõi hàng đợi chấm, Worker và người dùng. Số liệu lấy trực tiếp từ hệ thống tại thời điểm đo." art={<PedestalScene className="mx-auto w-64" />} artClassName="w-72" />
       <Tabs label="Quản trị hệ thống" current={tab} items={items.map((t) => ({ ...t, route: { name: 'admin', tab: t.id } }))} />
       {tab === 'system' && <SystemTab />}
       {tab === 'queue' && <QueueTab />}
