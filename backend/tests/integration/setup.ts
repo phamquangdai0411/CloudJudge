@@ -14,6 +14,7 @@ import { queueKeys } from '../../src/services/queue-keys.js';
 import { SubmissionRateLimiter } from '../../src/services/rate-limit.js';
 import { ResultConsumer } from '../../src/services/result-consumer.js';
 import { ResultReaper } from '../../src/services/result-reaper.js';
+import { PlainSourceVault, type SourceVault } from '../../src/services/source-vault.js';
 
 /** Test tích hợp cần PostgreSQL + Redis thật: TEST_DATABASE_URL, TEST_REDIS_URL. Thiếu -> bỏ qua. */
 export const DATABASE_URL = process.env['TEST_DATABASE_URL'];
@@ -31,11 +32,14 @@ export interface Harness {
   reaper: ResultReaper;
   keys: ReturnType<typeof queueKeys>;
   contracts: ReturnType<typeof loadContracts>;
+  vault: SourceVault;
   close: () => Promise<void>;
 }
 
 /** Xoá sạch schema rồi áp dụng migration + nạp đề mẫu. Khóa Redis có tiền tố ngẫu nhiên cho mỗi lần chạy. */
-export async function createHarness(options: { rateLimit?: number } = {}): Promise<Harness> {
+export async function createHarness(
+  options: { rateLimit?: number; vault?: SourceVault } = {},
+): Promise<Harness> {
   // Tiền tố nằm trong ~cloudjudge:* để chạy được với user ACL `backend` của cụm
   const prefix = `cloudjudge:test-${randomBytes(4).toString('hex')}`;
   const config = loadConfig({
@@ -60,7 +64,8 @@ export async function createHarness(options: { rateLimit?: number } = {}): Promi
   const redis = new Redis(REDIS_URL!, { maxRetriesPerRequest: 1 });
   const keys = queueKeys(config);
   const contracts = loadContracts();
-  const relay = new OutboxRelay(pool, redis, keys.pending, logger);
+  const vault = options.vault ?? new PlainSourceVault();
+  const relay = new OutboxRelay(pool, redis, keys.pending, logger, { vault });
   const consumer = new ResultConsumer(pool, redis, redis, keys, 'backend-test', contracts.result, logger);
   const reaper = new ResultReaper(redis, keys, 'backend-test', logger);
   const app = createApp({
@@ -76,6 +81,7 @@ export async function createHarness(options: { rateLimit?: number } = {}): Promi
         logger,
       ),
       validateJob: contracts.job,
+      sourceVault: vault,
       redis,
       keys,
       onQueued: () => undefined,
@@ -90,6 +96,7 @@ export async function createHarness(options: { rateLimit?: number } = {}): Promi
     reaper,
     keys,
     contracts,
+    vault,
     close: async () => {
       // SCAN thay KEYS: KEYS thuộc @dangerous, user `backend` không được dùng
       let cursor = '0';

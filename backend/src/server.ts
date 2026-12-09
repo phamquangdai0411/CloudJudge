@@ -11,6 +11,7 @@ import { SubmissionRateLimiter } from './services/rate-limit.js';
 import { ResultConsumer } from './services/result-consumer.js';
 import { ResultReaper } from './services/result-reaper.js';
 import { seedAdmin } from './services/seed-admin.js';
+import { PlainSourceVault, createVaultFromConfig, type SourceVault } from './services/source-vault.js';
 
 function loadOrExit(): RuntimeConfig {
   try {
@@ -24,7 +25,7 @@ function loadOrExit(): RuntimeConfig {
   }
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const config = loadOrExit();
   const logger = createLogger(config);
   const keys = queueKeys(config);
@@ -47,8 +48,22 @@ function main(): void {
     logger,
   ).catch((err: unknown) => logger.error({ err }, 'Không seed được tài khoản admin'));
 
+  let sourceVault: SourceVault;
+  if (config.SOURCE_ENCRYPTION === 'vault') {
+    // requireRuntimeConfig đã bảo đảm VAULT_ADDR và VAULT_TOKEN_FILE
+    sourceVault = await createVaultFromConfig({
+      ...config,
+      VAULT_ADDR: config.VAULT_ADDR!,
+      VAULT_TOKEN_FILE: config.VAULT_TOKEN_FILE!,
+    });
+    logger.info('Mã nguồn bài nộp được mã hoá bằng Vault Transit');
+  } else {
+    sourceVault = new PlainSourceVault();
+    logger.warn('SOURCE_ENCRYPTION=off: mã nguồn bài nộp lưu dạng rõ trong CSDL (chỉ dùng khi phát triển cục bộ)');
+  }
+
   const stop = new AbortController();
-  const relay = new OutboxRelay(pool, redis, keys.pending, logger);
+  const relay = new OutboxRelay(pool, redis, keys.pending, logger, { vault: sourceVault });
   const consumer = new ResultConsumer(
     pool,
     blockingRedis,
@@ -92,6 +107,7 @@ function main(): void {
         logger,
       ),
       validateJob: contracts.job,
+      sourceVault,
       redis,
       keys,
       onQueued: () => relay.notify(),
@@ -135,4 +151,7 @@ function main(): void {
   process.on('SIGINT', shutdown);
 }
 
-main();
+main().catch((err: unknown) => {
+  process.stderr.write(`Không khởi động được backend: ${err instanceof Error ? err.message : String(err)}\n`);
+  process.exit(1);
+});

@@ -44,7 +44,17 @@ export async function enqueueGradingJob(
   client: PoolClient,
   validateJob: ValidateFunction,
   problem: ProblemForJob,
-  submission: { id: string; createdAt: Date; attempt: number; language: string; sourceCode: string },
+  submission: {
+    id: string;
+    createdAt: Date;
+    attempt: number;
+    language: string;
+    /** Bản rõ — chỉ dùng để kiểm hợp đồng (độ dài, định dạng); KHÔNG ghi xuống CSDL khi bật mã hoá. */
+    sourceCode: string;
+    /** Giá trị sẽ lưu trong outbox: bản mã Vault nếu `encrypted`, ngược lại là bản rõ. */
+    storedSource: string;
+    encrypted: boolean;
+  },
 ): Promise<void> {
   const tests = await client.query<{
     id: string;
@@ -92,12 +102,14 @@ export async function enqueueGradingJob(
     // Lỗi lập trình (dữ liệu CSDL lệch hợp đồng) — không gửi job hỏng cho Worker
     throw new Error(`GradingJob sai hợp đồng: ${describeErrors(validateJob)}`);
   }
-  const payload = JSON.stringify(job);
+  // Job đã hợp lệ theo bản rõ; trong CSDL chỉ lưu bản mã. Outbox relay giải mã ngay trước khi đẩy vào Redis.
+  const payload = JSON.stringify({ ...job, source_code: submission.storedSource });
   if (Buffer.byteLength(payload, 'utf8') > MAX_JOB_BYTES) {
     throw new HttpError(409, 'CONFLICT', 'Bộ test của bài quá lớn để gửi chấm (> 8 MiB)');
   }
   await client.query(
-    'INSERT INTO outbox_events (aggregate_id, event_type, payload) VALUES ($1, $2, $3::jsonb)',
-    [submission.id, GRADING_JOB_EVENT, payload],
+    `INSERT INTO outbox_events (aggregate_id, event_type, payload, source_encrypted)
+     VALUES ($1, $2, $3::jsonb, $4)`,
+    [submission.id, GRADING_JOB_EVENT, payload, submission.encrypted],
   );
 }

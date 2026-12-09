@@ -25,11 +25,13 @@
 | 429 | `RATE_LIMITED` | Nộp bài quá nhanh |
 | 500 | `INTERNAL_ERROR` | Lỗi hệ thống (không lộ chi tiết) |
 | 503 | `NOT_READY` | Phụ thuộc chưa sẵn sàng |
+| 503 | `SERVICE_UNAVAILABLE` | Vault (mã hoá mã nguồn) tạm thời không dùng được lúc nộp bài/chấm lại; chưa ghi gì, thử lại sau |
 
 ## 2. Health & vận hành
 
 | Method | Path | Mô tả | Trạng thái |
 |---|---|---|---|
+| GET | `/metrics` | Prometheus (nội bộ, Ingress không công bố): `cloudjudge_http_requests_total`, `cloudjudge_http_request_duration_seconds` theo `method`, `route` mẫu, `status` | **[Đã có]** |
 | GET | `/health/live` | Liveness probe — `{"status":"ok"}` | **[Đã có]** |
 | GET | `/health/ready` | Readiness probe — 200 `ready` / 503 `not_ready` kèm danh sách `checks` | **[Đã có]** (GĐ2 thêm check DB, Redis) |
 | GET | `/api/v1/health` | `{status, service, version, uptimeSeconds, timestamp}` | **[Đã có]** |
@@ -84,7 +86,7 @@ HTTP/1.1 202 Accepted
 ```
 
 Giới hạn nộp bài: mỗi người dùng tối đa `SUBMISSION_RATE_LIMIT_PER_MIN` bài / 60 giây (mặc định 10), vượt thì
-**429** `RATE_LIMITED` kèm header `Retry-After` (giây). Mã nguồn > 64 KiB → **413**. Luồng sau khi nộp (outbox → Redis →
+**429** `RATE_LIMITED` kèm header `Retry-After` (giây). Mã nguồn > 64 KiB → **413**. Vault lỗi khi `SOURCE_ENCRYPTION=vault` → **503** `SERVICE_UNAVAILABLE` (không ghi bài nộp). Luồng sau khi nộp (outbox → Redis →
 Worker → kết quả): `backend/README.md` mục "Luồng chấm bài", `docs/worker-contract.md`.
 
 ## 6. Giảng viên — `/lecturer` **[Đã có]**
