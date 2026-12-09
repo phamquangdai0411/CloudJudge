@@ -1,0 +1,114 @@
+# Quyền CHỈ ĐỌC cho trang "Vận hành trực tiếp" của admin (Backend, ServiceAccount cloudjudge/backend).
+#
+# - Đọc Pod, sự kiện, Deployment/StatefulSet, HPA, ScaledObject trong đúng 5 namespace được theo dõi (OPS_NAMESPACES).
+#   ClusterRole chỉ là mẫu quyền; RoleBinding giới hạn nó trong từng namespace -> không đọc được namespace khác.
+# - KHÔNG có quyền với Secret, ConfigMap, exec, port-forward hay bất kỳ động từ ghi nào.
+# - Log: chỉ log của Pod vault-0 (audit log Vault, đã được Vault HMAC các giá trị nhạy cảm); Backend lọc thêm trước
+#   khi hiển thị (backend/src/services/ops/redact.ts).
+# - Gatekeeper: đọc ConstraintTemplate và Constraint (tài nguyên cấp cụm) để hiện luật và số vi phạm do audit tìm ra.
+#
+# Áp dụng SAU khi namespace gatekeeper-system và vault đã có (setup-minikube.sh, setup-vault.sh):
+#   kubectl apply -k infrastructure/kubernetes/ops
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cloudjudge-ops-reader
+rules:
+  - apiGroups: [""]
+    resources: [pods, events]
+    verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets]
+    verbs: [get, list]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list]
+  - apiGroups: [keda.sh]
+    resources: [scaledobjects]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cloudjudge-ops-reader
+  namespace: cloudjudge
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cloudjudge-ops-reader }
+subjects:
+  - { kind: ServiceAccount, name: backend, namespace: cloudjudge }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cloudjudge-ops-reader
+  namespace: cloudjudge-judge
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cloudjudge-ops-reader }
+subjects:
+  - { kind: ServiceAccount, name: backend, namespace: cloudjudge }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cloudjudge-ops-reader
+  namespace: keda
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cloudjudge-ops-reader }
+subjects:
+  - { kind: ServiceAccount, name: backend, namespace: cloudjudge }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cloudjudge-ops-reader
+  namespace: gatekeeper-system
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cloudjudge-ops-reader }
+subjects:
+  - { kind: ServiceAccount, name: backend, namespace: cloudjudge }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cloudjudge-ops-reader
+  namespace: vault
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cloudjudge-ops-reader }
+subjects:
+  - { kind: ServiceAccount, name: backend, namespace: cloudjudge }
+---
+# Audit log của Vault: chỉ Pod vault-0
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cloudjudge-ops-vault-audit
+  namespace: vault
+rules:
+  - apiGroups: [""]
+    resources: [pods/log]
+    resourceNames: [vault-0]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cloudjudge-ops-vault-audit
+  namespace: vault
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: cloudjudge-ops-vault-audit }
+subjects:
+  - { kind: ServiceAccount, name: backend, namespace: cloudjudge }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cloudjudge-ops-gatekeeper
+rules:
+  - apiGroups: [templates.gatekeeper.sh]
+    resources: [constrainttemplates]
+    verbs: [get, list]
+  - apiGroups: [constraints.gatekeeper.sh]
+    resources: ["*"]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cloudjudge-ops-gatekeeper
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cloudjudge-ops-gatekeeper }
+subjects:
+  - { kind: ServiceAccount, name: backend, namespace: cloudjudge }

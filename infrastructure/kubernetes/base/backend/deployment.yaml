@@ -8,6 +8,11 @@
 # KHÔNG gọi được Kubernetes API (sai audience) và token ServiceAccount thông thường vẫn không được mount.
 # CA để xác minh TLS của Vault: ConfigMap vault-ca (do scripts/setup-vault.sh tạo; optional để Backend vẫn chạy
 # khi chưa cài Vault). Mã gọi Vault trong Backend: phần của Công (GĐ4).
+#
+# Trang "Vận hành trực tiếp" (OPS_MONITOR_ENABLED): container backend nhận thêm token projected audience mặc định của
+# kube-apiserver (/var/run/secrets/kube-api/token, hết hạn 1 giờ, kubelet tự làm mới) + CA của cụm. Token này chỉ có
+# quyền ĐỌC do infrastructure/kubernetes/ops/rbac.yaml cấp (Pod, sự kiện, workload, autoscaler trong 5 namespace;
+# không Secret, không exec, không ghi). initContainer db-setup không được mount token này.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -54,6 +59,11 @@ spec:
               - serviceAccountToken: { path: token, audience: vault, expirationSeconds: 3600 }
         - name: vault-ca
           configMap: { name: vault-ca, optional: true }
+        - name: kube-api
+          projected:
+            sources:
+              - serviceAccountToken: { path: token, expirationSeconds: 3600 }
+              - configMap: { name: kube-root-ca.crt, items: [{ key: ca.crt, path: ca.crt }] }
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000 # user "node" trong image node:alpine
@@ -108,6 +118,7 @@ spec:
           volumeMounts:
             - { name: vault-token, mountPath: /var/run/secrets/vault, readOnly: true }
             - { name: vault-ca, mountPath: /etc/cloudjudge/vault-ca, readOnly: true }
+            - { name: kube-api, mountPath: /var/run/secrets/kube-api, readOnly: true }
 ---
 # HPA theo CPU (tiêu chí 6.3). Ngưỡng tính theo phần trăm requests.cpu (100m).
 apiVersion: autoscaling/v2

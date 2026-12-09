@@ -23,6 +23,12 @@ done
 
 echo "==> Apply manifest (overlay minikube)"
 kubectl apply -k "$K8S/overlays/minikube"
+# RBAC chỉ đọc cho trang "Vận hành trực tiếp" (cần namespace của Gatekeeper và Vault — docs/ops-live-monitoring.md)
+if kubectl get ns gatekeeper-system vault >/dev/null 2>&1; then
+  kubectl apply -k "$K8S/ops"
+else
+  echo "  Bỏ qua RBAC trang vận hành: chưa có namespace gatekeeper-system/vault (chạy lại sau setup-vault.sh)"
+fi
 # Image tag :dev không đổi giữa các lần build -> restart để Pod lấy image mới
 kubectl -n cloudjudge rollout restart deployment/backend deployment/frontend >/dev/null
 

@@ -15,6 +15,10 @@ constraintViolationsLimit: 20
 # đã ghi trong README; cụm thật nên chạy >=2 replica và Fail.
 validatingWebhookFailurePolicy: Ignore
 logLevel: INFO
+# Ghi sự kiện Kubernetes khi webhook từ chối (FailedAdmission) và khi audit thấy vi phạm (AuditViolation), trong
+# namespace gatekeeper-system — trang "Vận hành trực tiếp" của admin đọc các sự kiện này để hiện luật bị vi phạm.
+emitAdmissionEvents: true
+emitAuditEvents: true
 # Hook post-install gắn nhãn namespace gatekeeper-system: lần cài đầu (2026-12-05) hook quá hạn khi node
 # nghẽn -> Helm xoá ServiceAccount của hook trong khi Job vẫn chạy lại -> 401 mãi, release "failed".
 # Tắt hook; scripts/setup-minikube.sh tự gắn đúng các nhãn đó (idempotent, chạy cả khi nâng cấp).
