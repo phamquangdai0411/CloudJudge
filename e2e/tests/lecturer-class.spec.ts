@@ -27,18 +27,18 @@ test.afterAll(async () => {
 
 test('giảng viên thêm sinh viên và giao bài; số đếm đầu trang lớp tự cập nhật', async ({ page }) => {
   await login(page, lecturer.email, lecturer.password)
-  await page.getByRole('link', { name: 'Lớp học' }).click()
+  await page.getByRole('link', { name: 'Lớp học', exact: true }).click()
 
   const code = `E2E-${runId}`
-  await page.getByLabel('Mã lớp').fill(code)
-  await page.getByLabel('Tên lớp').fill(`Lớp thử ${runId}`)
+  await page.getByLabel('Mã lớp', { exact: true }).fill(code)
+  await page.getByLabel('Tên lớp', { exact: true }).fill(`Lớp thử ${runId}`)
   await page.getByRole('button', { name: 'Tạo lớp' }).click()
   await page.getByRole('link', { name: new RegExp(code) }).click()
   await expect(page.getByText('0 sinh viên · 0 bài')).toBeVisible()
 
   // Thêm: 1 đang hoạt động, 1 bị khoá, 1 không tồn tại
   const ghost = `khong-co-${runId}@example.invalid`
-  await page.getByLabel('Danh sách sinh viên').fill([active.email, locked.studentCode, ghost].join('\n'))
+  await page.getByRole('textbox', { name: 'Danh sách sinh viên' }).fill([active.email, locked.studentCode, ghost].join('\n'))
   await page.getByRole('button', { name: 'Thêm vào lớp' }).click()
   await expect(page.getByText('Đã thêm 1 · đã có trong lớp 0 · tài khoản bị khoá 1 · không tìm thấy 1')).toBeVisible()
   await expect(page.getByText(`Tài khoản đang bị khoá, chưa thêm được: ${locked.studentCode}`)).toBeVisible()
@@ -46,14 +46,14 @@ test('giảng viên thêm sinh viên và giao bài; số đếm đầu trang l�
   await expect(page.getByText('1 sinh viên · 0 bài')).toBeVisible()
 
   // Giao bài
-  await page.getByRole('link', { name: 'Bài được giao' }).click()
+  await page.getByRole('link', { name: 'Bài được giao', exact: true }).click()
   const option = page.locator('#assign-problem option', { hasText: 'Tổng mảng' }).first()
-  await page.getByLabel('Bài tập').selectOption(await option.getAttribute('value'))
-  await page.getByRole('button', { name: 'Giao bài' }).click()
+  await page.locator('#assign-problem').selectOption(await option.getAttribute('value'))
+  await page.getByRole('button', { name: 'Giao bài', exact: true }).click()
   await expect(page.getByText('1 sinh viên · 1 bài')).toBeVisible()
 
   // Xoá sinh viên (có bước xác nhận) → số đếm giảm
-  await page.getByRole('link', { name: 'Sinh viên' }).click()
+  await page.getByRole('link', { name: 'Sinh viên', exact: true }).click()
   await page.getByRole('button', { name: `Xoá ${active.fullName}` }).click()
   await page.getByRole('button', { name: 'Xác nhận xoá' }).click()
   await expect(page.getByText('0 sinh viên · 1 bài')).toBeVisible()
