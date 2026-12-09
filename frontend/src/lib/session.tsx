@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { JudgeError } from './judge-api'
-import type { Language } from './judge-api'
+import type { HttpMethod, Language } from './judge-api'
 
 export interface User {
   id: string
@@ -13,6 +13,16 @@ export type Route =
   | { name: 'problems'; page: number; search: string; difficulty: string }
   | { name: 'problem'; slug: string }
   | { name: 'history'; page: number; id?: string }
+  | { name: 'teach' }
+  | { name: 'course'; id: string; tab: CourseTab }
+  | { name: 'admin'; tab: AdminTab }
+
+export const COURSE_TABS = ['students', 'problems', 'submissions', 'stats'] as const
+export type CourseTab = (typeof COURSE_TABS)[number]
+export const ADMIN_TABS = ['system', 'queue', 'workers', 'jobs', 'users'] as const
+export type AdminTab = (typeof ADMIN_TABS)[number]
+const oneOf = <T extends string>(list: readonly T[], value: string | undefined, fallback: T): T =>
+  list.includes(value as T) ? (value as T) : fallback
 
 export interface Draft {
   language: Language
@@ -23,7 +33,7 @@ export interface Draft {
 export interface Session {
   user: User
   /** Authenticated API call; responses from an older session are discarded, 401 ends the session. */
-  api: <T>(path: string, signal?: AbortSignal, body?: unknown) => Promise<T>
+  api: <T>(path: string, signal?: AbortSignal, body?: unknown, method?: HttpMethod) => Promise<T>
   logout: () => void
   route: Route
   navigate: (route: Route, options?: { replace?: boolean }) => void
@@ -48,6 +58,10 @@ export function parseHash(hash: string): Route {
   const params = new URLSearchParams(query)
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent)
   if (parts[0] === 'problems' && parts[1]) return { name: 'problem', slug: parts[1] }
+  if (parts[0] === 'teach') {
+    return parts[1] ? { name: 'course', id: parts[1], tab: oneOf(COURSE_TABS, parts[2], 'students') } : { name: 'teach' }
+  }
+  if (parts[0] === 'admin') return { name: 'admin', tab: oneOf(ADMIN_TABS, parts[1], 'system') }
   if (parts[0] === 'history') return { name: 'history', page: positive(params.get('page')), id: parts[1] }
   const difficulty = params.get('difficulty') ?? ''
   return {
@@ -60,6 +74,9 @@ export function parseHash(hash: string): Route {
 
 export function routeHash(route: Route): string {
   if (route.name === 'problem') return '#/problems/' + encodeURIComponent(route.slug)
+  if (route.name === 'teach') return '#/teach'
+  if (route.name === 'course') return `#/teach/${encodeURIComponent(route.id)}` + (route.tab === 'students' ? '' : '/' + route.tab)
+  if (route.name === 'admin') return '#/admin' + (route.tab === 'system' ? '' : '/' + route.tab)
   if (route.name === 'history') {
     const base = '#/history' + (route.id ? '/' + encodeURIComponent(route.id) : '')
     return route.page > 1 ? base + '?page=' + route.page : base

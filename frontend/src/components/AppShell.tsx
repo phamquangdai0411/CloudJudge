@@ -63,8 +63,10 @@ function UserMenu() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { route } = useSession()
-  const section = route.name === 'history' ? 'history' : 'problems'
+  const { route, user } = useSession()
+  const section =
+    route.name === 'history' ? 'history' : route.name === 'teach' || route.name === 'course' ? 'teach' : route.name === 'admin' ? 'admin' : 'problems'
+  const isLecturer = user.role === 'lecturer' || user.role === 'admin'
   const link = (active: boolean) =>
     `flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors ${active ? 'bg-brand-soft text-brand-hover' : 'text-ink hover:bg-cloud'}`
   return (
@@ -94,6 +96,18 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Icon name="history" />
               Lịch sử
             </a>
+            {isLecturer && (
+              <a href="#/teach" className={link(section === 'teach')} aria-current={section === 'teach' ? 'page' : undefined}>
+                <Icon name="users" />
+                Lớp học
+              </a>
+            )}
+            {user.role === 'admin' && (
+              <a href="#/admin" className={link(section === 'admin')} aria-current={section === 'admin' ? 'page' : undefined}>
+                <Icon name="shield" />
+                Quản trị
+              </a>
+            )}
           </nav>
           <UserMenu />
         </div>

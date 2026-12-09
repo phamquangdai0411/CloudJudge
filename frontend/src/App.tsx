@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { JudgeError, logoutRequest, refreshSession, request } from './lib/judge-api'
-import type { SessionGrant } from './lib/judge-api'
+import type { HttpMethod, SessionGrant } from './lib/judge-api'
 import { HOME, SessionContext, useHashRoute } from './lib/session'
 import type { Draft, Session, User } from './lib/session'
 import { AppShell } from './components/AppShell'
@@ -8,6 +8,10 @@ import { LoginPage } from './pages/LoginPage'
 import { ProblemsPage } from './pages/ProblemsPage'
 import { ProblemPage } from './pages/ProblemPage'
 import { HistoryPage } from './pages/HistoryPage'
+import { TeachPage } from './pages/TeachPage'
+import { CoursePage } from './pages/CoursePage'
+import { AdminPage } from './pages/AdminPage'
+import { EmptyState } from './components/ui'
 
 const EXPIRED = 'Phiên đã hết hạn. Vui lòng đăng nhập lại.'
 
@@ -47,12 +51,12 @@ export default function App() {
 
   const token = auth?.token ?? ''
   const api = useCallback(
-    async <T,>(path: string, signal?: AbortSignal, body?: unknown): Promise<T> => {
+    async <T,>(path: string, signal?: AbortSignal, body?: unknown, method?: HttpMethod): Promise<T> => {
       const generation = book.epoch
       try {
         let result: T
         try {
-          result = await request<T>(path, token, signal, body)
+          result = await request<T>(path, token, signal, body, method)
         } catch (error) {
           if (!(error instanceof JudgeError && error.status === 401) || generation !== book.epoch) throw error
           // Access token expired: try the refresh cookie once, then repeat the request with the new token.
@@ -62,7 +66,7 @@ export default function App() {
           const grant = await book.refreshing
           if (!grant || generation !== book.epoch) throw error
           setAuth((current) => (current ? { ...current, token: grant.accessToken } : current))
-          result = await request<T>(path, grant.accessToken, signal, body)
+          result = await request<T>(path, grant.accessToken, signal, body, method)
         }
         if (generation !== book.epoch) throw new DOMException('Session changed', 'AbortError')
         return result
@@ -136,6 +140,18 @@ export default function App() {
         {route.name === 'problems' && <ProblemsPage route={route} />}
         {route.name === 'problem' && <ProblemPage key={route.slug} slug={route.slug} />}
         {route.name === 'history' && <HistoryPage route={route} />}
+        {(route.name === 'teach' || route.name === 'course') &&
+          (auth.user.role === 'lecturer' || auth.user.role === 'admin' ? (
+            route.name === 'teach' ? <TeachPage /> : <CoursePage key={route.id} id={route.id} tab={route.tab} />
+          ) : (
+            <EmptyState title="Bạn không có quyền truy cập">Chức năng này dành cho giảng viên.</EmptyState>
+          ))}
+        {route.name === 'admin' &&
+          (auth.user.role === 'admin' ? (
+            <AdminPage tab={route.tab} />
+          ) : (
+            <EmptyState title="Bạn không có quyền truy cập">Chức năng này dành cho quản trị viên.</EmptyState>
+          ))}
       </AppShell>
     </SessionContext.Provider>
   )
