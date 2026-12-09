@@ -106,7 +106,7 @@ it('adds students from pasted CSV, reports unknown ones, and removes a student o
     [`GET /lecturer/courses/${COURSE_ID}/students`]: () => ({ data: members }),
     [`POST /lecturer/courses/${COURSE_ID}/students`]: () => {
       members = [...members, { id: 'u2', email: 'b@example.invalid', fullName: 'Bình Trần', studentCode: null, joinedAt: '2026-12-03T00:00:00Z' }]
-      return { added: ['b@example.invalid'], alreadyMember: ['SV001'], notFound: ['ghost@example.invalid'] }
+      return { added: ['b@example.invalid'], alreadyMember: ['SV001'], inactive: ['locked@example.invalid'], notFound: ['ghost@example.invalid'] }
     },
     [`DELETE /lecturer/courses/${COURSE_ID}/students/u1`]: () => {
       members = members.filter((m) => m.id !== 'u1')
@@ -122,8 +122,10 @@ it('adds students from pasted CSV, reports unknown ones, and removes a student o
   await u.click(screen.getByLabelText('Danh sách sinh viên'))
   await u.paste(csv)
   await u.click(screen.getByRole('button', { name: 'Thêm vào lớp' }))
-  expect(await screen.findByText(/Đã thêm 1 · đã có trong lớp 1 · không tìm thấy 1/)).toBeInTheDocument()
-  expect(screen.getByText(/ghost@example.invalid/)).toBeInTheDocument()
+  expect(await screen.findByText(/Đã thêm 1 · đã có trong lớp 1 · tài khoản bị khoá 1 · không tìm thấy 1/)).toBeInTheDocument()
+  // a locked account is explained as such, not reported as missing
+  expect(screen.getByText(/Tài khoản đang bị khoá, chưa thêm được: locked@example.invalid/)).toBeInTheDocument()
+  expect(screen.getByText(/Không tìm thấy: ghost@example.invalid/)).toBeInTheDocument()
   expect(sent(seen, 'POST', `/lecturer/courses/${COURSE_ID}/students`)[0].body).toEqual({ csv })
   expect(await screen.findByText('Bình Trần')).toBeInTheDocument()
 
@@ -176,6 +178,52 @@ it('assigns a problem with a deadline (ISO instant), hides already assigned prob
   expect(sent(seen, 'DELETE', `/lecturer/courses/${COURSE_ID}/problems/p1`)).toHaveLength(0)
   await u.click(screen.getByRole('button', { name: 'Xác nhận gỡ' }))
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Gỡ Tổng hai số' })).not.toBeInTheDocument())
+})
+
+it('keeps the class header counts in step after adding students and assigning problems', async () => {
+  let memberCount = 0
+  let problemCount = 0
+  let members: unknown[] = []
+  let assigned: unknown[] = []
+  backend(lecturer, {
+    [`GET /lecturer/courses/${COURSE_ID}`]: () => ({ ...course, memberCount, problemCount }),
+    [`GET /lecturer/courses/${COURSE_ID}/students`]: () => ({ data: members }),
+    [`GET /lecturer/courses/${COURSE_ID}/problems`]: () => ({ data: assigned }),
+    'GET /problems': () => ({ data: [{ id: 'p2', slug: 'gcd', title: 'Ước chung lớn nhất', difficulty: 'medium' }], meta: { page: 1, pageSize: 100, total: 1 } }),
+    [`POST /lecturer/courses/${COURSE_ID}/students`]: () => {
+      memberCount = 1
+      members = [{ id: 'u1', email: 'a@example.invalid', fullName: 'An Nguyễn', studentCode: 'SV001', joinedAt: '2026-12-02T00:00:00Z' }]
+      return { added: ['a@example.invalid'], alreadyMember: [], inactive: [], notFound: [] }
+    },
+    [`PUT /lecturer/courses/${COURSE_ID}/problems/p2`]: () => {
+      problemCount = 1
+      assigned = [{ problemId: 'p2', slug: 'gcd', title: 'Ước chung lớn nhất', difficulty: 'medium', opensAt: null, dueAt: null }]
+      return { courseId: COURSE_ID, problemId: 'p2', opensAt: null, dueAt: null }
+    },
+    [`DELETE /lecturer/courses/${COURSE_ID}/students/u1`]: () => {
+      memberCount = 0
+      members = []
+      return { courseId: COURSE_ID, userId: 'u1', removed: true }
+    },
+  })
+  await open(`#/teach/${COURSE_ID}`)
+  expect(await screen.findByText('0 sinh viên · 0 bài')).toBeInTheDocument()
+
+  const u = userEvent.setup()
+  await u.click(screen.getByLabelText('Danh sách sinh viên'))
+  await u.paste('a@example.invalid')
+  await u.click(screen.getByRole('button', { name: 'Thêm vào lớp' }))
+  expect(await screen.findByText('1 sinh viên · 0 bài')).toBeInTheDocument()
+
+  await u.click(screen.getByRole('link', { name: 'Bài được giao' }))
+  await u.selectOptions(await screen.findByLabelText('Bài tập'), 'p2')
+  await u.click(screen.getByRole('button', { name: 'Giao bài' }))
+  expect(await screen.findByText('1 sinh viên · 1 bài')).toBeInTheDocument()
+
+  await u.click(screen.getByRole('link', { name: 'Sinh viên' }))
+  await u.click(await screen.findByRole('button', { name: 'Xoá An Nguyễn' }))
+  await u.click(screen.getByRole('button', { name: 'Xác nhận xoá' }))
+  expect(await screen.findByText('0 sinh viên · 1 bài')).toBeInTheDocument()
 })
 
 it('shows class submissions with paging and statistics with real numbers (no invented values)', async () => {

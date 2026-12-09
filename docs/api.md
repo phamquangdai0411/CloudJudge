@@ -99,7 +99,7 @@ tồn tại). Sinh viên → 403.
 | GET / POST | `/lecturer/courses` | Danh sách lớp (kèm `memberCount`, `problemCount`) / tạo lớp `{code, name, description?}` (trùng mã → 409) |
 | GET / PATCH | `/lecturer/courses/{id}` | Chi tiết / sửa `{name?, description?, isArchived?}` |
 | GET | `/lecturer/courses/{id}/students` | Sinh viên trong lớp |
-| POST | `/lecturer/courses/{id}/students` | Thêm sinh viên **đã có tài khoản** theo `{identifiers: [email hoặc mã SV]}` và/hoặc `{csv}` (mỗi dòng lấy ô là email hoặc mã SV; tối đa 500). Trả `{added, alreadyMember, notFound}` |
+| POST | `/lecturer/courses/{id}/students` | Thêm sinh viên **đã có tài khoản** theo `{identifiers: [email hoặc mã SV]}` và/hoặc `{csv}` (mỗi dòng lấy ô là email hoặc mã SV; tối đa 500). Trả `{added, alreadyMember, inactive, notFound}`: `inactive` là tài khoản sinh viên có tồn tại nhưng đang bị khoá (không được thêm); `notFound` là khoá không khớp sinh viên nào (sai email/mã, hoặc tài khoản không phải sinh viên) |
 | DELETE | `/lecturer/courses/{id}/students/{userId}` | Xoá khỏi lớp |
 | GET | `/lecturer/courses/{id}/problems` | Bài đã giao |
 | PUT / DELETE | `/lecturer/courses/{id}/problems/{problemId}` | Giao bài `{opensAt?, dueAt?}` (ISO 8601) / bỏ giao |

@@ -153,6 +153,7 @@ describe.skipIf(!hasInfra)('giảng viên & quản trị (GĐ5)', () => {
       expect(add.body).toEqual({
         added: ['SV1@example.edu', 'SV002'],
         alreadyMember: [],
+        inactive: [],
         notFound: ['khong-co@example.edu'],
       });
       const again = await api('gvA').post(`/lecturer/courses/${course1}/students`, {
@@ -173,6 +174,26 @@ describe.skipIf(!hasInfra)('giảng viên & quản trị (GĐ5)', () => {
       ).toBe(404);
     });
 
+
+    it('sinh viên bị khoá: báo riêng ở `inactive`, không gộp vào "không tìm thấy" và không được thêm vào lớp', async () => {
+      await addUser('svLocked', 'student', 'SV099');
+      await h.pool.query('UPDATE users SET is_active = false WHERE id = $1', [userId['svLocked']]);
+      const res = await api('gvA').post(`/lecturer/courses/${course1}/students`, {
+        identifiers: ['SV099', 'svLocked@example.edu', 'khong-co@example.edu'],
+      });
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        added: [],
+        alreadyMember: [],
+        inactive: ['SV099', 'svLocked@example.edu'],
+        notFound: ['khong-co@example.edu'],
+      });
+      const members = await h.pool.query(
+        `SELECT 1 FROM course_members WHERE course_id = $1 AND user_id = $2`,
+        [course1, userId['svLocked']],
+      );
+      expect(members.rowCount).toBe(0);
+    });
     it('giao bài; chỉ thành viên nộp được trong thời gian mở', async () => {
       const due = new Date(Date.now() + 86_400_000).toISOString();
       const assign = await api('gvA').put(`/lecturer/courses/${course1}/problems/${problemId}`, { dueAt: due });
