@@ -13,6 +13,7 @@
 | [matrix-30-analysis.md](matrix-30-analysis.md) | Kiểm tra độc lập ma trận 30 lượt và giới hạn kết luận |
 | [survey-design.md](survey-design.md) | Thiết kế khảo sát dùng thử trên lớp (chưa có dữ liệu) |
 | [demo-script.md](demo-script.md) | Kịch bản demo trên Codespace/minikube |
+| [kiem-thu-2026-12-10.md](kiem-thu-2026-12-10.md) | Báo cáo kiểm thử toàn bộ 10/12/2026: CI tương đương, E2E, cụm lab, phục hồi Worker, Trivy |
 | [verification-runbook.md](verification-runbook.md) | Quy trình kiểm chứng trên máy của nhóm (integration, trình duyệt, Vault) |
 | [bao-cao.md](bao-cao.md) | Bản nháp báo cáo, chỉ dùng số liệu có minh chứng |
 | [../survey/questionnaire-vi.md](../survey/questionnaire-vi.md) | Phiếu khảo sát sẵn dùng và mẫu CSV (chưa có dữ liệu thật) |

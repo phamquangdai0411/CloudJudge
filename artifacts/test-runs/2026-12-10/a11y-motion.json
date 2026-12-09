@@ -1,0 +1,72 @@
+{
+ "base": "http://127.0.0.1:5173",
+ "browser": "Google Chrome (Playwright, headless)",
+ "at": "2026-12-09T22:50:40.738Z",
+ "checks": [
+  {
+   "name": "menu opens with Enter",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "menu button reports aria-expanded=true",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Esc closes the menu",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "focus returns to the menu button",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "dialog is modal",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "focus moves into the dialog",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Tab / Shift+Tab stay inside the dialog",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Esc cancels the dialog without a PATCH request",
+   "pass": true,
+   "detail": "PATCH=0"
+  },
+  {
+   "name": "focus returns to \"Lưu trữ lớp\"",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "hidden tab sets data-paused and pauses the cloud drift",
+   "pass": true,
+   "detail": "play-state=paused"
+  },
+  {
+   "name": "default motion: sky and art animate",
+   "pass": true,
+   "detail": "13 running"
+  },
+  {
+   "name": "prefers-reduced-motion: no running animations",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "phone emulation: far cloud layer hidden, drift off",
+   "pass": true,
+   "detail": "{\"far\":\"none\",\"drift\":\"none\"}"
+  }
+ ]
+}
