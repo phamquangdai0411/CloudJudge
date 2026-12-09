@@ -1,0 +1,71 @@
+==> k6 submit -> /workspaces/CloudJudge/load-tests/results/20261209T144542Z-submit-off-r5
+
+
+  █ THRESHOLDS 
+
+    cj_grading_timeout
+    ✓ 'count==0' count=0
+
+    cj_submit_failed
+    ✗ 'count==0' count=1
+
+    cj_verdict_mismatch
+    ✓ 'rate==0' rate=0.00%
+
+    http_req_duration{name:POST /submissions}
+    ✓ 'p(95)<1000' p(95)=63.18ms
+
+    http_req_failed{name:POST /submissions}
+    ✓ 'rate<0.01' rate=0.66%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 150    0.494065/s
+    checks_succeeded...: 99.33% 149 out of 150
+    checks_failed......: 0.66%  1 out of 150
+
+    ✗ nộp bài 202
+      ↳  99% — ✓ 149 / ✗ 1
+
+    CUSTOM
+    cj_end_to_end..................: avg=3.37s   min=119ms    med=2.74s  p(90)=7.33s   p(95)=7.56s   p(99)=7.94s    max=8.18s   
+    cj_grading_time................: avg=1.54s   min=109ms    med=762ms  p(90)=3.66s   p(95)=7.49s   p(99)=7.73s    max=8.14s   
+    cj_grading_timeout.............: 0      0/s
+    cj_queue_wait..................: avg=1.82s   min=7ms      med=744ms  p(90)=5.36s   p(95)=5.58s   p(99)=5.96s    max=6.21s   
+    cj_submit_failed...............: 1      0.003294/s
+    cj_verdict_mismatch............: 0.00%  0 out of 149
+
+    HTTP
+    http_req_duration..............: avg=21.3ms  min=2.06ms   med=9.52ms p(90)=56.4ms  p(95)=81.36ms p(99)=154.93ms max=316.71ms
+      { expected_response:true }...: avg=21.15ms min=2.06ms   med=9.47ms p(90)=55.99ms p(95)=81.02ms p(99)=155.41ms max=316.71ms
+      { name:POST /submissions }...: avg=20.44ms min=4.76ms   med=9.78ms p(90)=46.98ms p(95)=63.18ms p(99)=111.19ms max=184.35ms
+    http_req_failed................: 0.13%  1 out of 763
+      { name:POST /submissions }...: 0.66%  1 out of 150
+    http_reqs......................: 763    2.513143/s
+
+    EXECUTION
+    iteration_duration.............: avg=3.91s   min=176.94ms med=3.08s  p(90)=8.08s   p(95)=8.17s   p(99)=8.4s     max=9.17s   
+    iterations.....................: 150    0.494065/s
+    vus............................: 0      min=0        max=5 
+    vus_max........................: 60     min=60       max=60
+
+    NETWORK
+    data_received..................: 1.2 MB 4.1 kB/s
+    data_sent......................: 374 kB 1.2 kB/s
+
+
+
+time="2026-12-09T14:50:51Z" level=error msg="thresholds on metrics 'cj_submit_failed' have been crossed"
+ submissions | finished | makespan_s | throughput_per_min | avg_queue_wait_s | p95_queue_wait_s | avg_grading_s | workers_used 
+-------------+----------+------------+--------------------+------------------+------------------+---------------+--------------
+         149 |      149 |      298.9 |               29.9 |             1.82 |             5.59 |          1.55 |            1
+
+       status        | count 
+---------------------+-------
+ accepted            |   112
+ wrong_answer        |    15
+ time_limit_exceeded |    15
+ compile_error       |     7
+
+==> Kết quả: /workspaces/CloudJudge/load-tests/results/20261209T144542Z-submit-off-r5 (k6 exit 99)
