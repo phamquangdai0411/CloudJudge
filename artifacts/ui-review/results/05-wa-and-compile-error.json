@@ -1,0 +1,207 @@
+{
+ "id": "05-wa-and-compile-error",
+ "title": "Sai đáp án và lỗi biên dịch",
+ "device": {
+  "viewport": {
+   "width": 1280,
+   "height": 800
+  },
+  "deviceScaleFactor": 1
+ },
+ "checks": [
+  {
+   "name": "Python lời giải sai (a - b): result panel brought into view by the app after submit",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Python lời giải sai (a - b): exactly one POST /submissions for repeated clicks",
+   "pass": true,
+   "detail": "POST count 1"
+  },
+  {
+   "name": "Python lời giải sai (a - b): no polling during 7s after terminal state",
+   "pass": true,
+   "detail": "GET count 0"
+  },
+  {
+   "name": "Python lời giải sai (a - b): score/time/memory on screen match API",
+   "pass": true,
+   "detail": "Điểm: 0 | Thời gian: 70 ms | Bộ nhớ: 14028 KiB"
+  },
+  {
+   "name": "Python lời giải sai (a - b): per-test rows match API (3)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Python lời giải sai (a - b): API detail has no source code / hidden test data",
+   "pass": true,
+   "detail": "id,problemId,problemSlug,language,status,score,passedCount,totalCount,maxTimeMs,maxMemoryKb,attempt,createdAt,startedAt,finishedAt,compileOutput,systemMessage,testResults"
+  },
+  {
+   "name": "wrong solution → Sai đáp án (WA)",
+   "pass": true,
+   "detail": "Kết quả: Sai đáp án"
+  },
+  {
+   "name": "WA score below 100",
+   "pass": true,
+   "detail": "0"
+  },
+  {
+   "name": "C++ lỗi biên dịch (mã chứa thẻ HTML): result panel brought into view by the app after submit",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "C++ lỗi biên dịch (mã chứa thẻ HTML): exactly one POST /submissions for repeated clicks",
+   "pass": true,
+   "detail": "POST count 1"
+  },
+  {
+   "name": "C++ lỗi biên dịch (mã chứa thẻ HTML): no polling during 7s after terminal state",
+   "pass": true,
+   "detail": "GET count 0"
+  },
+  {
+   "name": "C++ lỗi biên dịch (mã chứa thẻ HTML): score/time/memory on screen match API",
+   "pass": true,
+   "detail": "Điểm: 0 | Thời gian: — ms | Bộ nhớ: — KiB"
+  },
+  {
+   "name": "C++ lỗi biên dịch (mã chứa thẻ HTML): per-test rows match API (3)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "C++ lỗi biên dịch (mã chứa thẻ HTML): API detail has no source code / hidden test data",
+   "pass": true,
+   "detail": "id,problemId,problemSlug,language,status,score,passedCount,totalCount,maxTimeMs,maxMemoryKb,attempt,createdAt,startedAt,finishedAt,compileOutput,systemMessage,testResults"
+  },
+  {
+   "name": "compile error → Lỗi biên dịch (CE)",
+   "pass": true,
+   "detail": "Kết quả: Lỗi biên dịch"
+  },
+  {
+   "name": "compiler output shown to user",
+   "pass": true,
+   "detail": "main.cpp: In function ‘int main()’:\nmain.cpp:3:11: error: expected primary-expression before ‘<’ token\n    3 |   int x = <img src=x onerror=alert(1)>;\n      |           ^\nmain.cpp:3:12: error: ‘img’ w"
+  },
+  {
+   "name": "HTML in compiler output rendered as text, no <img> injected, no dialog",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "no HTTP 5xx from API during scenario",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no uncaught page errors",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "notes": [],
+ "console": [],
+ "network": [
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=2",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems/sample-sum",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/submissions",
+   "status": 202
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/submissions",
+   "status": 202
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  }
+ ],
+ "states": [
+  {
+   "label": "Python lời giải sai (a - b)",
+   "language": "python",
+   "submissionId": "f9751a66-0f27-48cd-b14b-c41697cd4eb6",
+   "transitions": [
+    {
+     "tMs": 8,
+     "text": "Kết quả: Đang chờ"
+    },
+    {
+     "tMs": 500,
+     "text": "Kết quả: Sai đáp án"
+    }
+   ],
+   "apiCreateStatus": 202
+  },
+  {
+   "label": "C++ lỗi biên dịch (mã chứa thẻ HTML)",
+   "language": "cpp",
+   "submissionId": "5d6b1df6-a656-459f-8ad6-743f2e5d310a",
+   "transitions": [
+    {
+     "tMs": 3,
+     "text": "Kết quả: Đang chấm"
+    },
+    {
+     "tMs": 315,
+     "text": "Kết quả: Lỗi biên dịch"
+    }
+   ],
+   "apiCreateStatus": 202
+  }
+ ],
+ "dialogs": [],
+ "shotN": 4,
+ "screenshots": [
+  "screenshots/05-wa-and-compile-error/01-python-loi-giai-sai-a-b-dang-cham.png",
+  "screenshots/05-wa-and-compile-error/02-python-loi-giai-sai-a-b-ket-qua.png",
+  "screenshots/05-wa-and-compile-error/03-cpp-loi-bien-dich-ma-chua-the-html-dang-cham.png",
+  "screenshots/05-wa-and-compile-error/04-cpp-loi-bien-dich-ma-chua-the-html-ket-qua.png"
+ ],
+ "durationS": 38.817,
+ "video": "videos/05-wa-and-compile-error.webm",
+ "scriptError": null
+}

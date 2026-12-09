@@ -1,0 +1,204 @@
+{
+ "id": "02-problems",
+ "title": "Danh sách → chi tiết → ví dụ, giới hạn; loading/rỗng/lỗi",
+ "device": {
+  "viewport": {
+   "width": 1280,
+   "height": 800
+  },
+  "deviceScaleFactor": 1
+ },
+ "checks": [
+  {
+   "name": "page 1 lists 20 problems from API",
+   "pass": true,
+   "detail": "20"
+  },
+  {
+   "name": "list came from GET /api/v1/problems",
+   "pass": true,
+   "detail": "{\"method\":\"GET\",\"path\":\"/api/v1/problems?page=1\",\"status\":200}"
+  },
+  {
+   "name": "page 2 lists remaining problems (31 total)",
+   "pass": true,
+   "detail": "11"
+  },
+  {
+   "name": "next disabled on last page",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "problem detail is brought into view after selecting it",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "limits shown (1000 ms · 262144 KiB)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Vietnamese statement shown",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "sample 1 input/output shown",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "detail API exposes only sample tests (no hidden tests/solutions)",
+   "pass": true,
+   "detail": "id,slug,title,difficulty,tags,allowedLanguages,timeLimitMs,memoryLimitKb,isPublished,createdAt,statementMd,outputLimitKb,checker,floatTolerance,version,samples"
+  },
+  {
+   "name": "hidden test inputs not in detail response",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "problem heading receives focus after opening",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "difficulty shown in Vietnamese",
+   "pass": true,
+   "detail": "Đếm từ · Dễ"
+  },
+  {
+   "name": "frontend bundle contains no test/solution paths",
+   "pass": true,
+   "detail": "{\"size\":228827,\"leaks\":[]}"
+  },
+  {
+   "name": "loading indicator visible while list loads",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "network failure shows Vietnamese error message",
+   "pass": true,
+   "detail": "Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng và thử lại."
+  },
+  {
+   "name": "user can still navigate after load error",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "list recovers after retry",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "empty history shows empty state",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "no HTTP 5xx from API during scenario",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no uncaught page errors",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "notes": [],
+ "console": [
+  {
+   "type": "error",
+   "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+  }
+ ],
+ "network": [
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=2",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems/gcd",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "failure": "net::ERR_CONNECTION_REFUSED",
+   "injected": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions?page=1",
+   "status": 200
+  }
+ ],
+ "states": [],
+ "dialogs": [],
+ "shotN": 6,
+ "screenshots": [
+  "screenshots/02-problems/01-danh-sach-trang-1.png",
+  "screenshots/02-problems/02-danh-sach-trang-2.png",
+  "screenshots/02-problems/03-chi-tiet-de.png",
+  "screenshots/02-problems/04-dang-tai.png",
+  "screenshots/02-problems/05-loi-ket-noi.png",
+  "screenshots/02-problems/06-lich-su-rong.png"
+ ],
+ "limitations": [
+  {
+   "name": "statement shown as plain text with raw Markdown markers (## / ```)",
+   "present": true,
+   "detail": ""
+  },
+  {
+   "name": "no search/filter control in Web UI (API supports ?search=&difficulty=)",
+   "present": true,
+   "detail": ""
+  }
+ ],
+ "durationS": 24.739,
+ "video": "videos/02-problems.webm",
+ "scriptError": null
+}

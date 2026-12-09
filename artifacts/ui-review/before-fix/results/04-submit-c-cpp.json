@@ -1,0 +1,199 @@
+{
+ "id": "04-submit-c-cpp",
+ "title": "Nộp C và C++ đúng (bài GCD)",
+ "device": {
+  "viewport": {
+   "width": 1280,
+   "height": 800
+  },
+  "deviceScaleFactor": 1
+ },
+ "checks": [
+  {
+   "name": "C lời giải đúng: exactly one POST /submissions for repeated clicks",
+   "pass": true,
+   "detail": "POST count 1"
+  },
+  {
+   "name": "C lời giải đúng: no polling during 7s after terminal state",
+   "pass": true,
+   "detail": "GET count 0"
+  },
+  {
+   "name": "C lời giải đúng: score/time/memory on screen match API",
+   "pass": true,
+   "detail": "Điểm: 100 | Thời gian: 80 ms | Bộ nhớ: 4168 KiB"
+  },
+  {
+   "name": "C lời giải đúng: per-test rows match API (5)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "C lời giải đúng: API detail has no source code / hidden test data",
+   "pass": true,
+   "detail": "id,problemId,problemSlug,language,status,score,passedCount,totalCount,maxTimeMs,maxMemoryKb,attempt,createdAt,startedAt,finishedAt,compileOutput,systemMessage,testResults"
+  },
+  {
+   "name": "C correct solution → Đúng (AC)",
+   "pass": true,
+   "detail": "Kết quả: Đúng"
+  },
+  {
+   "name": "C++ lời giải đúng: exactly one POST /submissions for repeated clicks",
+   "pass": true,
+   "detail": "POST count 1"
+  },
+  {
+   "name": "C++ lời giải đúng: no polling during 7s after terminal state",
+   "pass": true,
+   "detail": "GET count 0"
+  },
+  {
+   "name": "C++ lời giải đúng: score/time/memory on screen match API",
+   "pass": true,
+   "detail": "Điểm: 100 | Thời gian: 50 ms | Bộ nhớ: 7600 KiB"
+  },
+  {
+   "name": "C++ lời giải đúng: per-test rows match API (5)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "C++ lời giải đúng: API detail has no source code / hidden test data",
+   "pass": true,
+   "detail": "id,problemId,problemSlug,language,status,score,passedCount,totalCount,maxTimeMs,maxMemoryKb,attempt,createdAt,startedAt,finishedAt,compileOutput,systemMessage,testResults"
+  },
+  {
+   "name": "C++ correct solution → Đúng (AC)",
+   "pass": true,
+   "detail": "Kết quả: Đúng"
+  },
+  {
+   "name": "C/C++ submissions recorded with their language",
+   "pass": true,
+   "detail": "c/cpp"
+  },
+  {
+   "name": "no HTTP 5xx from API during scenario",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no uncaught page errors",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "notes": [],
+ "console": [],
+ "network": [
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems/gcd",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/submissions",
+   "status": 202
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/submissions",
+   "status": 202
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/submissions/:id",
+   "status": 200
+  }
+ ],
+ "states": [
+  {
+   "label": "C lời giải đúng",
+   "language": "c",
+   "submissionId": "c2b67ac0-193e-4506-b0c9-c78ddab460b5",
+   "transitions": [
+    {
+     "tMs": 9,
+     "text": "Kết quả: Đang chờ"
+    },
+    {
+     "tMs": 1085,
+     "text": "Kết quả: Đang chấm"
+    },
+    {
+     "tMs": 4122,
+     "text": "Kết quả: Đúng"
+    }
+   ],
+   "apiCreateStatus": 202
+  },
+  {
+   "label": "C++ lời giải đúng",
+   "language": "cpp",
+   "submissionId": "63e4fe0d-4870-4485-8c1b-1988d10cd660",
+   "transitions": [
+    {
+     "tMs": 12,
+     "text": "Kết quả: Đang chấm"
+    },
+    {
+     "tMs": 4061,
+     "text": "Kết quả: Đúng"
+    }
+   ],
+   "apiCreateStatus": 202
+  }
+ ],
+ "dialogs": [],
+ "durationS": 36.946,
+ "video": "videos/04-submit-c-cpp.webm",
+ "scriptError": null
+}

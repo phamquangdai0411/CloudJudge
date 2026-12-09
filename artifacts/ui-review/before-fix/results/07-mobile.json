@@ -1,0 +1,74 @@
+{
+ "id": "07-mobile",
+ "title": "Luồng chính trên viewport điện thoại (mobile emulation 390×844)",
+ "device": {
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "deviceScaleFactor": 2,
+  "isMobile": true,
+  "hasTouch": true
+ },
+ "checks": [
+  {
+   "name": "login: no horizontal overflow",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "list: no horizontal overflow",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "header nav fully inside viewport",
+   "pass": true,
+   "detail": "{\"x\":301.8125,\"y\":18,\"width\":72.1875,\"height\":24}"
+  },
+  {
+   "name": "header nav touch target ≥ 24px tall",
+   "pass": true,
+   "detail": "24"
+  },
+  {
+   "name": "scenario completed without script error",
+   "pass": false,
+   "detail": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Trang sau' })\u001b[22m\n\u001b[2m    - locator resolved to <button disabled>Trang sau</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[2"
+  },
+  {
+   "name": "no HTTP 5xx from API during scenario",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no uncaught page errors",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "notes": [],
+ "console": [],
+ "network": [
+  {
+   "method": "POST",
+   "path": "/api/v1/auth/login",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=1",
+   "status": 200
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problems?page=2",
+   "status": 200
+  }
+ ],
+ "states": [],
+ "dialogs": [],
+ "durationS": 37.516,
+ "video": "videos/07-mobile.webm",
+ "scriptError": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Trang sau' })\u001b[22m\n\u001b[2m    - locator resolved to <button disabled>Trang sau</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    58 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is not enabled\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n"
+}
