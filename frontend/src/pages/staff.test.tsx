@@ -272,6 +272,13 @@ it('archives a class with PATCH', async () => {
   await open(`#/teach/${COURSE_ID}`)
   const u = userEvent.setup()
   await u.click(await screen.findByRole('button', { name: 'Lưu trữ lớp' }))
+  // A confirmation dialog comes first; Esc closes it without any request.
+  expect(screen.getByRole('dialog', { name: 'Lưu trữ lớp này?' })).toBeInTheDocument()
+  await u.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(sent(seen, 'PATCH', `/lecturer/courses/${COURSE_ID}`)).toHaveLength(0)
+  await u.click(screen.getByRole('button', { name: 'Lưu trữ lớp' }))
+  await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xác nhận lưu trữ' }))
   expect(await screen.findByRole('button', { name: 'Mở lại lớp' })).toBeInTheDocument()
   expect(sent(seen, 'PATCH', `/lecturer/courses/${COURSE_ID}`)[0].body).toEqual({ isArchived: true })
 })
