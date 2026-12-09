@@ -247,6 +247,59 @@ def build() -> dict[str, Any]:
     )
     b.next_line(8)
 
+    b.row("HTTP Backend theo route (prom-client)")
+    api = 'route!~"/health/.*|/metrics"'
+    b.ts(
+        "Request rate theo route",
+        [
+            (
+                f"sum by (method, route) (rate(cloudjudge_http_requests_total{{{api}}}[1m]))",
+                "{{method}} {{route}}",
+            )
+        ],
+        0,
+        8,
+        "reqps",
+        "Đo trong Backend (/metrics, PodMonitor backend); bỏ health probe",
+    )
+    b.ts(
+        "Latency p95 theo route",
+        [
+            (
+                quantile(
+                    0.95,
+                    "cloudjudge_http_request_duration_seconds",
+                    window="5m",
+                    by="le, method, route",
+                    sel=f"{{{api}}}",
+                ),
+                "p95 {{method}} {{route}}",
+            )
+        ],
+        8,
+        8,
+        "s",
+        "Thời gian Backend xử lý (không gồm Ingress). Giá trị nội suy từ histogram, cửa sổ 5 phút",
+    )
+    b.ts(
+        "Lỗi 5xx theo route",
+        [
+            (
+                (
+                    "sum by (route, status) "
+                    '(rate(cloudjudge_http_requests_total{status=~"5.."}[1m]))'
+                ),
+                "{{status}} {{route}}",
+            )
+        ],
+        16,
+        8,
+        "reqps",
+        "503 khi PostgreSQL hoặc Vault không sẵn sàng",
+        stack=True,
+    )
+    b.next_line(8)
+
     b.row("Chấm bài")
     b.ts(
         "Thông lượng chấm (job/phút) theo verdict",
