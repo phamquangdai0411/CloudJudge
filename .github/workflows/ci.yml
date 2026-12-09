@@ -48,6 +48,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # E2E chưa chạy trên CI (cần trình duyệt + hệ thống đầy đủ): chỉ giữ cho mã E2E biên dịch được và liệt kê được test.
+      - run: npm ci --prefix e2e
+      - run: npm run typecheck --prefix e2e
+      - run: npm run list --prefix e2e
 
   worker:
     name: Grading Worker (Python)
