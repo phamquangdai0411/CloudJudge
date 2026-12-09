@@ -14,3 +14,4 @@
 | [survey-design.md](survey-design.md) | Thiết kế khảo sát dùng thử trên lớp (chưa có dữ liệu) |
 | [demo-script.md](demo-script.md) | Kịch bản demo trên Codespace/minikube |
 | [verification-runbook.md](verification-runbook.md) | Quy trình kiểm chứng trên máy của nhóm (integration, trình duyệt, Vault) |
+| [bao-cao.md](bao-cao.md) | Bản nháp báo cáo, chỉ dùng số liệu có minh chứng |
