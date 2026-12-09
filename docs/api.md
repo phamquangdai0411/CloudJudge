@@ -152,6 +152,7 @@ Chỉ `admin`.
 | POST | `/admin/submissions/{id}/rejudge` | **202**; `attempt + 1`, `job_id` mới, xoá kết quả cũ, chấm với bộ test hiện tại. Bài đang `queued`/`running` hoặc đã đủ 5 lần → 409 (tiêu chí 5.4) |
 | GET | `/admin/dlq` | 100 phần tử đầu của list `dead` (`jobId`, `submissionId`, `attempt`, `valid`; không trả mã nguồn) |
 | POST | `/admin/dlq/requeue` | Mỗi job đọc được trong `dead` → chấm lại bài nộp (như rejudge) rồi xoá khỏi `dead`; message hỏng giữ nguyên. Trả `{requeued, skipped}` (`docs/worker-contract.md` mục 1.3) |
+| GET | `/admin/ops/stream` | **Server-Sent Events** (`text/event-stream`), trang "Vận hành trực tiếp". Gửi `Authorization: Bearer` như mọi API (trình duyệt đọc bằng `fetch`, không dùng `EventSource`). Bản tin: `hello`; `snapshot` mỗi `OPS_INTERVAL_MS` (mặc định 3 s: Pod, workload, autoscaler/KEDA, hàng đợi + bài nộp, Gatekeeper, Vault, trạng thái từng nguồn); `events` khi có sự kiện mới (Kubernetes, co giãn, chấm bài, Gatekeeper, Vault — đã lọc bí mật); `charts` mỗi 15 s (Prometheus, 15 phút gần nhất); `reauth` trước khi access token hết hạn hoặc khi tài khoản bị khoá/mất quyền admin (kiểm tra lại mỗi 60 s) rồi đóng luồng. Chưa bật `OPS_MONITOR_ENABLED` → 503. Chi tiết: `docs/ops-live-monitoring.md` |
 
 ## 8. Ma trận phân quyền
 
