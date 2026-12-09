@@ -44,7 +44,7 @@ Nguyên tắc khác: không có mật khẩu/khóa trong repo; Worker không g�
 | Worker | 136 đạt, 42 bị bỏ qua (cần Isolate/gVisor hoặc Redis ACL thật); `ruff` sạch | Môi trường VM thay thế, lần chạy trước |
 | Lint | 0 lỗi, 1 cảnh báo React Compiler (`frontend/src/App.tsx`) | — |
 
-Lần chạy lại toàn bộ ngày 10/12/2026 (chi tiết, điều kiện và log: [kiem-thu-2026-12-10.md](kiem-thu-2026-12-10.md)):
+Lần chạy lại toàn bộ ngày 10/12/2026 (chi tiết và điều kiện: [kiem-thu-2026-12-10.md](kiem-thu-2026-12-10.md)):
 
 | Kiểm tra | Kết quả | Điều kiện |
 |---|---|---|
