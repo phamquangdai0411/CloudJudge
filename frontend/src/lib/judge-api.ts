@@ -39,22 +39,33 @@ export class JudgeError extends ApiError {
     this.retryAfter = retryAfter
   }
 }
+export const LOGIN_PATH = '/auth/login'
+export const NETWORK_ERROR =
+  'Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng và thử lại.'
 export async function request<T>(
   path: string,
   token: string,
   signal?: AbortSignal,
   body?: unknown,
 ): Promise<T> {
-  const response = await fetch(API_BASE_URL + path, {
-    method: body === undefined ? 'GET' : 'POST',
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
-    headers: {
-      Accept: 'application/json',
-      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      ...(token ? { Authorization: 'Bearer ' + token } : {}),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  })
+  let response: Response
+  try {
+    response = await fetch(API_BASE_URL + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+      headers: {
+        Accept: 'application/json',
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+  } catch (e) {
+    // fetch rejects with a browser-specific TypeError ("Failed to fetch") when the network is down;
+    // abort/timeout DOMExceptions keep their own handling in the caller.
+    if (e instanceof TypeError) throw new JudgeError(0, NETWORK_ERROR, 0)
+    throw e
+  }
   if (!response.ok) {
     const fallback: Record<number, string> = {
       401: 'Phiên đã hết hạn. Vui lòng đăng nhập lại.',
@@ -72,13 +83,15 @@ export async function request<T>(
     const retryAfter = Number.isFinite(seconds)
       ? Math.max(0, seconds)
       : Math.max(0, (Date.parse(header ?? '') - Date.now()) / 1000) || 0
-    throw new JudgeError(
-      response.status,
-      fallback[response.status] ??
-        error?.error?.message ??
-        'Không thể kết nối dịch vụ.',
-      retryAfter,
-    )
+    // A 401 on login means rejected credentials (or a disabled account), not an expired
+    // session: show the backend's Vietnamese reason instead of the session fallback.
+    const message =
+      path === LOGIN_PATH && response.status === 401
+        ? (error?.error?.message ?? 'Email hoặc mật khẩu không đúng.')
+        : (fallback[response.status] ??
+          error?.error?.message ??
+          'Không thể kết nối dịch vụ.')
+    throw new JudgeError(response.status, message, retryAfter)
   }
   return response.json() as Promise<T>
 }

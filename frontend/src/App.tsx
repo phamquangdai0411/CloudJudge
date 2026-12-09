@@ -1,6 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
-import { JudgeError, request as apiRequest, terminal } from './lib/judge-api'
+import {
+  JudgeError,
+  LOGIN_PATH,
+  request as apiRequest,
+  terminal,
+} from './lib/judge-api'
 import type { Language, Page, Problem, Submission } from './lib/judge-api'
+const languageNames: Record<string, string> = {
+  c: 'C',
+  cpp: 'C++',
+  python: 'Python',
+}
+const difficultyNames: Record<string, string> = {
+  easy: 'Dễ',
+  medium: 'Trung bình',
+  hard: 'Khó',
+}
+// Newly opened content (problem detail, result) renders below long lists; bring it on screen.
+function reveal(element: HTMLElement | null) {
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+  element?.scrollIntoView?.({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
+}
 const names: Record<string, string> = {
   queued: 'Đang chờ',
   running: 'Đang chấm',
@@ -31,7 +51,9 @@ export default function App() {
     [cooldown, setCooldown] = useState(0),
     [refresh, setRefresh] = useState(0)
   const lock = useRef(false),
-    epoch = useRef(0)
+    epoch = useRef(0),
+    detailHeading = useRef<HTMLHeadingElement>(null),
+    resultPanel = useRef<HTMLElement>(null)
   async function request<T>(path:string,session:string,signal?:AbortSignal,body?:unknown):Promise<T> {
     const generation=epoch.current
     const result=await apiRequest<T>(path,session,signal,body)
@@ -42,6 +64,9 @@ export default function App() {
     epoch.current++
     setToken('')
     setPassword('')
+    // The next person to sign in starts on the problem list, not the previous user's view.
+    setTab('problems')
+    setPage(1)
     setProblems([])
     setHistory([])
     setProblem(null)
@@ -105,6 +130,16 @@ export default function App() {
     // failure only uses state setters; request lifetime is tied to this view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, tab, page, refresh])
+  // Incremented by user actions only (open problem / submit / open history item), never by polling.
+  const [shown, setShown] = useState<{ target: 'problem' | 'result'; n: number }>({ target: 'problem', n: 0 })
+  const show = (target: 'problem' | 'result') => setShown((s) => ({ target, n: s.n + 1 }))
+  useEffect(() => {
+    if (!shown.n) return
+    if (shown.target === 'problem') {
+      detailHeading.current?.focus({ preventScroll: true })
+      reveal(detailHeading.current)
+    } else reveal(resultPanel.current)
+  }, [shown])
   const watched = submission?.id,
     done = submission ? terminal(submission.status) : true
   useEffect(() => {
@@ -157,6 +192,7 @@ export default function App() {
       if (current !== epoch.current) return
       setProblem(value)
       setSubmission(null)
+      show('problem')
       setLanguage(
         value.allowedLanguages.includes('python')
           ? 'python'
@@ -225,7 +261,7 @@ export default function App() {
                 e.preventDefault()
                 void action(async () => {
                   const result = await request<{ accessToken: string }>(
-                    '/auth/login',
+                    LOGIN_PATH,
                     '',
                     undefined,
                     { email, password },
@@ -283,7 +319,8 @@ export default function App() {
                       key={p.id}
                       onClick={() => void detail(p)}
                     >
-                      {p.title} · {p.difficulty}
+                      {p.title} ·{' '}
+                      {difficultyNames[p.difficulty] ?? p.difficulty}
                     </button>
                   ))
                 : history.map((s) => (
@@ -292,17 +329,19 @@ export default function App() {
                       className="my-2 block w-full rounded border p-3 text-left"
                       key={s.id}
                       onClick={() =>
-                        void action(async () =>
+                        void action(async () => {
                           setSubmission(
                             await request<Submission>(
                               '/submissions/' + s.id,
                               token,
                             ),
-                          ),
-                        )
+                          )
+                          show('result')
+                        })
                       }
                     >
-                      {s.problemSlug} · {s.language} ·{' '}
+                      {s.problemSlug} ·{' '}
+                      {languageNames[s.language] ?? s.language} ·{' '}
                       {names[s.status] ?? s.status}
                     </button>
                   ))}
@@ -324,7 +363,13 @@ export default function App() {
             </section>
             {problem && (
               <section className="rounded-xl border bg-white p-5">
-                <h2 className="text-xl font-bold">{problem.title}</h2>
+                <h2
+                  ref={detailHeading}
+                  tabIndex={-1}
+                  className="scroll-mt-4 text-xl font-bold"
+                >
+                  {problem.title}
+                </h2>
                 <p>
                   {problem.timeLimitMs} ms · {problem.memoryLimitKb} KiB
                 </p>
@@ -360,6 +405,7 @@ export default function App() {
                         maxTimeMs: null,
                         maxMemoryKb: null,
                       })
+                      show('result')
                       setSubmission(
                         await request<Submission>(
                           '/submissions/' + created.id,
@@ -376,7 +422,9 @@ export default function App() {
                       onChange={(e) => setLanguage(e.target.value as Language)}
                     >
                       {problem.allowedLanguages.map((l) => (
-                        <option key={l}>{l}</option>
+                        <option key={l} value={l}>
+                          {languageNames[l] ?? l}
+                        </option>
                       ))}
                     </select>
                   </label>
@@ -408,8 +456,9 @@ export default function App() {
             )}
             {submission && (
               <section
+                ref={resultPanel}
                 aria-live="polite"
-                className="rounded-xl border bg-white p-5"
+                className="scroll-mt-4 rounded-xl border bg-white p-5"
               >
                 <h2 className="text-xl font-bold">
                   Kết quả: {names[submission.status] ?? submission.status}
