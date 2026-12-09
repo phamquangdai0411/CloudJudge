@@ -70,7 +70,7 @@ curl --cacert /tmp/ca.crt --resolve cloudjudge.local:443:$(minikube ip) https://
 |---|---|---|
 | Hạ tầng K8s, HPA, KEDA, NetworkPolicy, TLS, Gatekeeper, Vault, Prometheus/Grafana | ✅ chạy thật (GĐ6) | `infrastructure/kubernetes/README.md`, `monitoring/README.md` |
 | Worker chấm bài trong Isolate + gVisor, ACK/NACK, reaper, metrics | ✅ (GĐ3) | `grading-worker/README.md`, `docs/worker-contract.md` |
-| **Backend API**: đăng ký/đăng nhập (argon2id + JWT), đề bài (danh sách/lọc/chi tiết/tạo), nộp bài + outbox + nhận kết quả, giới hạn nộp bài | ✅ có test tích hợp, chạy end-to-end trên cụm (C, C++, Python) | `backend/README.md`, `docs/api.md` (mục **[Đã có]**) |
+| **Backend API**: đăng ký/đăng nhập (argon2id + JWT), đề bài + test case (CRUD), nộp bài + outbox + nhận kết quả, giới hạn nộp bài; **giảng viên** (lớp, sinh viên/CSV, giao bài, bài nộp, thống kê) và **admin** (người dùng, hàng đợi, Worker, rejudge, list `dead`) | ✅ có test tích hợp, chạy end-to-end trên cụm (C, C++, Python) | `backend/README.md`, `docs/api.md` (mục **[Đã có]**) |
 | Load test k6: 300 lượt nộp / 10 phút | ✅ 301/301 chấm xong, 0 verdict sai | `load-tests/README.md` |
 | CI (lint, test, build image, quét Trivy) | ✅ xanh trên PR #1 | `.github/workflows/ci.yml` |
 | **Frontend** | ❌ mới có trang kiểm tra kết nối Backend | `frontend/` |
@@ -93,16 +93,18 @@ API đã sẵn sàng, chỉ cần gọi qua `frontend/src/lib/api.ts` (thêm hà
 - Lịch sử nộp bài (`GET /submissions`, phân trang). Lỗi 429 -> báo "nộp quá nhanh, thử lại sau `Retry-After` giây".
 - Tiêu chí: 4.1, 4.2; E2E Playwright 4.5.
 
+Giao diện giảng viên và admin (API đã có, `docs/api.md` mục 6–7): quản lý lớp + nhập CSV sinh viên, giao bài, bảng
+bài nộp, thống kê (biểu đồ phân bố điểm, tiến độ), quản lý đề/test case; trang admin hiển thị `GET /admin/queue`
+(tiêu chí 5.3), Worker, người dùng, rejudge, list `dead`. Khi nộp bài từ trang của lớp, gửi kèm `courseId`.
+
 ### 4.2 Backend còn thiếu
 
 | Việc | Ghi chú |
 |---|---|
 | Refresh token (cookie `HttpOnly`) + logout | `docs/api.md` mục 3 |
-| Sửa/xoá đề, CRUD test case (tăng `version` khi đổi test/giới hạn) | Mẫu: `POST /problems` trong `backend/src/routes/problems.ts` |
 | Seed tài khoản admin từ biến môi trường | Phạm vi GĐ2 |
 | `/metrics` bằng prom-client | Panel theo route trong Grafana đang chờ (`monitoring/README.md`) |
 | SSE `GET /submissions/{id}/events` | Thay cho hỏi định kỳ |
-| API giảng viên/admin (GĐ5): lớp, giao bài, thống kê, hàng đợi, rejudge, đưa lại job `dead` | `docs/api.md` mục 6–7; rejudge: tạo `job_id` mới, `attempt + 1` (`docs/worker-contract.md` mục 5) |
 | Mã hoá mã nguồn bằng Vault Transit | Hạ tầng đã có; hợp đồng gọi Vault: `infrastructure/kubernetes/README.md` mục 5 "Hợp đồng cho Backend". Cần **migration mới** `002_*.sql` (cột bản mã; CHECK 64 KiB hiện tại không chứa nổi bản mã). Không sửa `001_init.sql` |
 
 Kiến trúc luồng chấm (outbox -> Redis -> Worker -> results) đã chạy; thêm tính năng không cần đụng Worker. Đổi nội dung

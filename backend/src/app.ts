@@ -10,6 +10,10 @@ import { createHealthRouter, type ReadinessCheck } from './routes/health.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createProblemsRouter } from './routes/problems.js';
 import { createSubmissionsRouter } from './routes/submissions.js';
+import { createLecturerRouter } from './routes/lecturer.js';
+import { createAdminRouter } from './routes/admin.js';
+import type { Redis } from 'ioredis';
+import type { QueueKeys } from './services/queue-keys.js';
 import type { TokenService } from './auth/tokens.js';
 import type { Pool } from './db/pool.js';
 import type { SubmissionRateLimiter } from './services/rate-limit.js';
@@ -21,6 +25,9 @@ export interface ApiDependencies {
   tokens: TokenService;
   rateLimiter: SubmissionRateLimiter;
   validateJob: ValidateFunction;
+  /** Redis cho trang admin (độ dài hàng đợi, Worker, list dead). */
+  redis: Redis;
+  keys: QueueKeys;
   /** Gọi sau khi một bài nộp được commit (đánh thức outbox relay). */
   onQueued: () => void;
 }
@@ -69,6 +76,8 @@ export function createApp({ config, logger, readinessChecks = [], api }: AppDepe
     app.use('/api/v1', createAuthRouter({ ...api, allowRegistration: config.ALLOW_REGISTRATION }));
     app.use('/api/v1', createProblemsRouter(api));
     app.use('/api/v1', createSubmissionsRouter(api));
+    app.use('/api/v1', createLecturerRouter(api));
+    app.use('/api/v1', createAdminRouter(api));
   }
 
   app.use(notFoundHandler);

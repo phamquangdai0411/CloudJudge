@@ -43,9 +43,13 @@ PostgreSQL + Redis (`.github/workflows/ci.yml`, job `node`).
 | POST | `/api/v1/submissions` | Đăng nhập | 202 `queued`; giới hạn `SUBMISSION_RATE_LIMIT_PER_MIN` |
 | GET | `/api/v1/submissions` | Đăng nhập | Lịch sử bài nộp của mình (`problemId`, `status`, phân trang) |
 | GET | `/api/v1/submissions/{id}` | Chủ bài, admin, giảng viên của lớp | Trạng thái, điểm, kết quả từng test (không có input/output) |
+| PATCH, DELETE | `/api/v1/problems/{id}` | Tác giả, admin | Sửa đề (đổi giới hạn/checker → `version + 1`); xoá hoặc ẩn đề |
+| GET, POST, PUT, DELETE | `/api/v1/problems/{id}/test-cases[/{testId}]` | Tác giả, admin | CRUD test case (`version + 1`) |
+| * | `/api/v1/lecturer/courses/…` | lecturer (lớp mình), admin | Lớp, sinh viên (CSV), giao bài, bài nộp, thống kê |
+| * | `/api/v1/admin/…` | admin | Người dùng, hàng đợi, Worker, chỉ số, rejudge, list `dead` |
 
-Thiết kế đầy đủ: [`docs/api.md`](../docs/api.md). Chưa có: refresh token/logout, sửa/xoá đề, SSE, API giảng
-viên/admin, mã hoá mã nguồn bằng Vault (GĐ4–5).
+Thiết kế đầy đủ: [`docs/api.md`](../docs/api.md). Chưa có: refresh token/logout, SSE, `/metrics`, mã hoá mã nguồn
+bằng Vault, giao diện (GĐ4–5).
 
 ## Luồng chấm bài
 
@@ -70,8 +74,9 @@ src/
 ├── config/env.ts              # Biến môi trường (zod, fail-fast)
 ├── auth/                      # argon2id, JWT (jose), requireAuth/requireRole
 ├── db/                        # pool, transaction, migration runner (khóa advisory)
-├── routes/                    # health, auth, problems, submissions
-├── services/                  # outbox relay, result consumer/reaper, rate limit, contracts, nạp đề
+├── routes/                    # health, auth, problems, submissions, lecturer, admin
+├── services/                  # outbox relay, result consumer/reaper, rate limit, contracts, nạp đề,
+│                              # grading-job (dựng GradingJob), rejudge
 └── cli/db-setup.ts            # migration + nạp đề (initContainer trên Kubernetes)
 tests/                         # unit test; integration/ với PostgreSQL + Redis thật
 ```

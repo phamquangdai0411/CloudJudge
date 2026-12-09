@@ -65,7 +65,7 @@ flowchart LR
 | Worker chết | Mất `heartbeat:<id>` sau ≤ 30 s. **Mọi Worker** chạy reaper mỗi 15 s (`grading-worker/src/cloudjudge_worker/reaper.py`): `SCAN` các khóa `processing:*`; khóa nào không còn heartbeat thì `LMOVE … LEFT RIGHT` từng phần tử về `pending` (lên đầu hàng để được lấy trước, giữ thứ tự cũ trước), rồi `LREM …:inflight 0 <id>`. Dấu inflight của Worker không còn heartbeat và processing rỗng (chết sau ACK) cũng bị xoá. Backend còn quét worker processing mỗi15s và khi startup, nên không cần Worker/inflight sống để thu hồi |
 | Worker khởi động lại cùng `<id>` (container restart trong cùng Pod) | Lúc khởi động Worker trả mọi job trong `processing:<id>` của chính nó về `pending` (heartbeat cũ có thể chưa hết hạn nên reaper của Worker khác chưa thu hồi). Làm tương tự khi vòng xử lý lỗi giữa chừng (ví dụ mất kết nối Redis trước khi ACK) — job có thể được chấm 2 lần, Backend ghi idempotent (mục 5) |
 | Backend chết | Backend chạy reaper của riêng nó: `results:processing:<id>` nào không còn `heartbeat:<id>` thì `LMOVE … LEFT RIGHT` về đầu `results` (`backend/src/services/result-reaper.ts`, mỗi 15 s; heartbeat như Worker) |
-| Admin đưa lại job lỗi | Backend `LMOVE …:dead …:pending`, `HDEL attempts <job_id>` |
+| Admin đưa lại job lỗi | Backend **chấm lại** bài nộp của job (`attempt + 1`, `job_id` mới qua outbox, như rejudge mục 5) rồi `LREM …:dead 1 <chuỗi>`. Không `LMOVE` nguyên job về `pending`: job vào `dead` sau khi Worker đã gửi `completed`/`system_error` cho đúng attempt đó, nên kết quả chấm lại với cùng attempt sẽ bị Backend bỏ qua. Message không đọc được giữ lại trong `dead` (`backend/src/routes/admin.ts`) |
 
 ### 1.4 Hằng số và phân quyền
 
