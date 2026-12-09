@@ -1,8 +1,10 @@
 // Shared UI building blocks for the CloudJudge design system (tokens live in index.css).
-import { useId, useState } from 'react'
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
 import { verdictNames } from '../lib/format'
-import { Cloud } from './brand'
+import { buttonClass } from '../lib/styles'
+import type { ButtonSize, ButtonVariant } from '../lib/styles'
+import { CloudPiece, Scene } from './scene/Art'
 
 const ICONS = {
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4.3-4.3',
@@ -29,6 +31,23 @@ const ICONS = {
   mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
   users: 'M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20m16 0v-1.5a3.5 3.5 0 0 0-2.5-3.35M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm6.5-6.8a3.5 3.5 0 0 1 0 6.6',
   shield: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z',
+  calendar: 'M7 3v3m10-3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0',
+  userPlus: 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 12-4.9M19 14v6m-3-3h6',
+  cap: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6',
+  clipboard: 'M9 4h6v3H9zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 12h6m-6 4h4',
+  chart: 'M5 20V10m7 10V4m7 16v-7',
+  archive: 'M4 5h16v4H4zM5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4',
+  trash: 'M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13',
+  send: 'M21 3 3 10.5l7 2.5 2.5 7zM21 3l-11 10',
+  plus: 'M12 5v14M5 12h14',
+  play: 'M7 5v14l11-7z',
+  lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+  layers: 'M12 3 2 8l10 5 10-5zM2 13l10 5 10-5',
+  server: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
+  inbox: 'M3 13h5l1.5 3h5l1.5-3h5M5 5h14l2 8v6H3v-6z',
+  cpu: 'M7 7h10v10H7zM10 3v4m4-4v4m-4 10v4m4-4v4M3 10h4m-4 4h4m10-4h4m-4 4h4',
+  external: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
 } as const
 export type IconName = keyof typeof ICONS
 
@@ -53,20 +72,13 @@ export function Spinner({ className = 'h-4 w-4' }: { className?: string }) {
 }
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'ghost'
-  size?: 'sm' | 'md' | 'lg'
+  variant?: ButtonVariant
+  size?: ButtonSize
   busy?: boolean
 }
 export function Button({ variant = 'primary', size = 'md', busy = false, className = '', children, disabled, ...rest }: ButtonProps) {
-  const base = 'btn inline-flex items-center justify-center gap-2 font-semibold transition-colors disabled:cursor-not-allowed'
-  const sizes = { sm: 'min-h-9 rounded-lg px-3 text-sm', md: 'min-h-11 rounded-xl px-4', lg: 'min-h-12 rounded-xl px-6 text-base' }
-  const variants = {
-    primary: 'bg-brand text-white shadow-soft hover:bg-brand-hover disabled:bg-brand/50',
-    secondary: 'border border-line bg-white text-ink hover:border-brand/40 hover:bg-cloud disabled:text-muted/60',
-    ghost: 'text-ink hover:bg-cloud disabled:text-muted/60',
-  }
   return (
-    <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
+    <button className={`${buttonClass(variant, size)} ${className}`} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
       {busy && <Spinner />}
       {children}
     </button>
@@ -98,7 +110,7 @@ export function TextField({ label, icon, hint, className = '', ...rest }: FieldP
   )
 }
 
-export function PasswordField({ label, ...rest }: Omit<FieldProps, 'type' | 'icon'>) {
+export function PasswordField({ label, ...rest }: Omit<FieldProps, 'type' | 'icon' | 'hint'>) {
   const id = useId()
   const [visible, setVisible] = useState(false)
   return (
@@ -107,7 +119,10 @@ export function PasswordField({ label, ...rest }: Omit<FieldProps, 'type' | 'ico
         {label}
       </label>
       <div className="relative">
-        <input id={id} type={visible ? 'text' : 'password'} className="field pr-12" {...rest} />
+        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">
+          <Icon name="lock" />
+        </span>
+        <input id={id} type={visible ? 'text' : 'password'} className="field pl-10 pr-12" {...rest} />
         <button
           type="button"
           className="absolute inset-y-0 right-1 my-1 flex w-10 items-center justify-center rounded-lg text-muted hover:bg-cloud hover:text-ink"
@@ -123,9 +138,9 @@ export function PasswordField({ label, ...rest }: Omit<FieldProps, 'type' | 'ico
   )
 }
 
-export function Card({ children, className = '', as: Tag = 'section', ...rest }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article'; 'aria-labelledby'?: string; 'aria-live'?: 'polite' }) {
+export function Card({ children, className = '', as: Tag = 'section', ...rest }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article'; 'aria-labelledby'?: string; 'aria-live'?: 'polite'; style?: CSSProperties }) {
   return (
-    <Tag className={`rounded-2xl border border-line bg-white shadow-soft ${className}`} {...rest}>
+    <Tag className={`card ${className}`} {...rest}>
       {children}
     </Tag>
   )
@@ -155,13 +170,20 @@ export function StatusBadge({ status, size = 'sm' }: { status: string; size?: 's
   )
 }
 
-const DIFFICULTY_STYLE: Record<string, string> = {
-  easy: 'bg-green-50 text-green-800 ring-green-200',
-  medium: 'bg-amber-50 text-amber-900 ring-amber-200',
-  hard: 'bg-red-50 text-red-800 ring-red-200',
+const DIFFICULTY_STYLE: Record<string, { tone: string; dot: string }> = {
+  easy: { tone: 'bg-green-50 text-green-800 ring-green-200', dot: 'bg-green-500' },
+  medium: { tone: 'bg-amber-50 text-amber-900 ring-amber-200', dot: 'bg-amber-500' },
+  hard: { tone: 'bg-red-50 text-red-800 ring-red-200', dot: 'bg-red-500' },
 }
+/** Difficulty pill: coloured dot + text (the text carries the meaning, the dot only repeats it). */
 export function DifficultyBadge({ difficulty, label }: { difficulty: string; label: string }) {
-  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold ring-1 ring-inset ${DIFFICULTY_STYLE[difficulty] ?? 'bg-slate-100 text-slate-800 ring-slate-300'}`}>{label}</span>
+  const style = DIFFICULTY_STYLE[difficulty] ?? { tone: 'bg-slate-100 text-slate-800 ring-slate-300', dot: 'bg-slate-400' }
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold ring-1 ring-inset ${style.tone}`}>
+      <span className={`h-2 w-2 rounded-full ${style.dot}`} aria-hidden="true" />
+      {label}
+    </span>
+  )
 }
 
 export function ErrorBanner({ message, onRetry, tone = 'error' }: { message: string; onRetry?: () => void; tone?: 'error' | 'warning' }) {
@@ -180,15 +202,22 @@ export function ErrorBanner({ message, onRetry, tone = 'error' }: { message: str
   )
 }
 
-export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+/** Small default illustration: a single puffy cloud. */
+function EmptyCloud() {
   return (
-    <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-      <div className="relative mb-2 h-16 w-24 rounded-2xl bg-cloud" aria-hidden="true">
-        <Cloud className="absolute -left-2 top-3 w-24 drop-shadow" />
-      </div>
-      <p className="text-lg font-semibold text-ink">{title}</p>
-      {children && <div className="max-w-md text-muted">{children}</div>}
-      {action}
+    <Scene ratio="200 / 110" className="w-40">
+      <CloudPiece variant={1} className="left-0 top-0 w-full" />
+    </Scene>
+  )
+}
+
+export function EmptyState({ title, children, action, art, size = 'md' }: { title: string; children?: ReactNode; action?: ReactNode; art?: ReactNode; size?: 'md' | 'lg' }) {
+  return (
+    <div className={`flex flex-col items-center gap-2 px-4 text-center ${size === 'lg' ? 'py-8 sm:py-10' : 'py-8'}`}>
+      <div className="mb-1">{art ?? <EmptyCloud />}</div>
+      <p className={`font-extrabold tracking-tight text-ink ${size === 'lg' ? 'text-2xl sm:text-4xl' : 'text-xl'}`}>{title}</p>
+      {children && <div className={`max-w-md text-muted ${size === 'lg' ? 'sm:text-lg' : ''}`}>{children}</div>}
+      {action && <div className="mt-3">{action}</div>}
     </div>
   )
 }
@@ -202,7 +231,7 @@ export function Pagination({ page, pageSize, total, onPage, disabled, label }: {
   const pages = Math.max(1, Math.ceil(total / pageSize))
   if (pages <= 1) return null
   const shown = [...new Set([1, page - 1, page, page + 1, pages])].filter((p) => p >= 1 && p <= pages).sort((a, b) => a - b)
-  const item = 'flex h-10 min-w-10 items-center justify-center rounded-xl border px-2 text-sm font-semibold'
+  const item = 'btn flex h-11 min-w-11 items-center justify-center rounded-xl border px-2 text-sm font-semibold shadow-sm'
   return (
     <nav aria-label={label} className="flex items-center justify-center gap-1.5">
       <button className={`${item} border-line bg-white text-ink hover:bg-cloud disabled:opacity-40`} disabled={disabled || page <= 1} onClick={() => onPage(page - 1)} aria-label="Trang trước">
@@ -212,7 +241,7 @@ export function Pagination({ page, pageSize, total, onPage, disabled, label }: {
         <span key={p} className="flex items-center gap-1.5">
           {i > 0 && p - shown[i - 1] > 1 && <span className="px-1 text-muted" aria-hidden="true">…</span>}
           <button
-            className={`${item} ${p === page ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink hover:bg-cloud'}`}
+            className={`${item} ${p === page ? 'btn-primary border-transparent' : 'border-line bg-white text-ink hover:bg-cloud'}`}
             aria-current={p === page ? 'page' : undefined}
             aria-label={`Trang ${p}`}
             disabled={disabled}
@@ -248,19 +277,21 @@ export function TextArea({ label, hint, className = '', ...rest }: TextareaHTMLA
 }
 
 /** Inline two-step confirmation for destructive actions (no window.confirm: it blocks and cannot be styled). */
-export function ConfirmButton({ label, confirmLabel, onConfirm, busy }: { label: string; confirmLabel: string; onConfirm: () => void; busy?: boolean }) {
+/** `short`: visible text when the full label (still the accessible name) is too long for a table cell. */
+export function ConfirmButton({ label, short, confirmLabel, onConfirm, busy, tone, icon }: { label: string; short?: string; confirmLabel: string; onConfirm: () => void; busy?: boolean; tone?: 'danger'; icon?: IconName }) {
   const [asking, setAsking] = useState(false)
   if (!asking) {
     return (
-      <Button variant="ghost" size="sm" onClick={() => setAsking(true)}>
-        {label}
+      <Button variant={tone === 'danger' ? 'danger' : 'ghost'} size="sm" className="whitespace-nowrap" aria-label={short ? label : undefined} onClick={() => setAsking(true)}>
+        {icon && <Icon name={icon} />}
+        {short ?? label}
       </Button>
     )
   }
   return (
-    <span className="inline-flex gap-1">
+    <span className="inline-flex gap-1 whitespace-nowrap">
       <Button
-        variant="secondary"
+        variant={tone === 'danger' ? 'danger' : 'secondary'}
         size="sm"
         busy={busy}
         onClick={() => {
@@ -273,6 +304,102 @@ export function ConfirmButton({ label, confirmLabel, onConfirm, busy }: { label:
       <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
         Huỷ
       </Button>
+    </span>
+  )
+}
+
+/**
+ * Modal confirmation dialog: focus moves into the dialog, Tab stays inside, Esc or the backdrop cancels and focus
+ * returns to the element that opened it.
+ */
+export function ConfirmDialog({
+  open,
+  title,
+  children,
+  confirmLabel,
+  onConfirm,
+  onCancel,
+  busy,
+  tone = 'primary',
+}: {
+  open: boolean
+  title: string
+  children: ReactNode
+  confirmLabel: string
+  onConfirm: () => void
+  onCancel: () => void
+  busy?: boolean
+  tone?: 'primary' | 'danger'
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  const textId = useId()
+  useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement as HTMLElement | null
+    const focusables = () => Array.from(box.current?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? [])
+    focusables()[0]?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onCancel()
+      } else if (event.key === 'Tab') {
+        const items = focusables()
+        if (!items.length) return
+        const first = items[0]
+        const last = items[items.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      opener?.focus?.()
+    }
+  }, [open, onCancel])
+  if (!open) return null
+  return (
+    <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onCancel()}>
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={textId} className="card pop w-full max-w-md p-6">
+        <h2 id={titleId} className="text-xl font-extrabold text-ink">
+          {title}
+        </h2>
+        <div id={textId} className="mt-2 text-muted">
+          {children}
+        </div>
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" onClick={onCancel}>
+            Huỷ
+          </Button>
+          <Button variant={tone === 'danger' ? 'danger' : 'primary'} busy={busy} onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const LANGUAGE_MARK: Record<string, { text: string; className: string }> = {
+  python: { text: 'Py', className: 'bg-gradient-to-br from-[#3776ab] to-[#2b5b84] text-[#ffd43b]' },
+  cpp: { text: 'C++', className: 'bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] text-white' },
+  c: { text: 'C', className: 'bg-gradient-to-br from-[#60a5fa] to-[#2563eb] text-white' },
+}
+/** Language pill with a small lettermark (decorative) and the language name. */
+export function LanguageBadge({ language, label }: { language: string; label: string }) {
+  const mark = LANGUAGE_MARK[language]
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#eef4fd] py-1 pl-1 pr-2.5 text-sm font-semibold text-ink">
+      <span className={`flex h-6 min-w-6 items-center justify-center rounded-lg px-1 text-[0.65rem] font-extrabold ${mark?.className ?? 'bg-slate-400 text-white'}`} aria-hidden="true">
+        {mark?.text ?? label.slice(0, 2)}
+      </span>
+      {label}
     </span>
   )
 }

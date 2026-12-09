@@ -110,7 +110,7 @@ it('shows compiler output as text and em dashes for unmeasured time and memory',
   const output = await screen.findByText(/main\.cpp:1: error/)
   expect(output.closest('pre')).not.toBeNull()
   expect(document.querySelector('pre b')).toBeNull()
-  expect(screen.getByText('Lỗi biên dịch', { selector: 'span' })).toBeInTheDocument()
+  expect(screen.getByText('Lỗi biên dịch', { selector: 'p' })).toBeInTheDocument()
   const stats = screen.getByText('Thời gian', { selector: 'dt' }).closest('div')
   expect(stats).toHaveTextContent('—')
 })

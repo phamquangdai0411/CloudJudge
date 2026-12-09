@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { CSSProperties, FormEvent, ReactNode } from 'react'
 import { JudgeError, terminal } from '../lib/judge-api'
 import type { Language, Problem } from '../lib/judge-api'
 import { difficultyNames, formatKb, formatLimitMs, languageNames } from '../lib/format'
@@ -13,6 +13,10 @@ import type { MyCourseDetail } from '../lib/courses'
 import { CodeEditor } from '../components/CodeEditor'
 import { SubmissionResult } from '../components/SubmissionResult'
 import { BoltIcon, Button, Card, DifficultyBadge, EmptyState, ErrorBanner, Icon, Skeleton } from '../components/ui'
+import { Breadcrumb } from '../components/PageHero'
+import { ClassroomScene, SearchFolderScene } from '../components/scene/illustrations'
+import { CloudPiece, Piece, Scene } from '../components/scene/Art'
+import { buttonClass } from '../lib/styles'
 
 type Tab = 'statement' | 'code' | 'result'
 const TABS: { id: Tab; label: string }[] = [
@@ -54,10 +58,20 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 
 function Meta({ icon, children }: { icon: 'clock' | 'memory' | 'code'; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-cloud px-2.5 py-1 text-sm text-ink">
+    <span className="chip">
       <Icon name={icon} className="h-4 w-4 text-brand" />
       {children}
     </span>
+  )
+}
+
+/** Empty result area: a small cloud with a bolt. */
+function NoResultArt() {
+  return (
+    <Scene ratio="200 / 120" className="w-36">
+      <CloudPiece variant={1} className="left-0 top-[26%] w-full" />
+      <Piece art="bolt" className="left-[40%] top-[6%] w-[22%]" depth={8} timing={{ duration: '5s', tilt: ['8deg', '14deg'] }} />
+    </Scene>
   )
 }
 
@@ -143,11 +157,14 @@ export function ProblemPage({ slug, courseId }: { slug: string; courseId?: strin
 
   if (loadError)
     return loadError.notFound ? (
-      <Card className="p-6">
+      <Card className="mx-auto max-w-4xl px-4 py-6 sm:px-10">
         <EmptyState
+          size="lg"
+          art={<SearchFolderScene className="w-[min(24rem,80vw)]" />}
           title="Không tìm thấy bài tập"
           action={
-            <a href={routeHash(HOME)} className="btn-link">
+            <a href={routeHash(HOME)} className={buttonClass('primary', 'lg')}>
+              <Icon name="arrowRight" className="h-5 w-5 rotate-180" />
               Về danh sách bài tập
             </a>
           }
@@ -164,58 +181,54 @@ export function ProblemPage({ slug, courseId }: { slug: string; courseId?: strin
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Vị trí" className="flex items-center gap-1.5 text-sm text-muted">
-        {courseId ? (
-          <>
-            <a href={routeHash({ name: 'myCourses' })} className="inline-flex items-center gap-1 rounded hover:text-brand">
-              <Icon name="users" />
-              Lớp của tôi
-            </a>
-            <Icon name="chevronRight" className="h-3.5 w-3.5" />
-            <a href={routeHash({ name: 'myCourse', id: courseId })} className="rounded hover:text-brand">
-              {course.data?.code ?? 'Lớp'}
-            </a>
-          </>
-        ) : (
-          <a href={routeHash(HOME)} className="inline-flex items-center gap-1 rounded hover:text-brand">
-            <Icon name="home" />
-            Bài tập
-          </a>
-        )}
-        <Icon name="chevronRight" className="h-3.5 w-3.5" />
-        <span className="truncate font-semibold text-ink" aria-current="page">
-          {title}
-        </span>
-      </nav>
+      <Breadcrumb
+        items={
+          courseId
+            ? [
+                { label: (<><Icon name="users" />Lớp của tôi</>), href: routeHash({ name: 'myCourses' }) },
+                { label: course.data?.code ?? 'Lớp', href: routeHash({ name: 'myCourse', id: courseId }) },
+                { label: title },
+              ]
+            : [{ label: (<><Icon name="home" />Bài tập</>), href: routeHash(HOME) }, { label: title }]
+        }
+      />
 
       {courseId &&
         (course.error ? (
           <ErrorBanner message={`Không tải được thông tin lớp: ${course.error}`} onRetry={course.reload} />
         ) : course.data ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-line bg-brand-soft/60 px-4 py-3 text-sm text-ink" role="status">
-            <Icon name="users" className="h-4 w-4 text-brand" />
-            <span>
-              Đang làm cho lớp <strong>{course.data.code}</strong> — {course.data.name}
-            </span>
-            {assignment ? (
-              <>
-                <AssignmentBadge state={assignment.state} />
-                <span className="text-muted">{dueText(assignment)}</span>
-              </>
-            ) : (
-              <span className="font-semibold text-amber-900">
-                Bài này không được giao cho lớp.{' '}
-                <a href={routeHash({ name: 'problem', slug })} className="underline">
-                  Luyện tập ngoài lớp
-                </a>
+          <div className="reveal relative overflow-hidden rounded-[1.5rem] bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#3b82f6] px-4 py-3 text-white shadow-[0_14px_34px_rgb(37_99_235/0.35)] sm:pl-44" role="status">
+            <ClassroomScene className="absolute -bottom-3 left-2 hidden w-36 sm:block" />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="flex items-center gap-2 text-lg font-bold">
+                <Icon name="cap" className="h-6 w-6" />
+                <span>
+                  Đang làm cho lớp <strong>{course.data.code}</strong> <span className="font-medium text-blue-100">— {course.data.name}</span>
+                </span>
               </span>
-            )}
+              {assignment ? (
+                <>
+                  <AssignmentBadge state={assignment.state} />
+                  <span className="flex items-center gap-1.5 text-blue-50">
+                    <Icon name="calendar" />
+                    {dueText(assignment)}
+                  </span>
+                </>
+              ) : (
+                <span className="rounded-xl bg-white px-3 py-1 font-semibold text-amber-900">
+                  Bài này không được giao cho lớp.{' '}
+                  <a href={routeHash({ name: 'problem', slug })} className="underline">
+                    Luyện tập ngoài lớp
+                  </a>
+                </span>
+              )}
+            </div>
           </div>
         ) : (
-          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-14 w-full rounded-[1.5rem]" />
         ))}
 
-      <div role="tablist" aria-label="Khu vực làm bài" className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-white p-1 lg:hidden">
+      <div role="tablist" aria-label="Khu vực làm bài" className="glass pill-nav grid grid-cols-3 lg:hidden">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -223,7 +236,7 @@ export function ProblemPage({ slug, courseId }: { slug: string; courseId?: strin
             id={`tab-${t.id}`}
             aria-selected={tab === t.id}
             aria-controls={`panel-${t.id}`}
-            className={`min-h-11 rounded-xl text-sm font-semibold ${tab === t.id ? 'bg-brand text-white' : 'text-ink hover:bg-cloud'}`}
+            className="pill justify-center"
             onClick={() => setTab(t.id)}
           >
             {t.label}
@@ -233,9 +246,9 @@ export function ProblemPage({ slug, courseId }: { slug: string; courseId?: strin
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[45fr_55fr]">
-        <Card as="article" className={`workspace-pane p-5 sm:p-6 ${tabClass('statement')}`} aria-labelledby="problem-title">
+        <Card as="article" className={`workspace-pane reveal p-5 sm:p-7 ${tabClass('statement')}`} aria-labelledby="problem-title">
           <div id="panel-statement" role="tabpanel" aria-labelledby="tab-statement">
-            <h1 id="problem-title" className="text-2xl font-extrabold tracking-tight text-ink">
+            <h1 id="problem-title" className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
               {title}
             </h1>
             {problem ? (
@@ -250,24 +263,25 @@ export function ProblemPage({ slug, courseId }: { slug: string; courseId?: strin
                   <Markdown source={problem.statementMd ?? ''} title={problem.title} />
                 </div>
                 {!!problem.samples?.length && (
-                  <section className="mt-6" aria-labelledby="samples-title">
-                    <h2 id="samples-title" className="text-lg font-bold text-ink">
+                  <section className="mt-7" aria-labelledby="samples-title">
+                    <h2 id="samples-title" className="flex items-center gap-2 text-lg font-bold text-[#1e3a8a]">
+                      <Icon name="clipboard" className="h-5 w-5 text-brand" />
                       Test mẫu
                     </h2>
                     {problem.samples.map((s) => (
-                      <div key={s.order} className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <div key={s.order} className="mt-3 grid overflow-hidden rounded-2xl border border-line sm:grid-cols-2">
                         {[
                           { label: 'Dữ liệu vào', value: s.input },
                           { label: 'Kết quả', value: s.expectedOutput },
-                        ].map((part) => (
-                          <div key={part.label} className="rounded-xl border border-line bg-cloud">
-                            <div className="flex items-center justify-between px-3 pt-2">
-                              <h3 className="text-sm font-semibold text-ink">
+                        ].map((part, i) => (
+                          <div key={part.label} className={`min-w-0 ${i === 1 ? 'border-line max-sm:border-t sm:border-l' : ''}`}>
+                            <div className="flex items-center justify-between bg-[#e6f0fd] px-3 py-1.5">
+                              <h3 className="text-sm font-bold text-ink">
                                 {part.label} {problem.samples!.length > 1 ? s.order : ''}
                               </h3>
                               <CopyButton text={part.value} label={`Chép ${part.label.toLowerCase()} của test mẫu ${s.order}`} />
                             </div>
-                            <pre className="overflow-x-auto px-3 pb-3 pt-1 font-mono text-sm text-ink">{part.value}</pre>
+                            <pre className="overflow-x-auto bg-white px-4 py-3 font-mono text-sm text-ink">{part.value}</pre>
                           </div>
                         ))}
                       </div>
@@ -287,13 +301,16 @@ export function ProblemPage({ slug, courseId }: { slug: string; courseId?: strin
         </Card>
 
         <div className="space-y-5 lg:min-w-0">
-          <Card className={`p-4 sm:p-5 ${tabClass('code')}`}>
-            <form id="panel-code" role="tabpanel" aria-labelledby="tab-code" onSubmit={submit} className="space-y-3">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <h2 className="text-lg font-bold text-ink">Mã nguồn</h2>
-                <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <div className={`reveal rounded-[1.5rem] bg-[#13233b] p-2.5 shadow-[0_18px_44px_rgb(15_27_45/0.35)] ${tabClass('code')}`} style={{ '--i': 1 } as CSSProperties}>
+            <form id="panel-code" role="tabpanel" aria-labelledby="tab-code" onSubmit={submit}>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-[1rem] bg-[#1a2d4a] px-3 py-2.5">
+                <h2 className="flex items-center gap-2 font-bold text-white">
+                  <Icon name="code" className="h-5 w-5 text-blue-300" />
+                  Mã nguồn
+                </h2>
+                <label className="flex items-center gap-2 text-sm font-semibold text-blue-100">
                   Ngôn ngữ
-                  <select className="field w-auto py-2" value={language} onChange={(e) => setLanguage(e.target.value as Language)} disabled={!problem}>
+                  <select className="field min-h-10 w-auto rounded-xl border-[#36507a] bg-[#0f1b2d] py-1.5 font-semibold text-white [&_option]:bg-white [&_option]:text-ink" value={language} onChange={(e) => setLanguage(e.target.value as Language)} disabled={!problem}>
                     {(problem?.allowedLanguages ?? [language]).map((l) => (
                       <option key={l} value={l}>
                         {languageNames[l] ?? l}
@@ -303,28 +320,39 @@ export function ProblemPage({ slug, courseId }: { slug: string; courseId?: strin
                 </label>
               </div>
               <CodeEditor value={source} onChange={setSource} language={language} />
-              {submitError && <ErrorBanner message={submitError} />}
-              <div className="flex flex-wrap items-center gap-3">
+              {submitError && (
+                <div className="mt-2.5">
+                  <ErrorBanner message={submitError} />
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-end gap-3 px-1 pb-0.5 pt-2.5">
+                {pending && <p className="mr-auto text-sm text-blue-100">Đang chấm bài trước; có thể nộp lại khi có kết quả.</p>}
+                {courseClosed && <p className="mr-auto text-sm font-semibold text-amber-200">Bài này hiện không nhận bài nộp cho lớp.</p>}
+                {cooling && <p className="mr-auto text-sm font-semibold text-amber-200">Vui lòng chờ {Math.ceil((cooldownUntil - now) / 1000)} giây trước khi nộp lại.</p>}
                 <Button type="submit" size="lg" className="w-full sm:w-auto sm:min-w-44" busy={submitting} disabled={!problem || pending || cooling || courseClosed}>
                   {!submitting && <BoltIcon className="h-5 w-5" />}
                   {submitting ? 'Đang gửi…' : 'Nộp bài'}
                 </Button>
-                {pending && <p className="text-sm text-muted">Đang chấm bài trước; có thể nộp lại khi có kết quả.</p>}
-                {courseClosed && <p className="text-sm text-amber-900">Bài này hiện không nhận bài nộp cho lớp.</p>}
-                {cooling && <p className="text-sm text-amber-900">Vui lòng chờ {Math.ceil((cooldownUntil - now) / 1000)} giây trước khi nộp lại.</p>}
               </div>
             </form>
-          </Card>
+          </div>
 
-          <div ref={resultCard} className={`scroll-mt-20 ${tabClass('result')}`}>
-            <Card className="p-4 sm:p-5" aria-live="polite">
+          <div ref={resultCard} className={`scroll-mt-28 ${tabClass('result')}`}>
+            <Card className="reveal p-4 sm:p-6" aria-live="polite" style={{ '--i': 2 } as CSSProperties}>
               <div id="panel-result" role="tabpanel" aria-labelledby="tab-result">
                 {submission ? (
                   <SubmissionResult submission={submission} error={pollError} stopped={stopped} onReload={() => void reload()} />
                 ) : (
                   <div>
-                    <h2 className="text-lg font-bold text-ink">Kết quả chấm</h2>
-                    <p className="mt-1 text-muted">Chưa có bài nộp cho bài này trong phiên hiện tại.</p>
+                    <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+                      <Icon name="clipboard" className="h-5 w-5 text-brand" />
+                      Kết quả chấm
+                    </h2>
+                    <div className="mt-3 flex flex-col items-center gap-1 rounded-2xl bg-[#eef5ff] px-4 py-6 text-center">
+                      <NoResultArt />
+                      <p className="font-semibold text-ink">Chưa có bài nộp</p>
+                      <p className="text-sm text-muted">Chưa có bài nộp cho bài này trong phiên hiện tại.</p>
+                    </div>
                   </div>
                 )}
               </div>
