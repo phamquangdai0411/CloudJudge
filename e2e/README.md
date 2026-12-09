@@ -3,8 +3,8 @@
 Chạy trên hệ thống **thật** (PostgreSQL + Redis + Backend + Frontend đang chạy), không mock. Thư mục này **không thuộc npm workspaces**,
 nên `npm run check` ở gốc repo không cài hay chạy nó.
 
-> **Trạng thái:** đã viết; kiểm tra được `tsc --noEmit` và `playwright test --list`. **Chưa chạy được trên trình duyệt** ở môi trường soạn mã
-> (không tải được Chromium). Chưa có kết quả đạt/hỏng nào — xem `docs/roadmap.md` mục 4.5.
+> **Trạng thái (2026-12-09):** 3/3 test không cần Worker đạt trên Chromium thật (không Worker, CSDL trống, chạy một lần); test thứ 4 cần Worker nên bị bỏ qua
+> và chưa chạy. Điều kiện đo và phần chưa bao phủ: `docs/roadmap.md` mục 4.5. Ổ đĩa hệ thống cần còn chỗ trống: Docker Desktop và Chromium đều ghi vào đó.
 
 ## Chạy (PowerShell, trong bản sao repo của nhóm)
 
