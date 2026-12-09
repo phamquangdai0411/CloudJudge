@@ -138,6 +138,9 @@ export async function logoutRequest(): Promise<void> {
     await fetch(API_BASE_URL + '/auth/logout', {
       method: 'POST',
       credentials: 'same-origin',
+      // Local sign-out does not wait for this call, so a reload or closed tab right after it would abort a normal
+      // request and leave the refresh cookie valid (the next page load signs back in). keepalive outlives the page.
+      keepalive: true,
       signal: AbortSignal.timeout(5000),
       headers: CLIENT_HEADER,
     })
