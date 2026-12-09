@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 export async function login(page: Page, email: string, password: string): Promise<void> {
   await page.goto('/')
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Mật khẩu').fill(password)
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Đăng nhập' }).click()
   await expect(page.getByRole('button', { name: /Tài khoản/ })).toBeVisible()
 }

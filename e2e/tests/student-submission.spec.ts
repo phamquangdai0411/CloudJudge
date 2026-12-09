@@ -16,7 +16,7 @@ test('sinh viên đăng ký, nộp bài và thấy bài nộp trong lịch sử'
   await page.getByRole('button', { name: 'Đăng ký sinh viên' }).click()
   await page.getByLabel('Họ và tên').fill(`E2E Sinh viên ${runId}`)
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Mật khẩu').fill(password)
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Đăng ký', exact: true }).click()
 
   // Đăng ký xong vào thẳng danh sách bài
@@ -50,7 +50,7 @@ test('có Worker thật: bài giải đúng được chấm "Đúng"', async ({ 
   await page.getByRole('button', { name: 'Đăng ký sinh viên' }).click()
   await page.getByLabel('Họ và tên').fill(`E2E Worker ${runId}`)
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Mật khẩu').fill(password)
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Đăng ký', exact: true }).click()
   await page.getByRole('link', { name: PROBLEM }).click()
   await page.getByLabel('Trình soạn thảo mã nguồn').fill(SOLUTION)
