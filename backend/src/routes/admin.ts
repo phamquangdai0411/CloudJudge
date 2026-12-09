@@ -10,6 +10,7 @@ import { parse } from '../middleware/validate.js';
 import type { QueueKeys } from '../services/queue-keys.js';
 import { rejudgeSubmission } from '../services/rejudge.js';
 import type { SourceVault } from '../services/source-vault.js';
+import type { RefreshTokenService } from '../auth/refresh-tokens.js';
 import { publicUser } from './auth.js';
 
 /** Chức năng quản trị (GĐ5, docs/api.md mục 7). Chỉ role admin. */
@@ -71,6 +72,7 @@ export function createAdminRouter(deps: {
   keys: QueueKeys;
   validateJob: ValidateFunction;
   sourceVault: SourceVault;
+  refreshTokens: RefreshTokenService;
   onQueued: () => void;
 }): Router {
   const { pool, redis, keys } = deps;
@@ -142,6 +144,8 @@ export function createAdminRouter(deps: {
     );
     const user = rows[0];
     if (!user) throw new HttpError(404, 'NOT_FOUND', 'Không tìm thấy người dùng');
+    // Khoá tài khoản: thu hồi mọi phiên làm mới (access token đã cấp còn hạn tối đa JWT_EXPIRES_IN)
+    if (!user.is_active) await deps.refreshTokens.revokeAllForUser(user.id);
     res.json({ ...publicUser(user), isActive: user.is_active });
   });
 

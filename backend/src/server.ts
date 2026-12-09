@@ -2,6 +2,7 @@ import { Redis } from 'ioredis';
 import { ConfigError, loadConfig, requireRuntimeConfig, type RuntimeConfig } from './config/env.js';
 import { createApp } from './app.js';
 import { createLogger } from './logger.js';
+import { RefreshTokenService } from './auth/refresh-tokens.js';
 import { TokenService } from './auth/tokens.js';
 import { createPool } from './db/pool.js';
 import { loadContracts } from './services/contracts.js';
@@ -107,6 +108,7 @@ async function main(): Promise<void> {
         logger,
       ),
       validateJob: contracts.job,
+      refreshTokens: new RefreshTokenService(pool, config.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000),
       sourceVault,
       redis,
       keys,

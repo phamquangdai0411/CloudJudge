@@ -4,6 +4,7 @@ import { Redis } from 'ioredis';
 import { pino } from 'pino';
 import { createApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config/env.js';
+import { RefreshTokenService } from '../../src/auth/refresh-tokens.js';
 import { TokenService } from '../../src/auth/tokens.js';
 import { createPool, type Pool } from '../../src/db/pool.js';
 import { runMigrations } from '../../src/db/migrate.js';
@@ -81,6 +82,7 @@ export async function createHarness(
         logger,
       ),
       validateJob: contracts.job,
+      refreshTokens: new RefreshTokenService(pool, 7 * 24 * 60 * 60 * 1000),
       sourceVault: vault,
       redis,
       keys,

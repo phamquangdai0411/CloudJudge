@@ -19,6 +19,7 @@ import type { TokenService } from './auth/tokens.js';
 import type { Pool } from './db/pool.js';
 import type { SubmissionRateLimiter } from './services/rate-limit.js';
 import type { ValidateFunction } from 'ajv';
+import type { RefreshTokenService } from './auth/refresh-tokens.js';
 import type { SourceVault } from './services/source-vault.js';
 
 /** Phụ thuộc của các route /api/v1 cần CSDL. Không truyền -> chỉ có route health (unit test). */
@@ -27,6 +28,7 @@ export interface ApiDependencies {
   tokens: TokenService;
   rateLimiter: SubmissionRateLimiter;
   validateJob: ValidateFunction;
+  refreshTokens: RefreshTokenService;
   /** Mã hoá mã nguồn bài nộp (Vault Transit) hoặc PlainSourceVault khi SOURCE_ENCRYPTION=off. */
   sourceVault: SourceVault;
   /** Redis cho trang admin (độ dài hàng đợi, Worker, list dead). */
@@ -84,7 +86,17 @@ export function createApp({ config, logger, readinessChecks = [], api }: AppDepe
 
   app.use(createHealthRouter(readinessChecks));
   if (api) {
-    app.use('/api/v1', createAuthRouter({ ...api, allowRegistration: config.ALLOW_REGISTRATION }));
+    app.use(
+      '/api/v1',
+      createAuthRouter({
+        ...api,
+        allowRegistration: config.ALLOW_REGISTRATION,
+        refreshCookie: {
+          maxAgeMs: config.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
+          secure: config.REFRESH_COOKIE_SECURE ?? config.NODE_ENV === 'production',
+        },
+      }),
+    );
     app.use('/api/v1', createProblemsRouter(api));
     app.use('/api/v1', createSubmissionsRouter(api));
     app.use('/api/v1', createLecturerRouter(api));
