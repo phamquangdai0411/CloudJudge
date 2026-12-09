@@ -11,6 +11,7 @@ import { createAuthRouter } from './routes/auth.js';
 import { createProblemsRouter } from './routes/problems.js';
 import { createSubmissionsRouter } from './routes/submissions.js';
 import { createLecturerRouter } from './routes/lecturer.js';
+import { createCoursesRouter } from './routes/courses.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createHttpMetrics } from './services/metrics.js';
 import type { Redis } from 'ioredis';
@@ -99,6 +100,7 @@ export function createApp({ config, logger, readinessChecks = [], api }: AppDepe
     );
     app.use('/api/v1', createProblemsRouter(api));
     app.use('/api/v1', createSubmissionsRouter(api));
+    app.use('/api/v1', createCoursesRouter(api));
     app.use('/api/v1', createLecturerRouter(api));
     app.use('/api/v1', createAdminRouter(api));
   }
