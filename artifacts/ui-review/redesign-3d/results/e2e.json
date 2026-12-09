@@ -1,0 +1,17 @@
+{
+ "suite": "e2e/ (Playwright @playwright/test)",
+ "base": "http://localhost:5173 (vite preview của bản build production, /api proxy tới Ingress lab)",
+ "browser": "Google Chrome (E2E_CHANNEL=chrome)",
+ "worker": "E2E_WITH_WORKER=1 (Worker thật trong lab)",
+ "at": "2026-12-10",
+ "summary": "6 passed (2.9m)",
+ "tests": [
+  { "file": "tests/lecturer-class.spec.ts", "name": "giảng viên thêm sinh viên và giao bài; số đếm đầu trang lớp tự cập nhật", "duration": "8.1s", "pass": true },
+  { "file": "tests/lecturer-class.spec.ts", "name": "sinh viên không vào được khu giảng viên", "duration": "3.0s", "pass": true },
+  { "file": "tests/student-submission.spec.ts", "name": "sinh viên đăng ký, nộp bài và thấy bài nộp trong lịch sử", "duration": "8.6s", "pass": true },
+  { "file": "tests/student-submission.spec.ts", "name": "có Worker thật: bài giải đúng được chấm \"Đúng\"", "duration": "9.1s", "pass": true },
+  { "file": "tests/worker-history.spec.ts", "name": "4.1 có Worker: thấy Đang chờ → Đang chấm → Đúng, kèm kết quả từng test", "duration": "12.5s", "pass": true },
+  { "file": "tests/worker-history.spec.ts", "name": "4.2 lịch sử nộp bài phân trang 20 bài/trang", "duration": "2.1m", "pass": true }
+ ],
+ "earlierRun": "Lần chạy đầu: 5 đạt, 1 lỗi không ổn định ở test 'đăng ký, nộp bài…': đăng xuất rồi tải lại trang ngay vẫn còn đăng nhập. Nguyên nhân: yêu cầu thu hồi phiên (POST /auth/logout) được gửi nền, không chờ; tải lại trang trước khi nó xong thì cookie refresh vẫn hợp lệ. Có từ commit f7dac94, không do giao diện mới. Chạy lại riêng test đó 2 lần và cả bộ 1 lần: đạt. Xem docs/ui-redesign-3d.md mục Hạn chế."
+}

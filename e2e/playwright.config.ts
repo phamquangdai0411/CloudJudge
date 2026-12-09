@@ -16,5 +16,6 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     locale: 'vi-VN',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // E2E_CHANNEL=chrome dùng Google Chrome đã cài thay cho Chromium tải về (`npm run install:browsers`).
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], ...(process.env.E2E_CHANNEL ? { channel: process.env.E2E_CHANNEL } : {}) } }],
 })
