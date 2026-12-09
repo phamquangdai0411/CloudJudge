@@ -27,6 +27,7 @@ infrastructure/kubernetes/
 ├── cluster/                    # Tài nguyên cấp cụm: RuntimeClass gvisor, CA nội bộ (cert-manager)
 ├── policies/                   # OPA Gatekeeper: templates.yaml (Rego), constraints.yaml, tests/ (8 Pod mẫu)
 ├── vault/                      # Vault: namespace + chứng chỉ TLS + NetworkPolicy, policy HCL (backend, admin)
+├── ops/                        # RBAC CHỈ ĐỌC cho trang "Vận hành trực tiếp" của admin (docs/ops-live-monitoring.md)
 ├── cert-manager-values.yaml    # cert-manager (TLS ở Ingress), requests nhỏ
 ├── gatekeeper-values.yaml      # Gatekeeper 1 replica, tắt mutation, audit chỉ quét Pod
 ├── vault-values.yaml           # Vault standalone, TLS, rootfs chỉ đọc, không injector/UI

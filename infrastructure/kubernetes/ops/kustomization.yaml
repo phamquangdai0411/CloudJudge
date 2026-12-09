@@ -1,0 +1,9 @@
+# RBAC chỉ đọc cho trang "Vận hành trực tiếp" (xem rbac.yaml). Không nằm trong base vì cần namespace
+# gatekeeper-system và vault đã tồn tại.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs: { app.kubernetes.io/part-of: cloudjudge, app.kubernetes.io/component: ops-monitor }
+    includeSelectors: false
+resources:
+  - rbac.yaml

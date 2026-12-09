@@ -47,6 +47,9 @@ configMapGenerator:
       - VAULT_ROLE=backend
       - VAULT_TOKEN_FILE=/var/run/secrets/vault/token
       - VAULT_TRANSIT_KEY=cloudjudge-source
+      # Trang "Vận hành trực tiếp" của admin: đọc Kubernetes API (cần apply -k ../ops) + Prometheus (monitoring/)
+      - OPS_MONITOR_ENABLED=true
+      - OPS_PROMETHEUS_URL=http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090
 images:
   - { name: cloudjudge-backend, newTag: latest }
   - { name: cloudjudge-frontend, newTag: latest }

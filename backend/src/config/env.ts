@@ -90,6 +90,23 @@ const envSchema = z.object({
     .transform((value) => (value && value.trim().length > 0 ? value.trim() : hostname())),
   CONTRACTS_DIR: optionalString,
 
+  /**
+   * Trang "Vận hành trực tiếp" của admin (GET /admin/ops/stream). Backend chỉ ĐỌC Kubernetes API bằng token
+   * projected riêng (RBAC infrastructure/kubernetes/ops/rbac.yaml, không đọc Secret) và truy vấn Prometheus.
+   */
+  OPS_MONITOR_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  OPS_KUBE_API_URL: z.url().default('https://kubernetes.default.svc'),
+  OPS_KUBE_TOKEN_FILE: z.string().default('/var/run/secrets/kube-api/token'),
+  OPS_KUBE_CA_FILE: z.string().default('/var/run/secrets/kube-api/ca.crt'),
+  OPS_PROMETHEUS_URL: optionalString.pipe(z.url({ message: 'OPS_PROMETHEUS_URL phải là URL hợp lệ' }).optional()),
+  /** Namespace được theo dõi (Pod, sự kiện, workload). Phải khớp các Role trong rbac.yaml. */
+  OPS_NAMESPACES: z
+    .string()
+    .default('cloudjudge,cloudjudge-judge,keda,gatekeeper-system,vault')
+    .transform((v) => v.split(',').map((s) => s.trim()).filter((s) => s.length > 0)),
+  /** Chu kỳ cập nhật trạng thái (ms); biểu đồ Prometheus cập nhật mỗi 15 s. */
+  OPS_INTERVAL_MS: z.coerce.number().int().min(1000).max(60_000).default(3000),
+
   REDIS_QUEUE_PENDING: z.string().default('cloudjudge:grading:pending'),
   REDIS_QUEUE_PROCESSING_PREFIX: z.string().default('cloudjudge:grading:processing'),
   REDIS_QUEUE_DEAD: z.string().default('cloudjudge:grading:dead'),

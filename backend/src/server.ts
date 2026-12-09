@@ -13,6 +13,9 @@ import { ResultConsumer } from './services/result-consumer.js';
 import { ResultReaper } from './services/result-reaper.js';
 import { seedAdmin } from './services/seed-admin.js';
 import { PlainSourceVault, createVaultFromConfig, type SourceVault } from './services/source-vault.js';
+import { OpsMonitor } from './services/ops/monitor.js';
+import { KubeClient, PrometheusClient, nodeHttpGet } from './services/ops/sources.js';
+import { readFile } from 'node:fs/promises';
 
 function loadOrExit(): RuntimeConfig {
   try {
@@ -76,6 +79,34 @@ async function main(): Promise<void> {
   );
   const reaper = new ResultReaper(redis, keys, config.BACKEND_INSTANCE_ID, logger);
 
+  // Trang vận hành trực tiếp: chỉ đọc Kubernetes API + Prometheus (infrastructure/kubernetes/ops/rbac.yaml)
+  let ops: OpsMonitor | undefined;
+  if (config.OPS_MONITOR_ENABLED) {
+    const vaultCa = config.VAULT_CACERT ? await readFile(config.VAULT_CACERT, 'utf8').catch(() => undefined) : undefined;
+    ops = new OpsMonitor({
+      kube: new KubeClient({
+        baseUrl: config.OPS_KUBE_API_URL,
+        tokenFile: config.OPS_KUBE_TOKEN_FILE,
+        caFile: config.OPS_KUBE_CA_FILE,
+      }),
+      prometheus: config.OPS_PROMETHEUS_URL ? new PrometheusClient(config.OPS_PROMETHEUS_URL) : null,
+      pool,
+      redis,
+      keys,
+      namespaces: config.OPS_NAMESPACES,
+      intervalMs: config.OPS_INTERVAL_MS,
+      instance: config.BACKEND_INSTANCE_ID,
+      logger,
+      vault: {
+        encryption: config.SOURCE_ENCRYPTION,
+        addr: config.VAULT_ADDR,
+        transitMount: config.VAULT_TRANSIT_MOUNT,
+        httpGet: config.VAULT_ADDR ? nodeHttpGet({ caPem: vaultCa, timeoutMs: 3000, maxBytes: 64 * 1024 }) : undefined,
+      },
+    });
+    logger.info({ namespaces: config.OPS_NAMESPACES }, 'Trang vận hành trực tiếp đã bật');
+  }
+
   const app = createApp({
     config,
     logger,
@@ -113,6 +144,7 @@ async function main(): Promise<void> {
       redis,
       keys,
       onQueued: () => relay.notify(),
+      ops,
     },
   });
 
@@ -131,6 +163,7 @@ async function main(): Promise<void> {
   const shutdown = (signal: NodeJS.Signals): void => {
     logger.info({ signal }, 'Đang dừng server...');
     stop.abort();
+    ops?.shutdown();
     setTimeout(() => {
       logger.warn('Quá thời gian dừng, buộc thoát');
       process.exit(1);

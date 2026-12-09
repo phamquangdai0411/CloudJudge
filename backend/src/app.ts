@@ -13,6 +13,8 @@ import { createSubmissionsRouter } from './routes/submissions.js';
 import { createLecturerRouter } from './routes/lecturer.js';
 import { createCoursesRouter } from './routes/courses.js';
 import { createAdminRouter } from './routes/admin.js';
+import { createOpsRouter } from './routes/ops.js';
+import type { OpsMonitor } from './services/ops/monitor.js';
 import { createHttpMetrics } from './services/metrics.js';
 import type { Redis } from 'ioredis';
 import type { QueueKeys } from './services/queue-keys.js';
@@ -37,6 +39,8 @@ export interface ApiDependencies {
   keys: QueueKeys;
   /** Gọi sau khi một bài nộp được commit (đánh thức outbox relay). */
   onQueued: () => void;
+  /** Trang vận hành trực tiếp (OPS_MONITOR_ENABLED). Không có -> /admin/ops/stream trả 503. */
+  ops?: OpsMonitor;
 }
 
 export interface AppDependencies {
@@ -102,6 +106,7 @@ export function createApp({ config, logger, readinessChecks = [], api }: AppDepe
     app.use('/api/v1', createSubmissionsRouter(api));
     app.use('/api/v1', createCoursesRouter(api));
     app.use('/api/v1', createLecturerRouter(api));
+    app.use('/api/v1', createOpsRouter(api));
     app.use('/api/v1', createAdminRouter(api));
   }
 
