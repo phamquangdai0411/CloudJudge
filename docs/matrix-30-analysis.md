@@ -81,3 +81,8 @@ Ma trận đo trên commit `f951ff7ed075f7dd35ed61973bb5ee01f575b35d` (nhánh `c
 **chưa được đo**. Mã hóa thêm một lời gọi Vault cho mỗi bài nộp (lúc nhận) và mỗi lần relay (lúc giải mã), nên thông lượng nộp bài
 và độ trễ end-to-end có thể khác; chưa đo thì phải ghi "chưa đo". Không dùng số của tài liệu này cho báo cáo về phiên bản có Vault nếu chưa đo lại.
 Backoff của Worker chỉ tác động khi chấm lỗi, không thay đổi đường đi thành công.
+
+Đã có một phép đo **riêng và hẹp hơn** cho Vault (2026-12-09, `docs/vault-overhead-measurement.md` mục 8): A/B `off` ↔ `vault`, 1 Worker cố định,
+0,5 bài/s, 5 lượt mỗi nhóm, một node 2 vCPU trên Codespace (không phải lab Windows/Docker của ma trận). Trung vị p95 của `POST /submissions` là 87,1 ms (`off`) và 246,2 ms (`vault`);
+p95 chờ hàng đợi và end-to-end chưa tách được khỏi nhiễu của máy (2/5 lượt `vault` có chờ hàng đợi p95 22–38 s, chưa rõ nguyên nhân). Phép đo này **không thay thế**
+ma trận: ba chế độ scale × hai kiểu tải **vẫn chưa được đo với mã có Vault**, nên các số trong tài liệu này vẫn chỉ đúng cho commit `f951ff7`.
