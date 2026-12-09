@@ -111,7 +111,7 @@ export function CodeEditor({ value, onChange, language, label = 'Trình soạn t
           />
         </div>
       </div>
-      <p id={id + '-hint'} className="mt-1.5 text-xs text-muted">
+      <p id={id + '-hint'} className="mt-1.5 text-xs text-slate-300">
         Tab: thụt lề · Shift+Tab: bỏ thụt lề · Esc rồi Tab: rời trình soạn thảo
       </p>
     </div>

@@ -15,6 +15,8 @@ export function useSubmissionWatcher(id: string | null, initial: Submission | nu
   const [submission, setSubmission] = useState<Submission | null>(initial)
   const [error, setError] = useState('')
   const [stoppedKey, setStoppedKey] = useState('')
+  // Id the API answered 403/404 for: the page shows a "not found" state instead of a bare error.
+  const [goneId, setGoneId] = useState('')
   const [nonce, setNonce] = useState(0)
   const done = submission ? terminal(submission.status) : false
 
@@ -37,6 +39,7 @@ export function useSubmissionWatcher(id: string | null, initial: Submission | nu
         const message = errorMessage(e)
         if (message) setError(message)
         if (e instanceof JudgeError) retryDelay = e.retryAfter * 1000
+        if (e instanceof JudgeError && [403, 404].includes(e.status)) setGoneId(id ?? '')
         if (e instanceof JudgeError && [401, 403, 404].includes(e.status)) return
       }
       if (++attempts >= MAX_POLLS) {
@@ -69,5 +72,5 @@ export function useSubmissionWatcher(id: string | null, initial: Submission | nu
     }
   }
 
-  return { submission, setSubmission, error, stopped: stoppedKey === `${id}:${nonce}`, reload }
+  return { submission, setSubmission, error, stopped: stoppedKey === `${id}:${nonce}`, notFound: !!id && goneId === id && !submission, reload }
 }

@@ -61,3 +61,6 @@ survey/raw/
 # Playwright (e2e/)
 e2e/test-results/
 e2e/playwright-report/
+
+# 3D reference mock-ups (large PNG/WebP, kept local; assets are cut from them by frontend/scripts/extract_3d_assets.py)
+artifacts/ui-review/3d-reference/

@@ -5,29 +5,53 @@ import { HOME, errorMessage, routeHash, useSession } from '../lib/session'
 import type { Route } from '../lib/session'
 import { useSubmissionWatcher } from '../lib/useSubmission'
 import { SubmissionResult } from '../components/SubmissionResult'
-import { Card, EmptyState, ErrorBanner, Icon, Pagination, Skeleton, StatusBadge } from '../components/ui'
+import { Card, EmptyState, ErrorBanner, Icon, LanguageBadge, Pagination, Skeleton, StatusBadge } from '../components/ui'
+import { PageHero } from '../components/PageHero'
+import { DocumentScene, HistoryScene, SearchFolderScene } from '../components/scene/illustrations'
+import { buttonClass } from '../lib/styles'
 
 const PAGE_SIZE = 20
 
 function HistoryDetail({ id }: { id: string }) {
   const { titles } = useSession()
-  const { submission, error, stopped, reload } = useSubmissionWatcher(id)
+  const { submission, error, stopped, notFound, reload } = useSubmissionWatcher(id)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     box.current?.scrollIntoView?.({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
   }, [id])
   return (
-    <div ref={box} className="scroll-mt-20">
-      <Card className="p-4 sm:p-6" aria-live="polite">
+    <div ref={box} className="scroll-mt-28">
+      <Card className="reveal p-4 sm:p-7" aria-live="polite">
         {submission ? (
           <>
-            <SubmissionResult submission={submission} error={error} stopped={stopped} onReload={() => void reload()} title={titles.get(submission.problemSlug) ?? submission.problemSlug} />
-            <a href={routeHash({ name: 'problem', slug: submission.problemSlug })} className="btn-link mt-4">
-              Mở lại bài tập
-              <Icon name="arrowRight" />
-            </a>
+            <div className="mb-5 flex flex-wrap items-center gap-4 border-b border-line pb-5">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-brand-hover">Chi tiết bài nộp</p>
+                <p className="hero-title mt-1 text-2xl sm:text-3xl">{titles.get(submission.problemSlug) ?? submission.problemSlug}</p>
+                <a href={routeHash({ name: 'problem', slug: submission.problemSlug })} className={`${buttonClass('secondary')} mt-3`}>
+                  <Icon name="external" />
+                  Mở lại bài tập
+                </a>
+              </div>
+              <DocumentScene className="hidden w-56 sm:block" />
+            </div>
+            <SubmissionResult submission={submission} error={error} stopped={stopped} onReload={() => void reload()} />
           </>
+        ) : notFound ? (
+          <EmptyState
+            size="lg"
+            art={<SearchFolderScene className="w-[min(22rem,80vw)]" />}
+            title="Không tìm thấy bài nộp"
+            action={
+              <a href={routeHash({ name: 'history', page: 1 })} className={buttonClass('primary', 'lg')}>
+                <Icon name="arrowRight" className="h-5 w-5 rotate-180" />
+                Về lịch sử bài nộp
+              </a>
+            }
+          >
+            Bài nộp không tồn tại hoặc bạn không có quyền xem.
+          </EmptyState>
         ) : error ? (
           <ErrorBanner message={error} onRetry={() => void reload()} />
         ) : (
@@ -83,17 +107,14 @@ export function HistoryPage({ route }: { route: Extract<Route, { name: 'history'
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-soft text-brand-hover" aria-hidden="true">
-          <Icon name="history" className="h-6 w-6" />
-        </span>
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Bài nộp của tôi</h1>
-          <p className="text-muted">{data ? `${data.meta.total} bài nộp, mới nhất ở trên.` : 'Lịch sử nộp bài của tài khoản này.'}</p>
-        </div>
-      </div>
+      <PageHero
+        underline
+        title="Bài nộp của tôi"
+        subtitle={data ? `Lịch sử các lần nộp bài của bạn: ${data.meta.total} bài nộp, mới nhất ở trên.` : 'Lịch sử các lần nộp bài của bạn trên CloudJudge.'}
+        art={<HistoryScene className="w-full" />}
+      />
 
-      <Card className="p-3 sm:p-5">
+      <Card className="reveal p-3 sm:p-6">
         <div aria-busy={loading}>
           {error ? (
             <ErrorBanner message={error} onRetry={() => setRetry((n) => n + 1)} />
@@ -106,8 +127,9 @@ export function HistoryPage({ route }: { route: Extract<Route, { name: 'history'
           ) : rows.length === 0 ? (
             <EmptyState
               title="Chưa có bài nộp"
+              art={<HistoryScene className="w-64" />}
               action={
-                <a href={routeHash(HOME)} className="btn-link">
+                <a href={routeHash(HOME)} className={buttonClass('primary')}>
                   Chọn một bài tập
                   <Icon name="arrowRight" />
                 </a>
@@ -142,15 +164,20 @@ export function HistoryPage({ route }: { route: Extract<Route, { name: 'history'
                     return (
                       <tr key={s.id} className={`cursor-pointer ${selected ? 'is-selected' : ''}`} onClick={() => navigate({ name: 'history', page: route.page, id: s.id })}>
                         <td>
-                          <a href={detailHref(s)} className="font-semibold text-ink hover:text-brand" aria-current={selected ? 'true' : undefined} onClick={(e) => e.stopPropagation()}>
-                            {name(s)}
-                          </a>
+                          <span className="flex items-center gap-2.5">
+                            <Icon name="file" className="h-5 w-5 shrink-0 text-brand" />
+                            <a href={detailHref(s)} className="font-bold text-brand-hover hover:underline" aria-current={selected ? 'true' : undefined} onClick={(e) => e.stopPropagation()}>
+                              {name(s)}
+                            </a>
+                          </span>
                         </td>
-                        <td>{languageNames[s.language] ?? s.language}</td>
+                        <td>
+                          <LanguageBadge language={s.language} label={languageNames[s.language] ?? s.language} />
+                        </td>
                         <td>
                           <StatusBadge status={s.status} />
                         </td>
-                        <td className="text-right font-semibold tabular-nums">{formatScore(s.score)}</td>
+                        <td className="text-right font-extrabold tabular-nums">{formatScore(s.score)}</td>
                         <td className="text-right tabular-nums">{s.totalCount ? `${s.passedCount ?? 0}/${s.totalCount}` : '—'}</td>
                         <td className="whitespace-nowrap text-sm text-muted">{formatDateTime(s.createdAt)}</td>
                         <td className="text-brand">
@@ -167,7 +194,7 @@ export function HistoryPage({ route }: { route: Extract<Route, { name: 'history'
                     <a
                       href={detailHref(s)}
                       aria-current={s.id === route.id ? 'true' : undefined}
-                      className={`flex items-center gap-3 rounded-2xl border p-4 ${s.id === route.id ? 'border-brand bg-brand-soft' : 'border-line bg-white hover:bg-cloud'}`}
+                      className={`card-hover flex items-center gap-3 rounded-2xl border p-4 ${s.id === route.id ? 'border-brand bg-brand-soft' : 'border-line bg-white'}`}
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold text-ink">{name(s)}</span>

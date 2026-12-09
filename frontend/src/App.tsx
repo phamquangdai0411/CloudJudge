@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { JudgeError, logoutRequest, refreshSession, request } from './lib/judge-api'
 import type { HttpMethod, SessionGrant } from './lib/judge-api'
-import { HOME, SessionContext, useHashRoute } from './lib/session'
+import { HOME, SessionContext, routeHash, useHashRoute } from './lib/session'
 import type { Draft, Session, User } from './lib/session'
 import { AppShell } from './components/AppShell'
 import { LoginPage } from './pages/LoginPage'
@@ -12,7 +12,30 @@ import { TeachPage } from './pages/TeachPage'
 import { CoursePage } from './pages/CoursePage'
 import { AdminPage } from './pages/AdminPage'
 import { MyCoursePage, MyCoursesPage } from './pages/MyCoursesPage'
-import { EmptyState } from './components/ui'
+import { Card, EmptyState, Icon } from './components/ui'
+import { buttonClass } from './lib/styles'
+import { Sky } from './components/scene/Sky'
+import { PedestalScene, ShieldScene } from './components/scene/illustrations'
+
+function Forbidden({ who }: { who: string }) {
+  return (
+    <Card className="mx-auto max-w-4xl px-4 py-6 sm:px-10">
+      <EmptyState
+        size="lg"
+        title="Bạn không có quyền truy cập"
+        art={<ShieldScene className="w-[min(26rem,80vw)]" />}
+        action={
+          <a href={routeHash(HOME)} className={buttonClass('primary', 'lg')}>
+            <Icon name="code" className="h-5 w-5" />
+            Về trang bài tập
+          </a>
+        }
+      >
+        Chức năng này dành cho {who}.
+      </EmptyState>
+    </Card>
+  )
+}
 
 const EXPIRED = 'Phiên đã hết hạn. Vui lòng đăng nhập lại.'
 
@@ -125,18 +148,31 @@ export default function App() {
 
   if (restoring && !auth) {
     return (
-      <div className="grid min-h-screen place-items-center text-muted" role="status">
-        Đang khôi phục phiên đăng nhập…
-      </div>
+      <>
+        <Sky />
+        <div className="grid min-h-screen place-items-center p-4">
+          <div className="flex flex-col items-center gap-3 text-center" role="status">
+            <PedestalScene className="w-56" />
+            <p className="text-lg font-semibold text-ink">Đang khôi phục phiên đăng nhập…</p>
+          </div>
+        </div>
+      </>
     )
   }
 
   // The session object only exposes callbacks that read refs when called (event handlers/effects).
   // eslint-disable-next-line react/refs
-  if (!auth || !session) return <LoginPage notice={notice} onLogin={login} />
+  if (!auth || !session)
+    return (
+      <>
+        <Sky />
+        <LoginPage notice={notice} onLogin={login} />
+      </>
+    )
 
   return (
     <SessionContext.Provider value={session}>
+      <Sky />
       <AppShell>
         {route.name === 'problems' && <ProblemsPage route={route} />}
         {route.name === 'problem' && <ProblemPage key={`${route.slug}|${route.courseId ?? ''}`} slug={route.slug} courseId={route.courseId} />}
@@ -147,13 +183,13 @@ export default function App() {
           (auth.user.role === 'lecturer' || auth.user.role === 'admin' ? (
             route.name === 'teach' ? <TeachPage /> : <CoursePage key={route.id} id={route.id} tab={route.tab} />
           ) : (
-            <EmptyState title="Bạn không có quyền truy cập">Chức năng này dành cho giảng viên.</EmptyState>
+            <Forbidden who="giảng viên" />
           ))}
         {route.name === 'admin' &&
           (auth.user.role === 'admin' ? (
             <AdminPage tab={route.tab} />
           ) : (
-            <EmptyState title="Bạn không có quyền truy cập">Chức năng này dành cho quản trị viên.</EmptyState>
+            <Forbidden who="quản trị viên" />
           ))}
       </AppShell>
     </SessionContext.Provider>

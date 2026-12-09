@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import { JudgeError, LOGIN_PATH, request } from '../lib/judge-api'
 import { errorMessage } from '../lib/session'
 import type { User } from '../lib/session'
-import { Bolt, Cloud, HeroArt, Logo } from '../components/brand'
-import { Button, ErrorBanner, PasswordField, TextField } from '../components/ui'
+import { Logo, LogoMark } from '../components/brand'
+import { LoginScene, RegisterScene } from '../components/scene/illustrations'
+import { Button, ErrorBanner, Icon, PasswordField, TextField } from '../components/ui'
 
 export function LoginPage({ notice, onLogin }: { notice: string; onLogin: (token: string, user: User) => void }) {
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -53,53 +54,66 @@ export function LoginPage({ notice, onLogin }: { notice: string; onLogin: (token
   }
 
   return (
-    <div className="login-page relative min-h-screen overflow-hidden">
-      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <Cloud className="absolute -left-10 top-24 w-48 opacity-80" />
-        <Cloud className="absolute bottom-10 left-1/3 hidden w-64 lg:block" />
-        <Cloud className="absolute -right-8 top-8 w-40 opacity-70" />
-      </div>
-      <div className="relative mx-auto grid min-h-screen max-w-6xl items-center gap-8 px-4 py-8 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:px-8">
-        <header className="flex flex-col gap-6">
+    <div className="login-page relative min-h-screen">
+      <div className="px-3 pt-3 sm:px-6">
+        <div className="glass mx-auto flex h-16 max-w-7xl items-center rounded-[1.75rem] px-4 sm:h-[4.5rem] sm:px-6">
           <Logo />
-          <div>
-            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl lg:text-5xl">
-              Lập trình hôm nay.
-              <span className="block text-brand">
-                Bứt phá ngày mai.
-                <Bolt className="ml-2 inline h-8 align-[-0.15em] lg:hidden" />
-              </span>
-            </h1>
-            <p className="mt-3 max-w-md text-muted lg:mt-4 lg:text-lg">Nộp bài C, C++ và Python; hệ thống chấm tự động và trả kết quả từng test.</p>
-            <div className="mt-6 hidden lg:block">
-              <HeroArt />
-            </div>
-          </div>
+        </div>
+      </div>
+      <div className="relative mx-auto grid max-w-7xl items-center gap-6 px-4 pb-10 pt-6 sm:px-6 lg:min-h-[calc(100vh-6rem)] lg:grid-cols-[1.1fr_1fr] lg:gap-10">
+        <header className="reveal">
+          {registering ? (
+            <>
+              <h1 className="hero-title text-3xl sm:text-4xl lg:text-5xl">
+                Nền tảng luyện tập lập trình dành cho <span className="text-brand">sinh viên</span>
+              </h1>
+              <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-medium text-sky-ink sm:text-lg">
+                <span>Luyện tập</span>
+                <span aria-hidden="true">•</span>
+                <span>Nộp bài</span>
+                <span aria-hidden="true">•</span>
+                <span>Nhận kết quả tự động</span>
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="hero-title text-4xl sm:text-5xl lg:text-6xl">
+                Lập trình hôm nay.
+                <span className="block text-brand">Bứt phá ngày mai.</span>
+              </h1>
+              <p className="mt-3 max-w-md text-sky-ink sm:text-lg">Nộp bài C, C++ và Python; hệ thống chấm tự động và trả kết quả từng test.</p>
+            </>
+          )}
+          <div className="mx-auto mt-2 hidden max-w-xl lg:block">{registering ? <RegisterScene className="w-full" /> : <LoginScene className="w-full" />}</div>
         </header>
         <main className="w-full">
-          <section className="mx-auto w-full max-w-md rounded-3xl border border-line bg-white p-6 shadow-lifted sm:p-8" aria-labelledby="login-title">
-            <h2 id="login-title" className="text-2xl font-bold text-ink sm:text-3xl">
-              {registering ? 'Tạo tài khoản sinh viên' : 'Chào mừng trở lại'}
-            </h2>
-            <p className="mt-1 text-muted">{registering ? 'Đăng ký để nộp bài và xem kết quả chấm.' : 'Đăng nhập để tiếp tục luyện tập cùng CloudJudge.'}</p>
+          <section className="glass reveal mx-auto w-full max-w-md rounded-[2rem] p-6 sm:p-9" style={{ '--i': 2 } as CSSProperties} aria-labelledby="login-title">
+            <div className="flex flex-col items-center text-center">
+              <LogoMark className="h-14 w-14" />
+              <h2 id="login-title" className="mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+                {registering ? 'Tạo tài khoản sinh viên' : 'Chào mừng trở lại'}
+              </h2>
+              <p className="mt-1 text-muted">{registering ? 'Đăng ký để nộp bài và xem kết quả chấm.' : 'Đăng nhập để tiếp tục luyện tập cùng CloudJudge.'}</p>
+            </div>
             <form className="mt-6 space-y-4" onSubmit={submit} noValidate={false}>
               {notice && !error && <ErrorBanner message={notice} tone="warning" />}
               {error && <ErrorBanner message={error} />}
-              {registering && <TextField label="Họ và tên" autoComplete="name" required maxLength={120} value={fullName} onChange={(e) => setFullName(e.target.value)} />}
+              {registering && <TextField label="Họ và tên" icon="user" autoComplete="name" required maxLength={120} value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Nhập họ và tên của bạn" />}
               <TextField label="Email" icon="mail" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ten@truong.edu.vn" />
-              {registering && <TextField label="Mã sinh viên (không bắt buộc)" autoComplete="off" maxLength={20} pattern="[A-Za-z0-9]{3,20}" title="3–20 chữ hoặc số" value={studentCode} onChange={(e) => setStudentCode(e.target.value)} />}
+              {registering && <TextField label="Mã sinh viên (không bắt buộc)" icon="cap" autoComplete="off" maxLength={20} pattern="[A-Za-z0-9]{3,20}" title="3–20 chữ hoặc số" value={studentCode} onChange={(e) => setStudentCode(e.target.value)} placeholder="Nhập mã sinh viên (nếu có)" />}
               <PasswordField label="Mật khẩu" autoComplete={registering ? 'new-password' : 'current-password'} required minLength={registering ? 8 : undefined} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={registering ? 'Tối thiểu 8 ký tự' : 'Nhập mật khẩu'} />
-              <Button type="submit" size="lg" className="w-full" busy={busy}>
+              <Button type="submit" size="lg" className="mt-2 w-full" busy={busy}>
                 {busy ? (registering ? 'Đang tạo tài khoản…' : 'Đang đăng nhập…') : registering ? 'Đăng ký' : 'Đăng nhập'}
+                {!busy && registering && <Icon name="arrowRight" className="h-5 w-5" />}
               </Button>
             </form>
-            <p className="mt-4 text-sm">
+            <p className="mt-5 text-center">
               {registering ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? '}
-              <button type="button" className="font-semibold text-brand-hover underline" onClick={() => switchMode(registering ? 'login' : 'register')}>
+              <button type="button" className="rounded font-bold text-brand-hover underline-offset-4 hover:underline" onClick={() => switchMode(registering ? 'login' : 'register')}>
                 {registering ? 'Đăng nhập' : 'Đăng ký sinh viên'}
               </button>
             </p>
-            <p className="mt-5 text-sm text-muted">Tải lại trang không làm bạn bị đăng xuất. Hãy bấm Đăng xuất khi dùng máy chung.</p>
+            <p className="mt-4 text-center text-sm text-muted">Tải lại trang không làm bạn bị đăng xuất. Hãy bấm Đăng xuất khi dùng máy chung.</p>
           </section>
         </main>
       </div>
