@@ -1,0 +1,69 @@
+==> k6 submit -> /workspaces/CloudJudge/load-tests/results/20261209T135109Z-submit-vault-r1
+
+
+  █ THRESHOLDS 
+
+    cj_grading_timeout
+    ✓ 'count==0' count=0
+
+    cj_submit_failed
+    ✓ 'count==0' count=0
+
+    cj_verdict_mismatch
+    ✓ 'rate==0' rate=0.00%
+
+    http_req_duration{name:POST /submissions}
+    ✓ 'p(95)<1000' p(95)=675.17ms
+
+    http_req_failed{name:POST /submissions}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 151     0.453998/s
+    checks_succeeded...: 100.00% 151 out of 151
+    checks_failed......: 0.00%   0 out of 151
+
+    ✓ nộp bài 202
+
+    CUSTOM
+    cj_end_to_end..................: avg=21.21s   min=172ms  med=28.97s  p(90)=38.67s   p(95)=39.71s   p(99)=41.98s   max=42.58s
+    cj_grading_time................: avg=2.05s    min=141ms  med=1.11s   p(90)=7.41s    p(95)=7.85s    p(99)=9.71s    max=17.56s
+    cj_grading_timeout.............: 0      0/s
+    cj_queue_wait..................: avg=19.16s   min=10ms   med=26.79s  p(90)=36.53s   p(95)=37.75s   p(99)=40.07s   max=40.49s
+    cj_submit_failed...............: 0      0/s
+    cj_verdict_mismatch............: 0.00%  0 out of 151
+
+    HTTP
+    http_req_duration..............: avg=58ms     min=2.53ms med=20.98ms p(90)=113.94ms p(95)=195.61ms p(99)=546.21ms max=4.8s  
+      { expected_response:true }...: avg=58ms     min=2.53ms med=20.98ms p(90)=113.94ms p(95)=195.61ms p(99)=546.21ms max=4.8s  
+      { name:POST /submissions }...: avg=141.27ms min=7.88ms med=35.88ms p(90)=340.09ms p(95)=675.17ms p(99)=1.8s     max=2.35s 
+    http_req_failed................: 0.00%  0 out of 3296
+      { name:POST /submissions }...: 0.00%  0 out of 151
+    http_reqs......................: 3296   9.909782/s
+
+    EXECUTION
+    iteration_duration.............: avg=21.85s   min=1.01s  med=29.46s  p(90)=39.15s   p(95)=40.28s   p(99)=42.69s   max=43.04s
+    iterations.....................: 151    0.453998/s
+    vus............................: 2      min=0         max=22
+    vus_max........................: 60     min=60        max=60
+
+    NETWORK
+    data_received..................: 4.1 MB 12 kB/s
+    data_sent......................: 480 kB 1.4 kB/s
+
+
+
+ submissions | finished | makespan_s | throughput_per_min | avg_queue_wait_s | p95_queue_wait_s | avg_grading_s | workers_used 
+-------------+----------+------------+--------------------+------------------+------------------+---------------+--------------
+         151 |      151 |      327.9 |               27.6 |            19.16 |            37.75 |          2.05 |            1
+
+       status        | count 
+---------------------+-------
+ accepted            |   114
+ wrong_answer        |    15
+ time_limit_exceeded |    15
+ compile_error       |     7
+
+==> Kết quả: /workspaces/CloudJudge/load-tests/results/20261209T135109Z-submit-vault-r1 (k6 exit 0)

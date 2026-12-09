@@ -1,0 +1,11 @@
+ submissions | finished | makespan_s | throughput_per_min | avg_queue_wait_s | p95_queue_wait_s | avg_grading_s | workers_used 
+-------------+----------+------------+--------------------+------------------+------------------+---------------+--------------
+         149 |      149 |      297.8 |               30.0 |             1.86 |             5.49 |          1.55 |            1
+
+       status        | count 
+---------------------+-------
+ accepted            |   112
+ wrong_answer        |    15
+ time_limit_exceeded |    15
+ compile_error       |     7
+

@@ -1,0 +1,197 @@
+run_id=20261209T145318Z-submit-vault-r5
+scenario=submit
+started_utc=2026-12-09T14:53:20Z
+git_commit=fd56297
+k6=k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)
+host_cpus=2 host_mem=7G
+minikube_node=2 CPU, 8132872Ki
+worker_scaledobject_min_max=1-1
+worker_hpa={
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "autoscaling/v2",
+            "kind": "HorizontalPodAutoscaler",
+            "metadata": {
+                "annotations": {
+                    "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"keda.sh/v1alpha1\",\"kind\":\"ScaledObject\",\"metadata\":{\"annotations\":{},\"labels\":{\"app.kubernetes.io/part-of\":\"cloudjudge\"},\"name\":\"grading-worker\",\"namespace\":\"cloudjudge-judge\"},\"spec\":{\"advanced\":{\"horizontalPodAutoscalerConfig\":{\"behavior\":{\"scaleDown\":{\"policies\":[{\"periodSeconds\":30,\"type\":\"Pods\",\"value\":1}],\"stabilizationWindowSeconds\":60}}}},\"cooldownPeriod\":60,\"maxReplicaCount\":5,\"minReplicaCount\":0,\"pollingInterval\":5,\"scaleTargetRef\":{\"name\":\"grading-worker\"},\"triggers\":[{\"authenticationRef\":{\"name\":\"keda-redis\"},\"metadata\":{\"address\":\"redis.cloudjudge.svc.cluster.local:6379\",\"databaseIndex\":\"0\",\"listLength\":\"5\",\"listName\":\"cloudjudge:grading:pending\"},\"type\":\"redis\"},{\"authenticationRef\":{\"name\":\"keda-redis\"},\"metadata\":{\"address\":\"redis.cloudjudge.svc.cluster.local:6379\",\"databaseIndex\":\"0\",\"listLength\":\"1000\",\"listName\":\"cloudjudge:grading:inflight\"},\"type\":\"redis\"}]}}\n"
+                },
+                "creationTimestamp": "2026-12-09T14:52:07Z",
+                "generation": 1,
+                "labels": {
+                    "app.kubernetes.io/managed-by": "keda-operator",
+                    "app.kubernetes.io/name": "keda-hpa-grading-worker",
+                    "app.kubernetes.io/part-of": "cloudjudge",
+                    "app.kubernetes.io/version": "2.21.1",
+                    "scaledobject.keda.sh/name": "grading-worker"
+                },
+                "name": "keda-hpa-grading-worker",
+                "namespace": "cloudjudge-judge",
+                "ownerReferences": [
+                    {
+                        "apiVersion": "keda.sh/v1alpha1",
+                        "blockOwnerDeletion": true,
+                        "controller": true,
+                        "kind": "ScaledObject",
+                        "name": "grading-worker",
+                        "uid": "8877ffcd-b8b5-4f2f-955e-68cc0db3ddda"
+                    }
+                ],
+                "resourceVersion": "19718",
+                "uid": "d3a2aabb-acc8-4324-8586-071bbc02da10"
+            },
+            "spec": {
+                "behavior": {
+                    "scaleDown": {
+                        "policies": [
+                            {
+                                "periodSeconds": 30,
+                                "type": "Pods",
+                                "value": 1
+                            }
+                        ],
+                        "selectPolicy": "Max",
+                        "stabilizationWindowSeconds": 60
+                    },
+                    "scaleUp": {
+                        "policies": [
+                            {
+                                "periodSeconds": 15,
+                                "type": "Pods",
+                                "value": 4
+                            },
+                            {
+                                "periodSeconds": 15,
+                                "type": "Percent",
+                                "value": 100
+                            }
+                        ],
+                        "selectPolicy": "Max",
+                        "stabilizationWindowSeconds": 0
+                    }
+                },
+                "maxReplicas": 1,
+                "metrics": [
+                    {
+                        "external": {
+                            "metric": {
+                                "name": "s0-redis-cloudjudge-grading-pending",
+                                "selector": {
+                                    "matchLabels": {
+                                        "scaledobject.keda.sh/name": "grading-worker"
+                                    }
+                                }
+                            },
+                            "target": {
+                                "averageValue": "5",
+                                "type": "AverageValue"
+                            }
+                        },
+                        "type": "External"
+                    },
+                    {
+                        "external": {
+                            "metric": {
+                                "name": "s1-redis-cloudjudge-grading-inflight",
+                                "selector": {
+                                    "matchLabels": {
+                                        "scaledobject.keda.sh/name": "grading-worker"
+                                    }
+                                }
+                            },
+                            "target": {
+                                "averageValue": "1k",
+                                "type": "AverageValue"
+                            }
+                        },
+                        "type": "External"
+                    }
+                ],
+                "minReplicas": 1,
+                "scaleTargetRef": {
+                    "apiVersion": "apps/v1",
+                    "kind": "Deployment",
+                    "name": "grading-worker"
+                }
+            },
+            "status": {
+                "conditions": [
+                    {
+                        "lastTransitionTime": "2026-12-09T14:52:07Z",
+                        "message": "recommended size matches current size",
+                        "reason": "ReadyForNewScale",
+                        "status": "True",
+                        "type": "AbleToScale"
+                    },
+                    {
+                        "lastTransitionTime": "2026-12-09T14:52:22Z",
+                        "message": "the HPA was able to successfully calculate a replica count from external metric s1-redis-cloudjudge-grading-inflight(\u0026LabelSelector{MatchLabels:map[string]string{scaledobject.keda.sh/name: grading-worker,},MatchExpressions:[]LabelSelectorRequirement{},})",
+                        "reason": "ValidMetricFound",
+                        "status": "True",
+                        "type": "ScalingActive"
+                    },
+                    {
+                        "lastTransitionTime": "2026-12-09T14:52:22Z",
+                        "message": "the desired replica count is less than the minimum replica count",
+                        "reason": "TooFewReplicas",
+                        "status": "True",
+                        "type": "ScalingLimited"
+                    }
+                ],
+                "currentMetrics": [
+                    {
+                        "external": {
+                            "current": {
+                                "averageValue": "0"
+                            },
+                            "metric": {
+                                "name": "s0-redis-cloudjudge-grading-pending",
+                                "selector": {
+                                    "matchLabels": {
+                                        "scaledobject.keda.sh/name": "grading-worker"
+                                    }
+                                }
+                            }
+                        },
+                        "type": "External"
+                    },
+                    {
+                        "external": {
+                            "current": {
+                                "averageValue": "0"
+                            },
+                            "metric": {
+                                "name": "s1-redis-cloudjudge-grading-inflight",
+                                "selector": {
+                                    "matchLabels": {
+                                        "scaledobject.keda.sh/name": "grading-worker"
+                                    }
+                                }
+                            }
+                        },
+                        "type": "External"
+                    }
+                ],
+                "currentReplicas": 1,
+                "desiredReplicas": 1,
+                "observedGeneration": 1
+            }
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}
+worker_resources=worker: {"limits":{"cpu":"200m","memory":"128Mi"},"requests":{"cpu":"50m","memory":"64Mi"}}; runner: {"limits":{"cpu":"1","memory":"1Gi"},"requests":{"cpu":"300m","memory":"128Mi"}}; 
+metrics_server_args=["--cert-dir=/tmp","--secure-port=4443","--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname","--kubelet-use-node-status-port","--metric-resolution=60s","--kubelet-insecure-tls"]
+backend_hpa_min_max=1-4
+rate_limit_per_min=10
+pending_before=0
+SUBMISSIONS=150
+DURATION=5m
+drain_exit=0
+minimum_workers=1
+finished_utc=2026-12-09T14:59:19Z
+k6_exit=99
+pending_after=0
