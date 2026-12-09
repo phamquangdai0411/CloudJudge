@@ -69,7 +69,7 @@ Phát hiện khi thử: (a) `npm run db:setup` ở gốc repo hỏng trên Windo
 
 **Chưa kiểm chứng, cần chạy lại trên máy của nhóm trước khi ghi ✅:**
 Thuộc tính cookie refresh (`SameSite`, `Path`) trên trình duyệt thật; giao diện trên di động; diễn tập demo trên giao diện (phần lệnh/API đã diễn tập 2026-12-09, `docs/demo-script.md`);
-đo lại hiệu năng với mã có Vault. Đã chạy trên cụm Codespace ngày 2026-12-09: Vault thật, gVisor, Gatekeeper 8/8, Grafana, 2.5, 4.3.
+đo lại **ma trận 30 lượt** với mã có Vault (đã có phép đo hẹp A/B `off` ↔ `vault`, 1 Worker, 5 lượt mỗi nhóm, 2026-12-09: p95 `POST /submissions` trung vị 87,1 → 246,2 ms; chờ hàng đợi/end-to-end chưa tách được khỏi nhiễu, xem `docs/vault-overhead-measurement.md` mục 8). Đã chạy trên cụm Codespace ngày 2026-12-09: Vault thật, gVisor, Gatekeeper 8/8, Grafana, 2.5, 4.3.
 
 ---
 
