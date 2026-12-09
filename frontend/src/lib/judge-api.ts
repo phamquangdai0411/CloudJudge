@@ -44,6 +44,7 @@ export class JudgeError extends ApiError {
     this.retryAfter = retryAfter
   }
 }
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export const LOGIN_PATH = '/auth/login'
 export const NETWORK_ERROR =
   'Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng và thử lại.'
@@ -52,11 +53,12 @@ export async function request<T>(
   token: string,
   signal?: AbortSignal,
   body?: unknown,
+  method?: HttpMethod,
 ): Promise<T> {
   let response: Response
   try {
     response = await fetch(API_BASE_URL + path, {
-      method: body === undefined ? 'GET' : 'POST',
+      method: method ?? (body === undefined ? 'GET' : 'POST'),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
       headers: {
         Accept: 'application/json',
