@@ -1,19 +1,15 @@
-import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import type { ValidateFunction } from 'ajv';
 import { z } from 'zod';
 import { currentUser, requireAuth } from '../auth/middleware.js';
 import type { AuthUser, TokenService } from '../auth/tokens.js';
-import { withTransaction, type Pool } from '../db/pool.js';
+import { withTransaction, type Pool, type PoolClient } from '../db/pool.js';
 import { HttpError } from '../middleware/error-handler.js';
 import { parse } from '../middleware/validate.js';
-import { describeErrors } from '../services/contracts.js';
-import { GRADING_JOB_EVENT } from '../services/outbox-relay.js';
+import { enqueueGradingJob, loadProblemForJob } from '../services/grading-job.js';
 import type { SubmissionRateLimiter } from '../services/rate-limit.js';
 
 const MAX_SOURCE_BYTES = 65_536;
-/** docs/worker-contract.md mục 2: tổng message ≤ 8 MiB. */
-const MAX_JOB_BYTES = 8 * 1024 * 1024;
 const STATUSES = [
   'queued',
   'running',
@@ -31,6 +27,8 @@ const createSchema = z.object({
   problemId: z.uuid({ message: 'problemId phải là UUID' }),
   language: z.enum(['c', 'cpp', 'python'], { message: 'Ngôn ngữ phải là c, cpp hoặc python' }),
   sourceCode: z.string().min(1, { message: 'Mã nguồn không được để trống' }),
+  /** Nộp trong ngữ cảnh lớp: phải là thành viên lớp và bài đã được giao, trong thời gian mở. */
+  courseId: z.uuid({ message: 'courseId phải là UUID' }).optional(),
 });
 
 const listQuery = z.object({
@@ -40,20 +38,7 @@ const listQuery = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 
-interface ProblemForJob {
-  id: string;
-  slug: string;
-  version: number;
-  is_published: boolean;
-  allowed_languages: string[];
-  time_limit_ms: number;
-  memory_limit_kb: number;
-  output_limit_kb: number;
-  checker: 'exact' | 'token' | 'float';
-  float_tolerance: number | null;
-}
-
-interface SubmissionRow {
+export interface SubmissionRow {
   id: string;
   user_id: string;
   problem_id: string;
@@ -74,7 +59,7 @@ interface SubmissionRow {
   course_lecturer_id: string | null;
 }
 
-function submissionView(row: SubmissionRow) {
+export function submissionView(row: SubmissionRow) {
   return {
     id: row.id,
     problemId: row.problem_id,
@@ -93,9 +78,36 @@ function submissionView(row: SubmissionRow) {
   };
 }
 
-const SUBMISSION_COLUMNS = `s.id, s.user_id, s.problem_id, p.slug AS problem_slug, s.language, s.status, s.score,
+export const SUBMISSION_COLUMNS = `s.id, s.user_id, s.problem_id, p.slug AS problem_slug, s.language, s.status, s.score,
   s.passed_count, s.total_count, s.max_time_ms, s.max_memory_kb, s.compile_output, s.system_message,
   s.attempt, s.created_at, s.started_at, s.finished_at`;
+
+/** Bài nộp theo lớp: người nộp là thành viên lớp, đề được giao cho lớp và đang trong thời gian mở. */
+async function checkCourseSubmission(
+  client: PoolClient,
+  courseId: string,
+  problemId: string,
+  userId: string,
+): Promise<void> {
+  const { rows } = await client.query<{ member: boolean; opens_at: Date | null; due_at: Date | null }>(
+    `SELECT EXISTS (SELECT 1 FROM course_members m WHERE m.course_id = cp.course_id AND m.user_id = $3) AS member,
+       cp.opens_at, cp.due_at
+     FROM course_problems cp JOIN courses c ON c.id = cp.course_id
+     WHERE cp.course_id = $1 AND cp.problem_id = $2 AND NOT c.is_archived`,
+    [courseId, problemId, userId],
+  );
+  const assignment = rows[0];
+  if (!assignment || !assignment.member) {
+    throw new HttpError(403, 'FORBIDDEN', 'Bạn không thuộc lớp này hoặc bài chưa được giao cho lớp');
+  }
+  const now = Date.now();
+  if (assignment.opens_at && assignment.opens_at.getTime() > now) {
+    throw new HttpError(403, 'FORBIDDEN', 'Bài tập chưa đến thời gian mở');
+  }
+  if (assignment.due_at && assignment.due_at.getTime() < now) {
+    throw new HttpError(403, 'FORBIDDEN', 'Bài tập đã hết hạn nộp');
+  }
+}
 
 function canView(user: AuthUser, row: SubmissionRow): boolean {
   if (user.role === 'admin' || row.user_id === user.id) return true;
@@ -130,14 +142,7 @@ export function createSubmissionsRouter(deps: {
     }
 
     const created = await withTransaction(pool, async (client) => {
-      // FOR SHARE: đề không bị đổi bộ test giữa lúc đọc test và ghi bài nộp (problem_version khớp bộ test gửi đi)
-      const { rows } = await client.query<ProblemForJob>(
-        `SELECT id, slug, version, is_published, allowed_languages::text[] AS allowed_languages, time_limit_ms,
-           memory_limit_kb, output_limit_kb, checker, float_tolerance
-         FROM problems WHERE id = $1 FOR SHARE`,
-        [body.problemId],
-      );
-      const problem = rows[0];
+      const problem = await loadProblemForJob(client, body.problemId);
       if (!problem || (!problem.is_published && user.role === 'student')) {
         throw new HttpError(404, 'NOT_FOUND', 'Không tìm thấy bài tập');
       }
@@ -146,69 +151,21 @@ export function createSubmissionsRouter(deps: {
           { field: 'language', message: `Cho phép: ${problem.allowed_languages.join(', ')}` },
         ]);
       }
-      const tests = await client.query<{
-        id: string;
-        ord: number;
-        input: string;
-        expected_output: string;
-        weight: number;
-      }>(
-        'SELECT id, ord, input, expected_output, weight FROM test_cases WHERE problem_id = $1 ORDER BY ord',
-        [problem.id],
-      );
-      if (tests.rows.length === 0 || tests.rows.length > 100) {
-        throw new HttpError(409, 'CONFLICT', 'Bài tập chưa có bộ test hợp lệ, chưa thể nộp bài');
-      }
+      if (body.courseId) await checkCourseSubmission(client, body.courseId, problem.id, user.id);
 
       const inserted = await client.query<{ id: string; created_at: Date }>(
-        `INSERT INTO submissions (user_id, problem_id, problem_version, language, source_code)
-         VALUES ($1, $2, $3, $4, $5) RETURNING id, created_at`,
-        [user.id, problem.id, problem.version, body.language, body.sourceCode],
+        `INSERT INTO submissions (user_id, problem_id, problem_version, course_id, language, source_code)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
+        [user.id, problem.id, problem.version, body.courseId ?? null, body.language, body.sourceCode],
       );
       const submission = inserted.rows[0]!;
-
-      const job = {
-        schema_version: '1.0',
-        job_id: randomUUID(),
-        submission_id: submission.id,
+      await enqueueGradingJob(client, deps.validateJob, problem, {
+        id: submission.id,
+        createdAt: submission.created_at,
         attempt: 1,
-        created_at: submission.created_at.toISOString(),
         language: body.language,
-        source_code: body.sourceCode,
-        problem: {
-          id: problem.id,
-          slug: problem.slug,
-          version: problem.version,
-          limits: {
-            time_limit_ms: problem.time_limit_ms,
-            memory_limit_kb: problem.memory_limit_kb,
-            output_limit_kb: problem.output_limit_kb,
-          },
-          checker:
-            problem.checker === 'float'
-              ? { type: 'float', float_tolerance: problem.float_tolerance }
-              : { type: problem.checker },
-        },
-        test_cases: tests.rows.map((t) => ({
-          id: t.id,
-          order: t.ord,
-          input: t.input,
-          expected_output: t.expected_output,
-          weight: t.weight,
-        })),
-      };
-      if (!deps.validateJob(job)) {
-        // Lỗi lập trình (dữ liệu CSDL lệch hợp đồng) — không gửi job hỏng cho Worker
-        throw new Error(`GradingJob sai hợp đồng: ${describeErrors(deps.validateJob)}`);
-      }
-      const payload = JSON.stringify(job);
-      if (Buffer.byteLength(payload, 'utf8') > MAX_JOB_BYTES) {
-        throw new HttpError(409, 'CONFLICT', 'Bộ test của bài quá lớn để gửi chấm (> 8 MiB)');
-      }
-      await client.query(
-        'INSERT INTO outbox_events (aggregate_id, event_type, payload) VALUES ($1, $2, $3::jsonb)',
-        [submission.id, GRADING_JOB_EVENT, payload],
-      );
+        sourceCode: body.sourceCode,
+      });
       return submission;
     });
 

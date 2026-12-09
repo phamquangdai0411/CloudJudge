@@ -63,7 +63,7 @@
 
 | Method | Path | Quyền | Mô tả |
 |---|---|---|---|
-| POST | `/submissions` | student (và lecturer để thử) | `{problemId, language, sourceCode}` → **202** `{id, status:"queued", createdAt}` **[Đã có]** (`courseId`: [Thiết kế] GĐ5) |
+| POST | `/submissions` | student (và lecturer để thử) | `{problemId, language, sourceCode, courseId?}` → **202** `{id, status:"queued", createdAt}` **[Đã có]** (`courseId`: mục 6) |
 | GET | `/submissions/{id}` | chủ sở hữu, lecturer của lớp, admin | Trạng thái, verdict, điểm, `maxTimeMs`, `maxMemoryKb`, kết quả từng test (ẩn input/output test ẩn) **[Đã có]** |
 | GET | `/submissions?problemId=&status=&page=` | Đăng nhập | Lịch sử nộp bài của chính mình **[Đã có]** |
 | GET | `/submissions/{id}/events` | như trên | Server-Sent Events cập nhật trạng thái realtime (GĐ4, thay polling) |
@@ -87,28 +87,55 @@ Giới hạn nộp bài: mỗi người dùng tối đa `SUBMISSION_RATE_LIMIT_P
 **429** `RATE_LIMITED` kèm header `Retry-After` (giây). Mã nguồn > 64 KiB → **413**. Luồng sau khi nộp (outbox → Redis →
 Worker → kết quả): `backend/README.md` mục "Luồng chấm bài", `docs/worker-contract.md`.
 
-## 6. Giảng viên — `/lecturer`
+## 6. Giảng viên — `/lecturer` **[Đã có]**
+
+Quyền: `lecturer` (chỉ lớp mình phụ trách) và `admin` (mọi lớp). Lớp của giảng viên khác trả **404** (không lộ lớp
+tồn tại). Sinh viên → 403.
 
 | Method | Path | Mô tả |
 |---|---|---|
-| GET/POST | `/lecturer/courses` | Danh sách / tạo lớp |
+| GET / POST | `/lecturer/courses` | Danh sách lớp (kèm `memberCount`, `problemCount`) / tạo lớp `{code, name, description?}` (trùng mã → 409) |
+| GET / PATCH | `/lecturer/courses/{id}` | Chi tiết / sửa `{name?, description?, isArchived?}` |
 | GET | `/lecturer/courses/{id}/students` | Sinh viên trong lớp |
-| POST | `/lecturer/courses/{id}/students` | Thêm sinh viên (theo email/mã SV, hỗ trợ CSV) |
+| POST | `/lecturer/courses/{id}/students` | Thêm sinh viên **đã có tài khoản** theo `{identifiers: [email hoặc mã SV]}` và/hoặc `{csv}` (mỗi dòng lấy ô là email hoặc mã SV; tối đa 500). Trả `{added, alreadyMember, notFound}` |
 | DELETE | `/lecturer/courses/{id}/students/{userId}` | Xoá khỏi lớp |
-| PUT | `/lecturer/courses/{id}/problems/{problemId}` | Giao bài `{opensAt, dueAt}` |
-| GET | `/lecturer/courses/{id}/submissions?problemId=&userId=` | Theo dõi kết quả chấm |
-| GET | `/lecturer/courses/{id}/stats` | Thống kê: phân bố điểm, tỉ lệ AC theo bài, tiến độ từng SV |
+| GET | `/lecturer/courses/{id}/problems` | Bài đã giao |
+| PUT / DELETE | `/lecturer/courses/{id}/problems/{problemId}` | Giao bài `{opensAt?, dueAt?}` (ISO 8601) / bỏ giao |
+| GET | `/lecturer/courses/{id}/submissions?problemId=&userId=&status=&page=` | Bài nộp trong lớp, kèm thông tin sinh viên |
+| GET | `/lecturer/courses/{id}/stats` | Thống kê (bên dưới) |
 
-## 7. Quản trị — `/admin`
+**Nộp bài theo lớp**: `POST /submissions` nhận thêm `courseId`. Người nộp phải là thành viên lớp, đề phải được giao
+cho lớp (lớp chưa lưu trữ) và đang trong khoảng `opensAt`–`dueAt`, ngược lại 403. Chỉ bài nộp có `courseId` mới được
+tính vào lớp.
+
+**Thống kê** (`stats`): chỉ tính bài nộp gắn lớp, của thành viên hiện tại, cho đề đang được giao, đã có điểm. Điểm của
+một sinh viên cho một đề = **điểm cao nhất** các lần nộp.
+
+| Trường | Ý nghĩa |
+|---|---|
+| `problems[]` | `attempted` (số SV đã nộp), `solved` (số SV có bài `accepted`), `submissions`, `avgBestScore` |
+| `students[]` | `attempted`, `solved`, `progress` = solved / số đề được giao × 100, `averageScore` = Σ điểm cao nhất / số đề được giao |
+| `scoreDistribution[]` | Số cặp (SV, đề) theo 10 khoảng điểm `[0,10)`, …, `[90,100]` |
+
+Quản lý đề cho giảng viên (tác giả của đề hoặc admin; mục 4): `PATCH /problems/{id}`, `DELETE /problems/{id}`,
+`GET/POST /problems/{id}/test-cases`, `PUT/DELETE /problems/{id}/test-cases/{testId}` **[Đã có]**. Đổi giới hạn,
+checker hoặc bộ test → `version + 1`. Đề đã có bài nộp chỉ bị ẩn (`result: "hidden"`), chưa có thì xoá hẳn. Không xoá
+được test case cuối cùng (409).
+
+## 7. Quản trị — `/admin` **[Đã có]**
+
+Chỉ `admin`.
 
 | Method | Path | Mô tả |
 |---|---|---|
-| GET | `/admin/users?role=&search=` | Quản lý người dùng, đổi role, khoá tài khoản |
-| GET | `/admin/queue` | Độ dài các list Redis `pending`, `processing:*`, `results`, `dead` (lệnh `LLEN`) |
-| GET | `/admin/workers` | Danh sách Worker (`worker_id`, job gần nhất, số job đã chấm) |
-| GET | `/admin/system` | Chỉ số hệ thống tổng hợp (từ Prometheus) |
-| POST | `/admin/submissions/{id}/rejudge` | Chấm lại một bài |
-| POST | `/admin/dlq/requeue` | Đưa job từ list `dead` về `pending` (xem `docs/worker-contract.md` mục 1.3) |
+| GET | `/admin/users?role=&search=&page=` | Danh sách người dùng (tìm theo email, họ tên, mã SV) |
+| PATCH | `/admin/users/{id}` | `{role?, isActive?}` — đổi role, khoá tài khoản (không tự sửa chính mình → 409). Tài khoản bị khoá không đăng nhập được, `/auth/me` trả 401; token đã cấp hết hiệu lực khi hết hạn |
+| GET | `/admin/queue` | `LLEN` trực tiếp trên Redis: `pending`, `dead`, `results`, `inflight`, từng `processing:<worker>` và `results:processing:<backend>` (tiêu chí 5.3) |
+| GET | `/admin/workers` | Worker đã chấm trong 24 giờ, đang giữ job hoặc có dấu inflight: `alive` (còn heartbeat), `holdingJobs`, `graded24h`, `lastFinishedAt`, `avgGradingMs` |
+| GET | `/admin/system` | Từ CSDL: số bài nộp, thời gian chờ (TB, p95) và chấm theo cửa sổ 1h/24h, trạng thái 24h, outbox chưa gửi, số người dùng theo role. Tài nguyên cụm (CPU, Pod): Grafana |
+| POST | `/admin/submissions/{id}/rejudge` | **202**; `attempt + 1`, `job_id` mới, xoá kết quả cũ, chấm với bộ test hiện tại. Bài đang `queued`/`running` hoặc đã đủ 5 lần → 409 (tiêu chí 5.4) |
+| GET | `/admin/dlq` | 100 phần tử đầu của list `dead` (`jobId`, `submissionId`, `attempt`, `valid`; không trả mã nguồn) |
+| POST | `/admin/dlq/requeue` | Mỗi job đọc được trong `dead` → chấm lại bài nộp (như rejudge) rồi xoá khỏi `dead`; message hỏng giữ nguyên. Trả `{requeued, skipped}` (`docs/worker-contract.md` mục 1.3) |
 
 ## 8. Ma trận phân quyền
 
