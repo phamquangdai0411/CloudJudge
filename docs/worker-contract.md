@@ -60,12 +60,14 @@ flowchart LR
 | Tình huống | Xử lý |
 |---|---|
 | Message không parse được / sai schema | Worker `LPUSH …:dead <chuỗi gốc>` rồi `LREM …:processing:<id> 1 <chuỗi gốc>`, log cảnh báo, không thử lại |
-| Lỗi bất ngờ trong Worker khi chấm (bug, không phải lỗi sandbox) | NACK: `LPUSH …:pending <chuỗi gốc>` rồi `LREM …:processing:<id>`; `attempts` giữ nguyên nên sau 3 lần job vào `dead`. Ở mode runner RPC, lỗi sandbox/hạ tầng cũng NACK và retry có giới hạn; nhánh tương thích local cũ còn trả `system_error` trực tiếp |
+| Lỗi bất ngờ trong Worker khi chấm (bug, không phải lỗi sandbox) | NACK: chờ backoff (xem dưới; job vẫn nằm trong `processing:<id>` trong lúc chờ) rồi `LPUSH …:pending <chuỗi gốc>` và `LREM …:processing:<id>`; `attempts` giữ nguyên nên sau 3 lần job vào `dead`. Ở mode runner RPC, lỗi sandbox/hạ tầng cũng NACK và retry có giới hạn; nhánh tương thích local cũ còn trả `system_error` trực tiếp |
 | `attempts` > 3 | Worker gửi `completed` với `verdict = system_error`, chuyển job sang `…:dead`, `HDEL attempts` |
 | Worker chết | Mất `heartbeat:<id>` sau ≤ 30 s. **Mọi Worker** chạy reaper mỗi 15 s (`grading-worker/src/cloudjudge_worker/reaper.py`): `SCAN` các khóa `processing:*`; khóa nào không còn heartbeat thì `LMOVE … LEFT RIGHT` từng phần tử về `pending` (lên đầu hàng để được lấy trước, giữ thứ tự cũ trước), rồi `LREM …:inflight 0 <id>`. Dấu inflight của Worker không còn heartbeat và processing rỗng (chết sau ACK) cũng bị xoá. Backend còn quét worker processing mỗi15s và khi startup, nên không cần Worker/inflight sống để thu hồi |
 | Worker khởi động lại cùng `<id>` (container restart trong cùng Pod) | Lúc khởi động Worker trả mọi job trong `processing:<id>` của chính nó về `pending` (heartbeat cũ có thể chưa hết hạn nên reaper của Worker khác chưa thu hồi). Làm tương tự khi vòng xử lý lỗi giữa chừng (ví dụ mất kết nối Redis trước khi ACK) — job có thể được chấm 2 lần, Backend ghi idempotent (mục 5) |
 | Backend chết | Backend chạy reaper của riêng nó: `results:processing:<id>` nào không còn `heartbeat:<id>` thì `LMOVE … LEFT RIGHT` về đầu `results` (`backend/src/services/result-reaper.ts`, mỗi 15 s; heartbeat như Worker) |
 | Admin đưa lại job lỗi | Backend **chấm lại** bài nộp của job (`attempt + 1`, `job_id` mới qua outbox, như rejudge mục 5) rồi `LREM …:dead 1 <chuỗi>`. Không `LMOVE` nguyên job về `pending`: job vào `dead` sau khi Worker đã gửi `completed`/`system_error` cho đúng attempt đó, nên kết quả chấm lại với cùng attempt sẽ bị Backend bỏ qua. Message không đọc được giữ lại trong `dead` (`backend/src/routes/admin.ts`) |
+
+**Backoff khi thử lại.** Sau lượt thử thứ *n* thất bại (n < 3) Worker chờ `WORKER_RETRY_BACKOFF_S × 2^(n-1)` giây (tối đa `WORKER_RETRY_BACKOFF_MAX_S`, jitter ±20%) rồi mới NACK; mặc định 5 s và 60 s, `0` = không chờ. Mục đích là cho runner/sandbox thời gian hồi phục thay vì đốt cả 3 lượt trong vài giây. Lượt thứ 3 không chờ (lần nhận sau job vào `dead` ngay). Trong lúc chờ job vẫn nằm trong `processing:<worker_id>` và heartbeat vẫn chạy, nên Worker chết giữa chừng vẫn được reaper thu hồi; SIGTERM cắt ngang thời gian chờ. Backoff chỉ ở phía Worker, không đổi schema nên không đổi `schema_version`. Chưa đo: mặc định 5 s/60 s là giá trị chọn theo kỹ thuật, chưa có số đo thời gian hồi phục thật của runner.
 
 ### 1.4 Hằng số và phân quyền
 
@@ -139,7 +141,7 @@ Hiện thực tại `grading-worker/src/cloudjudge_worker/verdict.py` (có unit 
 |---|---|
 | Worker crash khi đang chấm | Job còn trong `processing:<worker_id>`; reaper trả về `pending` khi heartbeat hết hạn; quá 3 lần → `dead` (mục 1.3) |
 | Message không hợp lệ schema | Worker chuyển sang `dead` (không thử lại); log `ContractViolation` |
-| Lỗi hạ tầng sandbox | Runner RPC trả lỗi chung → retry job tối đa3 lượt nhận; vượt ngưỡng completed system_error + dead. Nhánh local cũ vẫn kết thúc system_error trực tiếp |
+| Lỗi hạ tầng sandbox | Runner RPC trả lỗi chung → retry job tối đa 3 lượt nhận, có backoff giữa các lượt (mục 1.3); vượt ngưỡng completed system_error + dead. Nhánh local cũ vẫn kết thúc system_error trực tiếp |
 | Backend nhận `completed` trùng | Bỏ qua nếu `submissions.status` đã là trạng thái kết thúc với cùng `attempt` |
 | Nhận `started` sau `completed` (sai thứ tự) | Bỏ qua — trạng thái kết thúc không bị ghi đè |
 | Rejudge | Backend tạo `job_id` mới, `attempt + 1`, reset kết quả cũ trong cùng transaction |
