@@ -70,6 +70,10 @@ const envSchema = z.object({
   ),
   ADMIN_FULL_NAME: z.string().trim().min(1).max(120).default('Quản trị viên'),
 
+  /** Refresh token (cookie HttpOnly): thời hạn tính bằng ngày; cookie `Secure` mặc định bật khi NODE_ENV=production. */
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+  REFRESH_COOKIE_SECURE: z.enum(['true', 'false']).optional().transform((v) => (v === undefined ? undefined : v === 'true')),
+
   /** Số bài nộp tối đa mỗi người dùng trong 60 giây (tiêu chí 4.4). 0 = tắt. */
   SUBMISSION_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(0).max(1000).default(10),
   /** Cho phép tự đăng ký tài khoản sinh viên qua POST /auth/register. */
