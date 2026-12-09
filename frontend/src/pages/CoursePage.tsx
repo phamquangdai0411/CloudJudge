@@ -11,7 +11,7 @@ import type { Course } from './TeachPage'
 
 interface Student { id: string; email: string; fullName: string; studentCode: string | null; joinedAt: string }
 interface Assigned { problemId: string; slug: string; title: string; difficulty: string; opensAt: string | null; dueAt: string | null }
-interface AddResult { added: string[]; alreadyMember: string[]; notFound: string[] }
+interface AddResult { added: string[]; alreadyMember: string[]; inactive: string[]; notFound: string[] }
 interface CourseSubmission {
   id: string
   problemSlug: string
@@ -38,7 +38,8 @@ const Loading = ({ label }: { label: string }) => (
   </div>
 )
 
-function StudentsTab({ id }: { id: string }) {
+/** `onChanged` lets the page header re-read the member/problem counts after a change. */
+function StudentsTab({ id, onChanged }: { id: string; onChanged: () => void }) {
   const { api } = useSession()
   const list = useLoad<{ data: Student[] }>(`/lecturer/courses/${id}/students`)
   const add = useAction()
@@ -51,6 +52,7 @@ function StudentsTab({ id }: { id: string }) {
     if (ok) {
       setText('')
       list.reload()
+      onChanged()
     }
   }
   const students = list.data?.data ?? []
@@ -67,7 +69,8 @@ function StudentsTab({ id }: { id: string }) {
         </form>
         {result && (
           <div className="mt-3 rounded-xl border border-line bg-cloud p-3 text-sm" role="status">
-            <p>Đã thêm {result.added.length} · đã có trong lớp {result.alreadyMember.length} · không tìm thấy {result.notFound.length}</p>
+            <p>Đã thêm {result.added.length} · đã có trong lớp {result.alreadyMember.length} · tài khoản bị khoá {result.inactive.length} · không tìm thấy {result.notFound.length}</p>
+            {result.inactive.length > 0 && <p className="mt-1 break-words text-muted">Tài khoản đang bị khoá, chưa thêm được: {result.inactive.join(', ')}</p>}
             {result.notFound.length > 0 && <p className="mt-1 break-words text-muted">Không tìm thấy: {result.notFound.join(', ')}</p>}
           </div>
         )}
@@ -94,7 +97,7 @@ function StudentsTab({ id }: { id: string }) {
                     <td className={td}>{s.email}</td>
                     <td className={td}>{s.studentCode ?? '—'}</td>
                     <td className={`${td} text-right`}>
-                      <ConfirmButton label={`Xoá ${s.fullName}`} confirmLabel="Xác nhận xoá" busy={remove.busy} onConfirm={() => void remove.run(() => api(`/lecturer/courses/${id}/students/${s.id}`, undefined, undefined, 'DELETE')).then((ok) => ok && list.reload())} />
+                      <ConfirmButton label={`Xoá ${s.fullName}`} confirmLabel="Xác nhận xoá" busy={remove.busy} onConfirm={() => void remove.run(() => api(`/lecturer/courses/${id}/students/${s.id}`, undefined, undefined, 'DELETE')).then((ok) => { if (ok) { list.reload(); onChanged() } })} />
                     </td>
                   </tr>
                 ))}
@@ -110,7 +113,7 @@ function StudentsTab({ id }: { id: string }) {
 /** `datetime-local` value (browser local time) to an ISO instant, or null when empty. */
 const toIso = (value: string) => (value ? new Date(value).toISOString() : null)
 
-function ProblemsTab({ id }: { id: string }) {
+function ProblemsTab({ id, onChanged }: { id: string; onChanged: () => void }) {
   const { api } = useSession()
   const assigned = useLoad<{ data: Assigned[] }>(`/lecturer/courses/${id}/problems`)
   const catalog = useLoad<Page<Problem>>('/problems?pageSize=100')
@@ -129,6 +132,7 @@ function ProblemsTab({ id }: { id: string }) {
       setOpensAt('')
       setDueAt('')
       assigned.reload()
+      onChanged()
     }
   }
   const selectId = 'assign-problem'
@@ -178,7 +182,7 @@ function ProblemsTab({ id }: { id: string }) {
                     <td className={td}>{r.opensAt ? formatDateTime(r.opensAt) : '—'}</td>
                     <td className={td}>{r.dueAt ? formatDateTime(r.dueAt) : 'Không giới hạn'}</td>
                     <td className={`${td} text-right`}>
-                      <ConfirmButton label={`Gỡ ${r.title}`} confirmLabel="Xác nhận gỡ" busy={unassign.busy} onConfirm={() => void unassign.run(() => api(`/lecturer/courses/${id}/problems/${r.problemId}`, undefined, undefined, 'DELETE')).then((ok) => ok && assigned.reload())} />
+                      <ConfirmButton label={`Gỡ ${r.title}`} confirmLabel="Xác nhận gỡ" busy={unassign.busy} onConfirm={() => void unassign.run(() => api(`/lecturer/courses/${id}/problems/${r.problemId}`, undefined, undefined, 'DELETE')).then((ok) => { if (ok) { assigned.reload(); onChanged() } })} />
                     </td>
                   </tr>
                 ))}
@@ -320,8 +324,8 @@ export function CoursePage({ id, tab }: { id: string; tab: CourseTab }) {
       )}
       {archive.error && <ErrorBanner message={archive.error} />}
       <Tabs label="Quản lý lớp" current={tab} items={items.map((t) => ({ ...t, route: { name: 'course', id, tab: t.id } }))} />
-      {tab === 'students' && <StudentsTab id={id} />}
-      {tab === 'problems' && <ProblemsTab id={id} />}
+      {tab === 'students' && <StudentsTab id={id} onChanged={course.reload} />}
+      {tab === 'problems' && <ProblemsTab id={id} onChanged={course.reload} />}
       {tab === 'submissions' && <SubmissionsTab id={id} />}
       {tab === 'stats' && <StatsTab id={id} />}
     </div>

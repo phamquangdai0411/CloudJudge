@@ -207,24 +207,36 @@ export function createLecturerRouter(deps: { pool: Pool; tokens: TokenService })
     if (wanted.length > MAX_IMPORT) {
       throw new HttpError(400, 'VALIDATION_ERROR', `Tối đa ${MAX_IMPORT} sinh viên mỗi lần`);
     }
-    const { rows: found } = await pool.query<{ id: string; email: string; student_code: string | null }>(
-      `SELECT id, email::text AS email, student_code FROM users
-       WHERE role = 'student' AND is_active
+    const { rows: found } = await pool.query<{
+      id: string;
+      email: string;
+      student_code: string | null;
+      is_active: boolean;
+    }>(
+      `SELECT id, email::text AS email, student_code, is_active FROM users
+       WHERE role = 'student'
          AND (email = ANY ($1::citext[]) OR student_code = ANY ($1::text[]))`,
       [wanted],
     );
+    // Tài khoản bị khoá vẫn tồn tại: báo riêng (`inactive`) để giảng viên không tưởng là gõ sai, và không thêm vào lớp.
     const { rows: inserted } = await pool.query<{ user_id: string }>(
       `INSERT INTO course_members (course_id, user_id) SELECT $1, unnest($2::uuid[])
        ON CONFLICT DO NOTHING RETURNING user_id`,
-      [id, found.map((u) => u.id)],
+      [id, found.filter((u) => u.is_active).map((u) => u.id)],
     );
     const addedIds = new Set(inserted.map((r) => r.user_id));
     const match = (key: string) =>
       found.find((u) => u.email.toLowerCase() === key.toLowerCase() || u.student_code === key);
-    const result = { added: [] as string[], alreadyMember: [] as string[], notFound: [] as string[] };
+    const result = {
+      added: [] as string[],
+      alreadyMember: [] as string[],
+      inactive: [] as string[],
+      notFound: [] as string[],
+    };
     for (const key of wanted) {
       const user = match(key);
       if (!user) result.notFound.push(key);
+      else if (!user.is_active) result.inactive.push(key);
       else if (addedIds.has(user.id)) result.added.push(key);
       else result.alreadyMember.push(key);
     }
