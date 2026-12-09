@@ -141,7 +141,7 @@ export function ProblemsPage({ route }: { route: Extract<Route, { name: 'problem
             </EmptyState>
           ) : (
             <div className={loading ? 'opacity-60 transition-opacity' : ''}>
-              <table className="data-table hidden md:table">
+              <table className="data-table hidden lg:table">
                 <caption className="sr-only">Danh sách bài tập, trang {route.page}</caption>
                 <thead>
                   <tr>
@@ -196,7 +196,7 @@ export function ProblemsPage({ route }: { route: Extract<Route, { name: 'problem
                   ))}
                 </tbody>
               </table>
-              <ul className="space-y-2 md:hidden">
+              <ul className="space-y-2 lg:hidden">
                 {problems.map((p) => (
                   <li key={p.id}>
                     <a href={routeHash({ name: 'problem', slug: p.slug })} className="card-hover flex items-center gap-3 rounded-2xl border border-line bg-white p-4 hover:border-brand/40">

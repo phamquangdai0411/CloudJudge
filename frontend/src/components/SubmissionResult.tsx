@@ -50,8 +50,8 @@ function VerdictArt({ status, art }: { status: string; art?: ArtName }) {
     )
   }
   return (
-    <Scene ratio="200 / 150" className="w-28 shrink-0 sm:w-32">
-      <CloudPiece variant={2} className="left-0 top-[48%] w-full" motion="none" />
+    <Scene ratio="200 / 175" className="w-28 shrink-0 sm:w-32">
+      <CloudPiece variant={2} className="left-0 top-[40%] w-full" motion="none" />
       <span className="pop absolute left-[22%] top-0 block w-[56%]">
         <img src={ART[art]} alt="" draggable={false} className={`art-shadow block h-auto w-full ${status === 'accepted' ? 'art-bob' : ''}`} />
         {status === 'accepted' &&

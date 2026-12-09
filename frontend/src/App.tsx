@@ -46,6 +46,12 @@ export default function App() {
   const [restoring, setRestoring] = useState(true)
   const [notice, setNotice] = useState('')
   const { route, navigate } = useHashRoute()
+  // A new page starts at the top. Filters, pagination, tabs and the history detail keep the scroll
+  // position (the history page scrolls to its own detail card).
+  const pageKey = route.name === 'problem' ? `problem|${route.slug}` : route.name === 'course' || route.name === 'myCourse' ? `${route.name}|${route.id}` : route.name
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pageKey])
   // Mutable bookkeeping read only in callbacks: generation of the current session (stale responses
   // from an older generation are discarded) and the owner of the in-memory drafts.
   const book = useRef({

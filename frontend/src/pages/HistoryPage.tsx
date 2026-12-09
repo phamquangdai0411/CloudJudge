@@ -139,7 +139,7 @@ export function HistoryPage({ route }: { route: Extract<Route, { name: 'history'
             </EmptyState>
           ) : (
             <div className={loading ? 'opacity-60 transition-opacity' : ''}>
-              <table className="data-table hidden md:table">
+              <table className="data-table hidden lg:table">
                 <caption className="sr-only">Lịch sử bài nộp, trang {route.page}</caption>
                 <thead>
                   <tr>
@@ -188,7 +188,7 @@ export function HistoryPage({ route }: { route: Extract<Route, { name: 'history'
                   })}
                 </tbody>
               </table>
-              <ul className="space-y-2 md:hidden">
+              <ul className="space-y-2 lg:hidden">
                 {rows.map((s) => (
                   <li key={s.id}>
                     <a
