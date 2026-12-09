@@ -1,8 +1,9 @@
-import { Router } from 'express';
+import { Router, type CookieOptions, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { currentUser, requireAuth } from '../auth/middleware.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import type { TokenService, UserRole } from '../auth/tokens.js';
+import { REFRESH_COOKIE, REFRESH_COOKIE_PATH, readCookie, type RefreshTokenService } from '../auth/refresh-tokens.js';
 import type { Pool } from '../db/pool.js';
 import { HttpError } from '../middleware/error-handler.js';
 import { parse } from '../middleware/validate.js';
@@ -53,8 +54,27 @@ export function createAuthRouter(deps: {
   pool: Pool;
   tokens: TokenService;
   allowRegistration: boolean;
+  refreshTokens: RefreshTokenService;
+  /** Cookie refresh: thời hạn (ms) và cờ Secure. */
+  refreshCookie: { maxAgeMs: number; secure: boolean };
 }): Router {
-  const { pool, tokens } = deps;
+  const { pool, tokens, refreshTokens } = deps;
+  const cookieOptions = (): CookieOptions => ({
+    httpOnly: true,
+    secure: deps.refreshCookie.secure,
+    sameSite: 'strict',
+    path: REFRESH_COOKIE_PATH,
+    maxAge: deps.refreshCookie.maxAgeMs,
+  });
+  const setRefreshCookie = (res: Response, token: string) => res.cookie(REFRESH_COOKIE, token, cookieOptions());
+  const clearRefreshCookie = (res: Response) =>
+    res.clearCookie(REFRESH_COOKIE, { ...cookieOptions(), maxAge: undefined });
+  /** Chặn CSRF: form HTML chéo trang không thể thêm header tuỳ ý (và cookie là SameSite=Strict). */
+  const requireClientHeader = (req: Request) => {
+    if (req.get('x-requested-with') !== 'cloudjudge') {
+      throw new HttpError(400, 'BAD_REQUEST', 'Thiếu header X-Requested-With: cloudjudge');
+    }
+  };
   const router = Router();
   // Hash giả để so sánh khi email không tồn tại: thời gian phản hồi không lộ email nào đã đăng ký.
   const dummyHash = hashPassword('cloudjudge-dummy-password');
@@ -94,7 +114,42 @@ export function createAuthRouter(deps: {
     }
     await pool.query('UPDATE users SET last_login_at = now() WHERE id = $1', [user.id]);
     const accessToken = await tokens.sign({ id: user.id, role: user.role });
+    setRefreshCookie(res, (await refreshTokens.issueNewFamily(user.id)).token);
     res.json({ accessToken, tokenType: 'Bearer', user: publicUser(user) });
+  });
+
+  /** Làm mới phiên: đổi refresh token (cookie) lấy access token mới; refresh token được xoay vòng. */
+  router.post('/auth/refresh', async (req, res) => {
+    requireClientHeader(req);
+    const presented = readCookie(req.headers.cookie, REFRESH_COOKIE);
+    const unauthenticated = () => new HttpError(401, 'UNAUTHENTICATED', 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại');
+    if (!presented) throw unauthenticated();
+    const result = await refreshTokens.rotate(presented);
+    if (!result.ok) {
+      // Chạy đua giữa hai tab: giữ nguyên cookie (tab thắng đã nhận cookie mới); các lỗi khác xoá cookie
+      if (result.reason !== 'race') clearRefreshCookie(res);
+      throw unauthenticated();
+    }
+    const { rows } = await pool.query<UserRow>(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [result.userId]);
+    const user = rows[0];
+    if (!user?.is_active) {
+      await refreshTokens.revokeByToken(result.issued.token);
+      clearRefreshCookie(res);
+      throw unauthenticated();
+    }
+    setRefreshCookie(res, result.issued.token);
+    // Vai trò lấy lại từ CSDL: đổi role/khoá tài khoản có hiệu lực ở lần làm mới kế tiếp
+    const accessToken = await tokens.sign({ id: user.id, role: user.role });
+    res.json({ accessToken, tokenType: 'Bearer', user: publicUser(user) });
+  });
+
+  /** Đăng xuất phía server: thu hồi cả phiên (refresh token) và xoá cookie. Luôn 204 để không lộ token có hợp lệ không. */
+  router.post('/auth/logout', async (req, res) => {
+    requireClientHeader(req);
+    const presented = readCookie(req.headers.cookie, REFRESH_COOKIE);
+    if (presented) await refreshTokens.revokeByToken(presented);
+    clearRefreshCookie(res);
+    res.status(204).end();
   });
 
   router.get('/auth/me', requireAuth(tokens), async (req, res) => {

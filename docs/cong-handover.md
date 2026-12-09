@@ -114,7 +114,7 @@ runner kernel 4.19.0-gvisor thực. KEDA 2.21.1, cert-manager 1.21.3, kube-prome
 Grafana 13.3.2, PostgreSQL 17/Redis 8 PVC, Node 24. ImageID thực lưu trong conditions từng run;
 tag remediation không thay thế digest. Không đổi app image/quota trong cohort đo.
 
-Cohort `7df8209` gặp WinError1455 và Windows Event2004 cùng giai đoạn thiếu bộ nhớ ảo;
+Cohort `7df8209` gặp WinError 1455 và Windows Event 2004 cùng giai đoạn thiếu bộ nhớ ảo;
 một false wall-clock TLE của Python chuẩn, CPU 240ms ở test lỗi. Chưa chứng minh đây là nguyên nhân duy nhất.
 Công cho phép tăng bộ nhớ: F pagefile 64GiB có hiệu lực ngay, tổng commit 85586513920 byte, không reboot;
 RAM vật lý vẫn 16GiB, quota node giữ nguyên. `qa/results/pagefile-recovery.json`.
@@ -163,7 +163,7 @@ Dữ liệu gọn, nguồn phục hồi và hướng dẫn phát lại: [matrix-
 Hai pilot cùng phiên bản trước ma trận: [fixed/steady](../research/results/pilot-memory-fixed-steady-20261208/README_VI.md),
 [KEDA/late](../research/results/pilot-memory-keda-late-20261208/README_VI.md). Pilot không tính vào 30 lượt.
 Lịch sử lượt bị loại/gián đoạn vẫn ở research/results, gồm false TLE khi host cạn commit trong cohort cũ.
-Không trộn 5 lượt thuộc cohort7df8209 trước đổi môi trường vào 30 lượt chính thức này.
+Không trộn 5 lượt thuộc cohort `7df8209` trước đổi môi trường vào 30 lượt chính thức này.
 
 Thiết kế fixed/CPU-HPA/KEDA × steady/late, 5 repeat, seed 42; mỗi round dùng chung seed cho 6 tổ hợp,
 order ngẫu nhiên có thể tái lập, seeds 43–47. Mỗi run 300 submission, khác số HTTP request gồm login/poll.

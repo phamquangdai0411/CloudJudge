@@ -48,6 +48,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # E2E chưa chạy trên CI (cần trình duyệt + hệ thống đầy đủ): chỉ giữ cho mã E2E biên dịch được và liệt kê được test.
+      - run: npm ci --prefix e2e
+      - run: npm run typecheck --prefix e2e
+      - run: npm run list --prefix e2e
 
   worker:
     name: Grading Worker (Python)
@@ -85,7 +89,8 @@ jobs:
       PGDATABASE: cloudjudge_ci
     steps:
       - uses: actions/checkout@v4
-      - run: psql -v ON_ERROR_STOP=1 -f database/migrations/001_init.sql
+      - name: Áp dụng mọi migration theo thứ tự
+        run: for f in database/migrations/*.sql; do echo "==> $f"; psql -v ON_ERROR_STOP=1 -f "$f"; done
       - run: psql -v ON_ERROR_STOP=1 -f database/tests/schema_smoke.sql
 
   docker:
@@ -130,6 +135,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.13'}
       - run: python -m unittest discover -s qa -p 'test_research*.py'
+      - run: python -m unittest discover -s qa -p 'test_survey*.py'
+      - run: python -m unittest discover -s load-tests -p 'test_compare_vault.py'
   rust-results-pilot:
     runs-on: ubuntu-latest
     steps:

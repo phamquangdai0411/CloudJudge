@@ -16,7 +16,7 @@
   "scripts": {
     "dev:backend": "npm run dev -w backend",
     "dev:frontend": "npm run dev -w frontend",
-    "db:setup": "PROBLEMS_DIR=../problems npm run db:setup -w backend",
+    "db:setup": "cross-env PROBLEMS_DIR=../problems npm run db:setup -w backend",
     "build": "npm run build --workspaces",
     "test": "npm run test --workspaces",
     "lint": "npm run lint --workspaces",

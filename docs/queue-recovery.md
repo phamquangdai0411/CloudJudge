@@ -18,8 +18,10 @@ Runner RPC chuyển system_error hạ tầng thành lỗi transport chung, Consu
 chấm tối đa3lượt, lượt nhận tiếp theo phát completed system_error và vào dead. Không retry verdict CE/WA/TLE
 như lỗi hạ tầng. Attempts Redis đếm delivery, không phải submissions.attempt (phiên bản rejudge).
 Nhánh local tương thích không RUNNER_SOCKET vẫn có thể kết thúc system_error ngay từ grader.
-Retry này không có delayed backoff riêng theo hạ tầng; outage runner ngắn có thể hết lượt nhanh và cần
-operator xem dead/rejudge. Không coi completed system_error là bài chấm đúng.
+Sau lượt thất bại thứ n (n<3) Worker chờ `WORKER_RETRY_BACKOFF_S×2^(n-1)` giây (mặc định 5 s rồi 10 s, tối đa
+`WORKER_RETRY_BACKOFF_MAX_S`, jitter ±20%, `0` = tắt) rồi mới NACK; job nằm trong processing của Worker lúc chờ và SIGTERM
+cắt ngang thời gian chờ (`docs/worker-contract.md` mục 1.3). Tổng thời gian chờ mặc định chỉ khoảng 15 s: outage runner dài hơn vẫn
+làm hết lượt và cần operator xem dead/rejudge; giá trị mặc định chưa được đo trên sự cố thật. Không coi completed system_error là bài chấm đúng.
 
 SIGTERM worker chờ job; runner cũng đợi handler đang chạy nếu còn grace. Pod grace60s ngắn hơn job dài;
 khi SIGKILL, processing còn để reaper thu hồi. RPC timeout7500s là timeout transport, không bảo đảm job dài

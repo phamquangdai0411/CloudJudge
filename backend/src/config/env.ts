@@ -30,6 +30,8 @@ const envSchema = z.object({
     )
     .pipe(z.array(z.url({ message: 'CORS_ORIGINS phải là danh sách URL hợp lệ' }))),
 
+  /** Bật GET /metrics (Prometheus). Ingress không công bố đường này ra ngoài. */
+  METRICS_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   RESULT_CONSUMER_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   DATABASE_URL: optionalString,
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
@@ -44,6 +46,33 @@ const envSchema = z.object({
     .string()
     .regex(/^\d+[smhd]$/, { message: 'JWT_EXPIRES_IN dạng 15m, 1h, 1d' })
     .default('1h'),
+
+  /**
+   * Mã hoá mã nguồn bài nộp trước khi ghi CSDL. `vault` = Vault Transit (cần VAULT_ADDR, VAULT_TOKEN_FILE);
+   * `off` chỉ dành cho phát triển cục bộ — mã nguồn nằm dạng rõ trong CSDL.
+   */
+  SOURCE_ENCRYPTION: z.enum(['off', 'vault']).default('off'),
+  VAULT_ADDR: optionalString.pipe(z.url({ message: 'VAULT_ADDR phải là URL hợp lệ' }).optional()),
+  /** Đường dẫn file CA (PEM) để tin cậy chứng chỉ của Vault (TLS nội bộ). */
+  VAULT_CACERT: optionalString,
+  VAULT_AUTH_PATH: z.string().default('auth/kubernetes'),
+  VAULT_ROLE: z.string().default('backend'),
+  /** File chứa JWT của ServiceAccount (projected, audience vault) — đọc lại mỗi lần đăng nhập. */
+  VAULT_TOKEN_FILE: optionalString,
+  VAULT_TRANSIT_MOUNT: z.string().default('transit'),
+  VAULT_TRANSIT_KEY: z.string().default('cloudjudge-source'),
+  VAULT_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(5000),
+
+  /** Seed admin đầu tiên khi khởi động (cần cả hai; bỏ trống = không seed). Không ghi đè tài khoản đã có. */
+  ADMIN_EMAIL: optionalString.pipe(z.email({ message: 'ADMIN_EMAIL không hợp lệ' }).max(254).optional()),
+  ADMIN_PASSWORD: optionalString.pipe(
+    z.string().min(12, { message: 'ADMIN_PASSWORD phải dài ít nhất 12 ký tự' }).max(128).optional(),
+  ),
+  ADMIN_FULL_NAME: z.string().trim().min(1).max(120).default('Quản trị viên'),
+
+  /** Refresh token (cookie HttpOnly): thời hạn tính bằng ngày; cookie `Secure` mặc định bật khi NODE_ENV=production. */
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+  REFRESH_COOKIE_SECURE: z.enum(['true', 'false']).optional().transform((v) => (v === undefined ? undefined : v === 'true')),
 
   /** Số bài nộp tối đa mỗi người dùng trong 60 giây (tiêu chí 4.4). 0 = tắt. */
   SUBMISSION_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(0).max(1000).default(10),
@@ -63,6 +92,7 @@ const envSchema = z.object({
 
   REDIS_QUEUE_PENDING: z.string().default('cloudjudge:grading:pending'),
   REDIS_QUEUE_PROCESSING_PREFIX: z.string().default('cloudjudge:grading:processing'),
+  REDIS_QUEUE_DEAD: z.string().default('cloudjudge:grading:dead'),
   REDIS_QUEUE_INFLIGHT: z.string().default('cloudjudge:grading:inflight'),
   REDIS_RESULTS: z.string().default('cloudjudge:grading:results'),
   REDIS_RESULTS_PROCESSING_PREFIX: z.string().default('cloudjudge:grading:results:processing'),
@@ -102,6 +132,12 @@ export function requireRuntimeConfig(config: AppConfig): RuntimeConfig {
   );
   if (missing.length > 0) {
     throw new ConfigError(missing.map((key) => `${key}: bắt buộc khi chạy server`));
+  }
+  if (config.SOURCE_ENCRYPTION === 'vault') {
+    const missingVault = (['VAULT_ADDR', 'VAULT_TOKEN_FILE'] as const).filter((key) => config[key] === undefined);
+    if (missingVault.length > 0) {
+      throw new ConfigError(missingVault.map((key) => `${key}: bắt buộc khi SOURCE_ENCRYPTION=vault`));
+    }
   }
   return config as RuntimeConfig;
 }

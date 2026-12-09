@@ -10,10 +10,17 @@ import { createHealthRouter, type ReadinessCheck } from './routes/health.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createProblemsRouter } from './routes/problems.js';
 import { createSubmissionsRouter } from './routes/submissions.js';
+import { createLecturerRouter } from './routes/lecturer.js';
+import { createAdminRouter } from './routes/admin.js';
+import { createHttpMetrics } from './services/metrics.js';
+import type { Redis } from 'ioredis';
+import type { QueueKeys } from './services/queue-keys.js';
 import type { TokenService } from './auth/tokens.js';
 import type { Pool } from './db/pool.js';
 import type { SubmissionRateLimiter } from './services/rate-limit.js';
 import type { ValidateFunction } from 'ajv';
+import type { RefreshTokenService } from './auth/refresh-tokens.js';
+import type { SourceVault } from './services/source-vault.js';
 
 /** Phụ thuộc của các route /api/v1 cần CSDL. Không truyền -> chỉ có route health (unit test). */
 export interface ApiDependencies {
@@ -21,6 +28,12 @@ export interface ApiDependencies {
   tokens: TokenService;
   rateLimiter: SubmissionRateLimiter;
   validateJob: ValidateFunction;
+  refreshTokens: RefreshTokenService;
+  /** Mã hoá mã nguồn bài nộp (Vault Transit) hoặc PlainSourceVault khi SOURCE_ENCRYPTION=off. */
+  sourceVault: SourceVault;
+  /** Redis cho trang admin (độ dài hàng đợi, Worker, list dead). */
+  redis: Redis;
+  keys: QueueKeys;
   /** Gọi sau khi một bài nộp được commit (đánh thức outbox relay). */
   onQueued: () => void;
 }
@@ -64,11 +77,30 @@ export function createApp({ config, logger, readinessChecks = [], api }: AppDepe
   app.use(cors({ origin: config.CORS_ORIGINS, credentials: true }));
   app.use(express.json({ limit: '512kb' })); // mã nguồn ≤ 64 KiB, sau khi escape JSON có thể dài hơn nhiều
 
+  // /metrics không được Ingress định tuyến ra ngoài (infrastructure/kubernetes/base/ingress.yaml); Prometheus thu trực tiếp từ Pod
+  if (config.METRICS_ENABLED) {
+    const metrics = createHttpMetrics();
+    app.use(metrics.middleware);
+    app.get('/metrics', metrics.handler);
+  }
+
   app.use(createHealthRouter(readinessChecks));
   if (api) {
-    app.use('/api/v1', createAuthRouter({ ...api, allowRegistration: config.ALLOW_REGISTRATION }));
+    app.use(
+      '/api/v1',
+      createAuthRouter({
+        ...api,
+        allowRegistration: config.ALLOW_REGISTRATION,
+        refreshCookie: {
+          maxAgeMs: config.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
+          secure: config.REFRESH_COOKIE_SECURE ?? config.NODE_ENV === 'production',
+        },
+      }),
+    );
     app.use('/api/v1', createProblemsRouter(api));
     app.use('/api/v1', createSubmissionsRouter(api));
+    app.use('/api/v1', createLecturerRouter(api));
+    app.use('/api/v1', createAdminRouter(api));
   }
 
   app.use(notFoundHandler);
