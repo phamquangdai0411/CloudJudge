@@ -10,3 +10,6 @@
 | [roadmap.md](roadmap.md) | 7 giai đoạn & tiêu chí nghiệm thu |
 | [environment.md](environment.md) | Môi trường đã kiểm tra |
 | [evidence-checklist.md](evidence-checklist.md) | Ảnh minh chứng cần chụp |
+| [matrix-30-analysis.md](matrix-30-analysis.md) | Kiểm tra độc lập ma trận 30 lượt và giới hạn kết luận |
+| [survey-design.md](survey-design.md) | Thiết kế khảo sát dùng thử trên lớp (chưa có dữ liệu) |
+| [demo-script.md](demo-script.md) | Kịch bản demo trên Codespace/minikube |
