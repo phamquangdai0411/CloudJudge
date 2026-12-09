@@ -48,3 +48,9 @@ audit/bin/
 audit/minikube-home/
 audit/remediation-checkout-m1/
 **/target/
+
+# Browser UI review: videos, screenshots and frames stay local (large binaries, test e-mail visible).
+# Only results/*.json and README are versioned; see artifacts/ui-review/README.md.
+artifacts/ui-review/**/videos/
+artifacts/ui-review/**/screenshots/
+artifacts/ui-review/**/frames/
