@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { JudgeError, logoutRequest, refreshSession, request } from './lib/judge-api'
+import { API_BASE_URL } from './lib/api'
 import type { HttpMethod, SessionGrant } from './lib/judge-api'
 import { HOME, SessionContext, routeHash, useHashRoute } from './lib/session'
 import type { Draft, Session, User } from './lib/session'
@@ -109,6 +110,31 @@ export default function App() {
     [token, endSession, book],
   )
 
+  // Long-lived authenticated GET (admin live operations stream). EventSource cannot send the Authorization header,
+  // so the page reads the response body itself. Same refresh-once-on-401 rule as `api`.
+  const stream = useCallback(
+    async (path: string, signal: AbortSignal): Promise<Response> => {
+      const generation = book.epoch
+      const open = (accessToken: string) =>
+        fetch(API_BASE_URL + path, { signal, headers: { Accept: 'text/event-stream', Authorization: 'Bearer ' + accessToken } })
+      let response = await open(token)
+      if (response.status === 401 && generation === book.epoch) {
+        book.refreshing ??= refreshSession().finally(() => {
+          book.refreshing = null
+        })
+        const grant = await book.refreshing
+        if (grant && generation === book.epoch) {
+          setAuth((current) => (current ? { ...current, token: grant.accessToken } : current))
+          response = await open(grant.accessToken)
+        }
+      }
+      if (generation !== book.epoch) throw new DOMException('Session changed', 'AbortError')
+      if (response.status === 401) endSession('expired')
+      return response
+    },
+    [token, endSession, book],
+  )
+
   const login = useCallback(
     (accessToken: string, user: User) => {
       book.epoch++
@@ -143,13 +169,14 @@ export default function App() {
       auth && {
         user: auth.user,
         api,
+        stream,
         logout,
         route,
         navigate,
         drafts,
         titles,
       },
-    [auth, api, route, navigate, logout, drafts, titles],
+    [auth, api, stream, route, navigate, logout, drafts, titles],
   )
 
   if (restoring && !auth) {

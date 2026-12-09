@@ -21,7 +21,7 @@ export type Route =
 
 export const COURSE_TABS = ['students', 'problems', 'submissions', 'stats'] as const
 export type CourseTab = (typeof COURSE_TABS)[number]
-export const ADMIN_TABS = ['system', 'queue', 'workers', 'jobs', 'users'] as const
+export const ADMIN_TABS = ['system', 'ops', 'queue', 'workers', 'jobs', 'users'] as const
 export type AdminTab = (typeof ADMIN_TABS)[number]
 const oneOf = <T extends string>(list: readonly T[], value: string | undefined, fallback: T): T =>
   list.includes(value as T) ? (value as T) : fallback
@@ -36,6 +36,8 @@ export interface Session {
   user: User
   /** Authenticated API call; responses from an older session are discarded, 401 ends the session. */
   api: <T>(path: string, signal?: AbortSignal, body?: unknown, method?: HttpMethod) => Promise<T>
+  /** Authenticated long-lived GET (Server-Sent Events); refreshes the token once on 401 like `api`. */
+  stream: (path: string, signal: AbortSignal) => Promise<Response>
   logout: () => void
   route: Route
   navigate: (route: Route, options?: { replace?: boolean }) => void

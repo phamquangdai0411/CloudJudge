@@ -8,6 +8,7 @@ import type { AdminTab } from '../lib/session'
 import { Tabs } from '../components/Tabs'
 import { PageHero } from '../components/PageHero'
 import { PedestalScene } from '../components/scene/illustrations'
+import { OpsTab } from './OpsTab'
 import { Button, Card, ConfirmButton, EmptyState, ErrorBanner, Icon, Pagination, Skeleton, StatusBadge, TextField } from '../components/ui'
 
 interface SystemInfo {
@@ -108,7 +109,7 @@ function SystemTab() {
           <Stat key={role} label={roleNames[role] ?? role} value={count} />
         ))}
       </dl>
-      <p className="text-sm text-muted">Tài nguyên cụm (CPU, RAM, số Pod) xem trên Grafana.</p>
+      <p className="text-sm text-muted">Tài nguyên cụm (CPU, RAM, Pod, Worker) xem ở tab Vận hành trực tiếp.</p>
     </div>
   )
 }
@@ -324,6 +325,7 @@ function UsersTab() {
 export function AdminPage({ tab }: { tab: AdminTab }) {
   const items = [
     { id: 'system', label: 'Hệ thống', icon: 'chart' },
+    { id: 'ops', label: 'Vận hành trực tiếp', icon: 'server' },
     { id: 'queue', label: 'Hàng đợi', icon: 'inbox' },
     { id: 'workers', label: 'Worker', icon: 'cpu' },
     { id: 'jobs', label: 'Chấm lại & job lỗi', icon: 'refresh' },
@@ -334,6 +336,7 @@ export function AdminPage({ tab }: { tab: AdminTab }) {
       <PageHero underline title="Quản trị" subtitle="Theo dõi hàng đợi chấm, Worker và người dùng. Số liệu lấy trực tiếp từ hệ thống tại thời điểm đo." art={<PedestalScene className="mx-auto w-64" />} artClassName="w-72" />
       <Tabs label="Quản trị hệ thống" current={tab} items={items.map((t) => ({ ...t, route: { name: 'admin', tab: t.id } }))} />
       {tab === 'system' && <SystemTab />}
+      {tab === 'ops' && <OpsTab />}
       {tab === 'queue' && <QueueTab />}
       {tab === 'workers' && <WorkersTab />}
       {tab === 'jobs' && <JobsTab />}
