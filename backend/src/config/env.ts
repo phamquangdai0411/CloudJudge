@@ -30,6 +30,8 @@ const envSchema = z.object({
     )
     .pipe(z.array(z.url({ message: 'CORS_ORIGINS phải là danh sách URL hợp lệ' }))),
 
+  /** Bật GET /metrics (Prometheus). Ingress không công bố đường này ra ngoài. */
+  METRICS_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   RESULT_CONSUMER_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   DATABASE_URL: optionalString,
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
@@ -44,6 +46,13 @@ const envSchema = z.object({
     .string()
     .regex(/^\d+[smhd]$/, { message: 'JWT_EXPIRES_IN dạng 15m, 1h, 1d' })
     .default('1h'),
+
+  /** Seed admin đầu tiên khi khởi động (cần cả hai; bỏ trống = không seed). Không ghi đè tài khoản đã có. */
+  ADMIN_EMAIL: optionalString.pipe(z.email({ message: 'ADMIN_EMAIL không hợp lệ' }).max(254).optional()),
+  ADMIN_PASSWORD: optionalString.pipe(
+    z.string().min(12, { message: 'ADMIN_PASSWORD phải dài ít nhất 12 ký tự' }).max(128).optional(),
+  ),
+  ADMIN_FULL_NAME: z.string().trim().min(1).max(120).default('Quản trị viên'),
 
   /** Số bài nộp tối đa mỗi người dùng trong 60 giây (tiêu chí 4.4). 0 = tắt. */
   SUBMISSION_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(0).max(1000).default(10),

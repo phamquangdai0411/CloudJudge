@@ -10,6 +10,7 @@ import { queueKeys } from './services/queue-keys.js';
 import { SubmissionRateLimiter } from './services/rate-limit.js';
 import { ResultConsumer } from './services/result-consumer.js';
 import { ResultReaper } from './services/result-reaper.js';
+import { seedAdmin } from './services/seed-admin.js';
 
 function loadOrExit(): RuntimeConfig {
   try {
@@ -39,6 +40,12 @@ function main(): void {
   for (const client of [redis, blockingRedis]) {
     client.on('error', (err: Error) => logger.warn({ err: err.message }, 'Lỗi kết nối Redis'));
   }
+
+  seedAdmin(
+    pool,
+    { email: config.ADMIN_EMAIL, password: config.ADMIN_PASSWORD, fullName: config.ADMIN_FULL_NAME },
+    logger,
+  ).catch((err: unknown) => logger.error({ err }, 'Không seed được tài khoản admin'));
 
   const stop = new AbortController();
   const relay = new OutboxRelay(pool, redis, keys.pending, logger);

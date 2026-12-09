@@ -95,3 +95,20 @@ spec:
           podSelector: { matchLabels: { app.kubernetes.io/name: prometheus } }
       ports:
         - { protocol: TCP, port: 9121 }
+---
+# Prometheus (namespace monitoring) -> GET /metrics của Backend (cổng 4000). /metrics không có trên Ingress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-allow-prometheus
+  namespace: cloudjudge
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: backend }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
+          podSelector: { matchLabels: { app.kubernetes.io/name: prometheus } }
+      ports:
+        - { protocol: TCP, port: 4000 }

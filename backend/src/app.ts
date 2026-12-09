@@ -12,6 +12,7 @@ import { createProblemsRouter } from './routes/problems.js';
 import { createSubmissionsRouter } from './routes/submissions.js';
 import { createLecturerRouter } from './routes/lecturer.js';
 import { createAdminRouter } from './routes/admin.js';
+import { createHttpMetrics } from './services/metrics.js';
 import type { Redis } from 'ioredis';
 import type { QueueKeys } from './services/queue-keys.js';
 import type { TokenService } from './auth/tokens.js';
@@ -70,6 +71,13 @@ export function createApp({ config, logger, readinessChecks = [], api }: AppDepe
   app.use(helmet());
   app.use(cors({ origin: config.CORS_ORIGINS, credentials: true }));
   app.use(express.json({ limit: '512kb' })); // mã nguồn ≤ 64 KiB, sau khi escape JSON có thể dài hơn nhiều
+
+  // /metrics không được Ingress định tuyến ra ngoài (infrastructure/kubernetes/base/ingress.yaml); Prometheus thu trực tiếp từ Pod
+  if (config.METRICS_ENABLED) {
+    const metrics = createHttpMetrics();
+    app.use(metrics.middleware);
+    app.get('/metrics', metrics.handler);
+  }
 
   app.use(createHealthRouter(readinessChecks));
   if (api) {
