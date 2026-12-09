@@ -44,7 +44,20 @@ Nguyên tắc khác: không có mật khẩu/khóa trong repo; Worker không g�
 | Worker | 136 đạt, 42 bị bỏ qua (cần Isolate/gVisor hoặc Redis ACL thật); `ruff` sạch | Môi trường VM thay thế, lần chạy trước |
 | Lint | 0 lỗi, 1 cảnh báo React Compiler (`frontend/src/App.tsx`) | — |
 
-Chưa có: kiểm thử giao diện trên trình duyệt thật, E2E Playwright (tiêu chí 4.5), CI GitHub (chỉ chạy được sau khi chủ repo cho phép push).
+Lần chạy lại toàn bộ ngày 10/12/2026 (chi tiết, điều kiện và log: [kiem-thu-2026-12-10.md](kiem-thu-2026-12-10.md)):
+
+| Kiểm tra | Kết quả | Điều kiện |
+|---|---|---|
+| Tương đương 8 job CI | tất cả đạt | Docker 29.7.2, mã của commit `933d3ac` |
+| Backend test | 147/147 đạt, gồm integration | PostgreSQL 17.12 + Redis 8.12.1 tạm |
+| Frontend test | 57/57 đạt | sau bản sửa đăng xuất `7a7bc75` |
+| Worker | 136 đạt, 42 bỏ qua; `ruff` sạch; kiểm runtime runc PASS | Python 3.13.18 |
+| E2E Playwright (tiêu chí 4.5) | 6/6 đạt ở lần chạy cuối; lần 2 tìm ra lỗi đăng xuất, đã sửa | Chrome 150, Worker gVisor thật trên cụm |
+| Gatekeeper / Vault / RBAC | 8/8, 13/13, 12/12 | cụm minikube `cloudjudge-remediation` |
+| Worker chết giữa lúc chấm | job được trả về hàng đợi và chấm lại, không mất bài | `cluster_checks.py --crash-worker` |
+| Trivy 0.76.2 | 0 CRITICAL trên 3 image | tiêu chí 7.4 |
+
+Chưa có: CI trên GitHub (chưa kiểm tra lần chạy sau khi push); kiểm thử trên điện thoại thật.
 
 ## 5. Thí nghiệm so sánh ba chế độ Worker
 
