@@ -6,7 +6,7 @@ import threading
 import pytest
 
 from cloudjudge_worker.config import QueueKeys
-from cloudjudge_worker.consumer import MAX_ATTEMPTS, Consumer, Heartbeat
+from cloudjudge_worker.consumer import MAX_ATTEMPTS, Consumer, Heartbeat, retry_delay_s
 from cloudjudge_worker.contracts import validate_result
 
 KEYS = QueueKeys()
@@ -253,3 +253,98 @@ def test_requeue_own_puts_old_jobs_at_head_of_pending(fake, contracts_dir):
     assert make_consumer(fake, contracts_dir).requeue_own() == 2
     assert fake.lists[KEYS.pending] == [b"x", b"new", b"old"]  # BLMOVE lấy từ phải: old trước
     assert fake.lists[KEYS.inflight] == [b"other"]
+
+
+# ---------- backoff khi thử lại ----------
+def test_retry_delay_doubles_is_capped_and_jittered():
+    mid = 0.5  # rand=0.5 -> không lệch
+    assert [retry_delay_s(n, 5, 60, mid) for n in (1, 2, 3, 4, 5)] == [5, 10, 20, 40, 60]
+    assert retry_delay_s(1, 10, 60, 0.0) == pytest.approx(8.0)  # -20%
+    assert retry_delay_s(1, 10, 60, 1.0) == pytest.approx(12.0)  # +20%
+    assert retry_delay_s(6, 40, 60, 1.0) == 60  # jitter không vượt trần
+    assert retry_delay_s(1, 0, 60, mid) == 0.0  # 0 = tắt
+
+
+def test_failed_job_waits_backoff_before_returning_to_pending(fake, contracts_dir, job_example):
+    raw = json.dumps(job_example).encode()
+    fake.lpush(KEYS.pending, raw)
+    waits: list[tuple[float, list[bytes], list[bytes]]] = []
+
+    def sleep(seconds):  # ghi lại trạng thái hàng đợi đúng lúc đang chờ
+        waits.append(
+            (seconds, list(fake.lists[KEYS.pending]), list(fake.lists[KEYS.processing(WORKER)]))
+        )
+
+    def boom(job):
+        raise RuntimeError("runner down")
+
+    c = Consumer(
+        fake, KEYS, WORKER, contracts_dir, boom,
+        clock=lambda: "2026-12-05T10:00:00.000Z",
+        retry_backoff_s=5, retry_backoff_max_s=60, sleep=sleep, rand=lambda: 0.5,
+    )  # fmt: skip
+    c.poll_once(0)
+    # Đang chờ: job còn trong processing của Worker, chưa về pending nên Worker khác chưa lấy được
+    assert waits == [(5.0, [], [raw])]
+    assert fake.lists[KEYS.pending] == [raw]
+    assert fake.lists[KEYS.processing(WORKER)] == []
+
+    c.poll_once(0)
+    assert [w[0] for w in waits] == [5.0, 10.0]  # lượt 2 chờ gấp đôi
+
+
+def test_last_attempt_does_not_wait_and_job_goes_dead(fake, contracts_dir, job_example):
+    raw = json.dumps(job_example).encode()
+    fake.lpush(KEYS.pending, raw)
+    slept: list[float] = []
+
+    def boom(job):
+        raise RuntimeError("runner down")
+
+    c = Consumer(
+        fake, KEYS, WORKER, contracts_dir, boom,
+        clock=lambda: "2026-12-05T10:00:00.000Z",
+        retry_backoff_s=5, sleep=slept.append, rand=lambda: 0.5,
+    )  # fmt: skip
+    for _ in range(MAX_ATTEMPTS + 1):
+        c.poll_once(0)
+    assert slept == [5.0, 10.0]  # chỉ chờ sau lượt 1 và 2; lượt 3 (cuối) và lần vào dead thì không
+    assert fake.lists[KEYS.dead] == [raw]
+    assert fake.lists[KEYS.pending] == []
+    assert results(fake)[-1]["verdict"] == "system_error"
+
+
+def test_backoff_disabled_by_default_never_sleeps(fake, contracts_dir, job_example, monkeypatch):
+    fake.lpush(KEYS.pending, json.dumps(job_example).encode())
+
+    def no_sleep(_):
+        raise AssertionError("không được ngủ khi backoff = 0")
+
+    monkeypatch.setattr("cloudjudge_worker.consumer.time.sleep", no_sleep)
+
+    def boom(job):
+        raise RuntimeError("bug")
+
+    make_consumer(fake, contracts_dir, boom).poll_once(0)  # retry_backoff_s mặc định = 0
+
+
+def test_backoff_wait_is_cut_short_by_stop_signal(fake, contracts_dir, job_example):
+    """SIGTERM trong lúc chờ backoff: Worker không bị treo, job được trả về pending ngay."""
+    raw = json.dumps(job_example).encode()
+    fake.lpush(KEYS.pending, raw)
+    stop = threading.Event()
+
+    def boom(job):
+        stop.set()  # tín hiệu dừng đến trong lúc chấm
+        raise RuntimeError("runner down")
+
+    c = Consumer(
+        fake, KEYS, WORKER, contracts_dir, boom,
+        clock=lambda: "2026-12-05T10:00:00.000Z",
+        retry_backoff_s=3600, retry_backoff_max_s=3600,
+    )  # fmt: skip
+    t0 = __import__("time").monotonic()
+    c.run(stop)  # sleep = stop.wait -> trả về ngay vì stop đã set
+    assert __import__("time").monotonic() - t0 < 5
+    assert fake.lists[KEYS.pending] == [raw]
+    assert fake.lists[KEYS.processing(WORKER)] == []

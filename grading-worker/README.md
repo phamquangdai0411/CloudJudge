@@ -27,7 +27,7 @@ python3 -m venv .venv
 
 | File | Vai trò |
 |---|---|
-| `config.py` | Đọc & kiểm tra biến môi trường (`WORKER_ID`, `WORKER_PREFETCH`, `WORKER_EXECUTION_ENABLED`, `REDIS_URL`, `REDIS_*` tên khóa, `ISOLATE_BIN`, `WORKER_METRICS_PORT`, `WORKER_METRICS_FIRST_SCRAPE_WAIT_S`, `WORKER_TLE_RERUNS`, `CONTRACTS_DIR`, `LOG_LEVEL`) |
+| `config.py` | Đọc & kiểm tra biến môi trường (`WORKER_ID`, `WORKER_PREFETCH`, `WORKER_EXECUTION_ENABLED`, `REDIS_URL`, `REDIS_*` tên khóa, `ISOLATE_BIN`, `WORKER_METRICS_PORT`, `WORKER_METRICS_FIRST_SCRAPE_WAIT_S`, `WORKER_TLE_RERUNS`, `WORKER_RETRY_BACKOFF_S`, `WORKER_RETRY_BACKOFF_MAX_S`, `CONTRACTS_DIR`, `LOG_LEVEL`) |
 | `contracts.py` | Kiểm tra message theo `contracts/*.schema.json` (JSON Schema 2020-12, kiểm tra cả `format`) |
 | `consumer.py` | Vòng nhận job Redis: `BLMOVE` → `processing:<id>` + dấu `inflight`, đếm `attempts`, gửi `started`/`completed`, ACK; heartbeat; job sai schema → `dead`; lúc khởi động và sau lỗi giữa chừng trả job kẹt của chính mình về `pending` |
 | `reaper.py` | Luồng nền mỗi 15 s: Worker nào mất heartbeat thì trả job trong `processing:<id>` của nó về đầu `pending`; dọn dấu `inflight` mồ côi (`docs/worker-contract.md` mục 1.3) |

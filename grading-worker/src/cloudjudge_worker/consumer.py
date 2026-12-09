@@ -7,8 +7,10 @@ Một vòng xử lý job:
      ngược lại: LPUSH results started -> chấm -> LPUSH results completed
   4. LREM processing (tương đương ACK) + HDEL attempts + LREM inflight
 Message không parse được / sai schema -> dead, không thử lại.
-Lỗi bất ngờ khi chấm (bug) -> trả job về cuối pending (tương đương NACK); attempts đã tăng nên
-sau MAX_ATTEMPTS lần job vào dead.
+Lỗi bất ngờ khi chấm (bug, runner/sandbox hỏng) -> chờ backoff rồi trả job về cuối pending
+(tương đương NACK); attempts đã tăng nên sau MAX_ATTEMPTS lần job vào dead. Backoff cho hạ tầng thời
+gian hồi phục thay vì đốt hết các lượt thử trong vài giây; trong lúc chờ job vẫn nằm trong
+processing:<worker_id> (Worker chết thì reaper/requeue_own thu hồi như thường).
 Heartbeat: SET heartbeat:<worker_id> EX 30 mỗi 10 s (luồng riêng) để reaper (reaper.py, chạy trong
 mọi Worker) biết Worker còn sống.
 """
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
+import random
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -36,6 +39,18 @@ HEARTBEAT_INTERVAL_S = 10
 BLMOVE_TIMEOUT_S = 5
 
 GradeFn = Callable[[Mapping[str, Any]], dict[str, Any]]
+BACKOFF_JITTER = 0.2  # ±20%: nhiều Worker cùng gặp một sự cố hạ tầng không thử lại cùng lúc
+
+
+def retry_delay_s(attempts: int, base_s: float, max_s: float, rand: float) -> float:
+    """Thời gian chờ sau lần thử thứ `attempts` (>= 1): base * 2^(attempts-1), jitter, tối đa max_s.
+
+    `rand` thuộc [0, 1) (tham số hoá để test xác định). base_s <= 0: không chờ.
+    """
+    if base_s <= 0 or attempts < 1:
+        return 0.0
+    raw = min(max_s, base_s * 2 ** (attempts - 1))
+    return min(max_s, raw * (1 + BACKOFF_JITTER * (2 * rand - 1)))
 
 
 class RedisLike(Protocol):
@@ -66,6 +81,10 @@ class Consumer:
         grade_fn: GradeFn,
         clock: Callable[[], str] = utc_now,
         metrics: WorkerMetrics | None = None,
+        retry_backoff_s: float = 0.0,
+        retry_backoff_max_s: float = 60.0,
+        sleep: Callable[[float], object] | None = None,
+        rand: Callable[[], float] = random.random,
     ) -> None:
         self._r = redis
         self._keys = keys
@@ -74,6 +93,11 @@ class Consumer:
         self._grade = grade_fn
         self._clock = clock
         self._metrics = metrics
+        self._backoff_s = retry_backoff_s
+        self._backoff_max_s = retry_backoff_max_s
+        self._sleep = sleep if sleep is not None else time.sleep
+        self._custom_sleep = sleep is not None
+        self._rand = rand
         self.processing_key = keys.processing(worker_id)
         self._dirty = False
 
@@ -112,6 +136,8 @@ class Consumer:
         return moved
 
     def run(self, stop: threading.Event) -> None:
+        if not self._custom_sleep:
+            self._sleep = stop.wait  # SIGTERM cắt ngang thời gian chờ backoff
         while not stop.is_set():
             try:
                 self.poll_once()
@@ -163,12 +189,23 @@ class Consumer:
             outcome = self._grade(job)
             self._emit(self._completed(job, outcome, started_at, self._clock()))
         except Exception as exc:
+            # Lượt cuối thì không chờ: lần nhận sau job vào dead ngay, chờ chỉ làm chậm kết quả
+            delay = (
+                retry_delay_s(attempts, self._backoff_s, self._backoff_max_s, self._rand())
+                if attempts < MAX_ATTEMPTS
+                else 0.0
+            )
             logger.error(
-                "Grading failed for job %s attempt %d (%s); requeue",
+                "Grading failed for job %s attempt %d (%s); requeue after %.1f s",
                 job_id,
                 attempts,
                 type(exc).__name__,
+                delay,
             )
+            if m:
+                m.busy.set(0)  # đang chờ backoff, không phải đang chấm
+            if delay > 0:
+                self._sleep(delay)  # job vẫn nằm trong processing của mình trong lúc chờ
             self._r.lpush(self._keys.pending, raw)
             self._r.lrem(self.processing_key, 1, raw)
             if m:
