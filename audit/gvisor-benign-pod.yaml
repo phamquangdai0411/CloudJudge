@@ -1,0 +1,41 @@
+﻿apiVersion: v1
+kind: Namespace
+metadata: {name: cloudjudge-sandbox-test}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: deny-all, namespace: cloudjudge-sandbox-test}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: benign-gvisor, namespace: cloudjudge-sandbox-test}
+spec:
+  runtimeClassName: gvisor
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 30
+  containers:
+    - name: test
+      image: cloudjudge-worker-test:remediation
+      imagePullPolicy: Never
+      command: [sh, -c]
+      args:
+        - uname -a; exec pytest -o addopts= -q -p no:cacheprovider tests/test_sandbox_integration.py -k 'accepted or compile_error or wrong_answer or runtime_error'
+      securityContext: {privileged: true, runAsUser: 0, readOnlyRootFilesystem: true}
+      resources:
+        requests: {cpu: 100m, memory: 128Mi}
+        limits: {cpu: '1', memory: 1Gi}
+      volumeMounts:
+        - {name: tmp, mountPath: /tmp}
+        - {name: isolate, mountPath: /var/local/lib/isolate}
+        - {name: locks, mountPath: /run/isolate}
+  volumes:
+    - name: tmp
+      emptyDir: {medium: Memory, sizeLimit: 128Mi}
+    - name: isolate
+      emptyDir: {medium: Memory, sizeLimit: 256Mi}
+    - name: locks
+      emptyDir: {medium: Memory, sizeLimit: 16Mi}
