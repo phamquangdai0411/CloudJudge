@@ -10,6 +10,8 @@
 #   samples.csv       mỗi 5 s: số Worker (desired/ready), số Pod Backend, độ dài hàng đợi pending
 #   db-stats.txt      thống kê từ CSDL cho bài nộp của đúng lần chạy này (makespan, thông lượng, verdict)
 #   conditions.txt    điều kiện đo: thời điểm, commit, tài nguyên node, cấu hình scale, phiên bản k6
+#   submissions.csv   số liệu thô: mỗi bài nộp của lần chạy một dòng, mốc thời gian do server ghi (không có mã nguồn, email)
+#   k6-metrics.csv.gz số liệu thô của k6: mọi mẫu đo (mỗi request, mỗi metric riêng cj_*), nén gzip
 set -euo pipefail
 
 SCENARIO="${1:?Dùng: run.sh browse|submit|submit-burst|research-submit [nhãn]}"
@@ -79,7 +81,8 @@ echo "==> k6 $SCENARIO -> $OUT"
 set +e
 SSL_CERT_FILE="$TMP/ca.crt" TARGET_IP="$TARGET_IP" RUN_ID="$RUN_ID" \
   K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_OPEN=false K6_WEB_DASHBOARD_EXPORT="$OUT/report.html" \
-  k6 run --quiet --summary-export "$OUT/summary.json" "$LT/$SCENARIO.js" 2>&1 | tee "$OUT/k6.log"
+  k6 run --quiet --summary-export "$OUT/summary.json" --out "csv=$OUT/k6-metrics.csv.gz" \
+  "$LT/$SCENARIO.js" 2>&1 | tee "$OUT/k6.log"
 K6_EXIT=${PIPESTATUS[0]}
 set -e
 # Keep sampling after k6: queue must drain and worker desired/ready return to mode minimum.
@@ -133,6 +136,24 @@ FROM s;
 SELECT status, count(*) FROM (
   SELECT s.status FROM submissions s JOIN users u ON u.id = s.user_id WHERE u.email LIKE :'run'
 ) x GROUP BY status ORDER BY status;
+SQL
+# Số liệu thô từng bài nộp: bảng báo cáo tính từ tệp này (load-tests/summarize_run.py), không đọc từ biểu đồ.
+# Chỉ lấy mốc thời gian và kết quả; không xuất mã nguồn, email hay user_id.
+kubectl -n cloudjudge exec -i postgres-0 -- sh -c 'psql -X -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v run="$1"' \
+  sh "k6-$RUN_KEY-%" > "$OUT/submissions.csv" <<'SQL'
+COPY (
+  SELECT s.id AS submission_id, p.slug AS problem, s.language, s.status, s.passed_count, s.total_count,
+         s.max_time_ms, s.max_memory_kb, s.attempt, s.worker_id,
+         to_char(s.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
+         to_char(s.started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS started_at,
+         to_char(s.finished_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS finished_at,
+         round(extract(epoch FROM s.started_at - s.created_at) * 1000) AS queue_wait_ms,
+         round(extract(epoch FROM s.finished_at - s.started_at) * 1000) AS grading_ms,
+         round(extract(epoch FROM s.finished_at - s.created_at) * 1000) AS end_to_end_ms
+  FROM submissions s JOIN users u ON u.id = s.user_id JOIN problems p ON p.id = s.problem_id
+  WHERE u.email LIKE :'run'
+  ORDER BY s.created_at, s.id
+) TO STDOUT WITH (FORMAT csv, HEADER true)
 SQL
 echo "pending_after=$(redis_llen "$PENDING_KEY")" >> "$OUT/conditions.txt"
 cat "$OUT/db-stats.txt"

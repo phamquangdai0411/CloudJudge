@@ -62,6 +62,11 @@ Kết quả ở `results/<run_id>/` (được commit, tiêu chí 7.1):
 | `samples.csv` | Mỗi 5 s: số Worker (desired/ready), số Pod Backend sẵn sàng, độ dài `pending` |
 | `db-stats.txt` | Từ CSDL, chỉ bài nộp của lần chạy đó: makespan, thông lượng, chờ hàng đợi, số Worker đã chấm, verdict |
 | `conditions.txt` | Thời điểm, commit, tài nguyên node, cấu hình KEDA/HPA, giới hạn nộp bài, tham số |
+| `submissions.csv` | **Số liệu thô** từ CSDL: mỗi bài nộp một dòng (ngôn ngữ, trạng thái, Worker, mốc `created/started/finished` do server ghi, chờ hàng đợi, thời gian chấm, end-to-end theo ms). Không có mã nguồn, email |
+| `k6-metrics.csv.gz` | **Số liệu thô** của k6 (`--out csv`): mọi mẫu đo của từng request và metric `cj_*`, nén gzip |
+
+Bảng kết quả tính từ số liệu thô, không đọc từ biểu đồ: `python3 load-tests/summarize_run.py load-tests/results/<run_id>`
+(phân vị nội suy tuyến tính như `percentile_cont` trong `db-stats.txt`, nên hai nguồn phải khớp nhau).
 
 ## 2. Kết quả (2026-12-06)
 
