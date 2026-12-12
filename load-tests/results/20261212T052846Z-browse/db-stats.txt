@@ -1,0 +1,7 @@
+ submissions | finished | makespan_s | throughput_per_min | avg_queue_wait_s | p95_queue_wait_s | avg_grading_s | workers_used 
+-------------+----------+------------+--------------------+------------------+------------------+---------------+--------------
+           0 |        0 |            |                    |                  |                  |               |            0
+
+ status | count 
+--------+-------
+
