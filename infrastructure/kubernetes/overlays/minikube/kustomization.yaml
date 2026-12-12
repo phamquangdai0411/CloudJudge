@@ -7,3 +7,19 @@ images:
   - { name: cloudjudge-backend, newTag: dev }
   - { name: cloudjudge-frontend, newTag: dev }
   - { name: cloudjudge-worker, newTag: dev }
+
+# Node minikube 2 vCPU chạy đủ stack: runner xin 500m làm Pod Worker Pending (Insufficient cpu).
+# Hạ request của runner xuống 300m; limit vẫn 1 CPU nên lúc chấm không bị bóp CPU.
+patches:
+  - target: { kind: Deployment, name: grading-worker }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: grading-worker, namespace: cloudjudge-judge }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: runner
+                resources:
+                  requests: { cpu: 300m }
