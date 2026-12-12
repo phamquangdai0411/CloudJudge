@@ -85,6 +85,11 @@ SSL_CERT_FILE="$TMP/ca.crt" TARGET_IP="$TARGET_IP" RUN_ID="$RUN_ID" \
   "$LT/$SCENARIO.js" 2>&1 | tee "$OUT/k6.log"
 K6_EXIT=${PIPESTATUS[0]}
 set -e
+# summary.json chứa setup_data (JWT của tài khoản thử); che token trước khi kết quả được commit
+if [[ -s "$OUT/summary.json" ]]; then
+  jq '(.setup_data.users[]?.token) |= "REDACTED"' "$OUT/summary.json" > "$TMP/summary.json" &&
+    mv "$TMP/summary.json" "$OUT/summary.json"
+fi
 # Keep sampling after k6: queue must drain and worker desired/ready return to mode minimum.
 DRAIN_EXIT=0
 DRAIN_DEADLINE=$((SECONDS + ${DRAIN_TIMEOUT_S:-1800}))

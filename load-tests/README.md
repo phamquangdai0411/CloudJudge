@@ -56,7 +56,7 @@ Kết quả ở `results/<run_id>/` (được commit, tiêu chí 7.1):
 
 | File | Nội dung |
 |---|---|
-| `summary.json` | Tóm tắt k6 (`--summary-export`) |
+| `summary.json` | Tóm tắt k6 (`--summary-export`); token JWT của tài khoản thử trong `setup_data` được thay bằng `REDACTED` |
 | `report.html` | Báo cáo HTML của k6 web dashboard (mở bằng trình duyệt) |
 | `k6.log` | Đầu ra k6 (ngưỡng đạt/không đạt) |
 | `samples.csv` | Mỗi 5 s: số Worker (desired/ready), số Pod Backend sẵn sàng, độ dài `pending` |
