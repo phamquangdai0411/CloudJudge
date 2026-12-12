@@ -1,0 +1,27 @@
+# Ingress NGINX: chỉ công bố /api (Backend) và / (Frontend).
+# /health/* và /metrics KHÔNG được định tuyến ra ngoài.
+# TLS: chứng chỉ do cert-manager cấp từ CA nội bộ (cluster/tls-issuers.yaml); HTTP -> HTTPS (308).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cloudjudge
+  namespace: cloudjudge
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 1m
+    cert-manager.io/cluster-issuer: cloudjudge-ca
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [cloudjudge.local]
+      secretName: cloudjudge-tls
+  rules:
+    - host: cloudjudge.local
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: backend, port: { name: http } } }
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: frontend, port: { name: http } } }

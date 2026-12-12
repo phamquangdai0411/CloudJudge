@@ -1,0 +1,144 @@
+# Backend API (Express). Chỉ cấu hình không bí mật nằm trong ConfigMap; bí mật (DATABASE_URL,
+# REDIS_URL, JWT_SECRET) nằm trong Secret cloudjudge-backend.
+# initContainer db-setup: áp dụng migration và nạp đề mẫu (problems/ trong image) trước khi API chạy. Nhiều Pod
+# cùng khởi động vẫn an toàn (khóa advisory PostgreSQL; nạp đề là upsert).
+#
+# Vault (mã hoá mã nguồn bài nộp, README mục Vault): Backend đăng nhập Vault bằng ServiceAccount "backend" qua
+# token projected audience "vault" (/var/run/secrets/vault/token, hết hạn 1 giờ, kubelet tự làm mới). Token này
+# KHÔNG gọi được Kubernetes API (sai audience) và token ServiceAccount thông thường vẫn không được mount.
+# CA để xác minh TLS của Vault: ConfigMap vault-ca (do scripts/setup-vault.sh tạo; optional để Backend vẫn chạy
+# khi chưa cài Vault). Mã gọi Vault trong Backend: phần của Công (GĐ4).
+#
+# Trang "Vận hành trực tiếp" (OPS_MONITOR_ENABLED): container backend nhận thêm token projected audience mặc định của
+# kube-apiserver (/var/run/secrets/kube-api/token, hết hạn 1 giờ, kubelet tự làm mới) + CA của cụm. Token này chỉ có
+# quyền ĐỌC do infrastructure/kubernetes/ops/rbac.yaml cấp (Pod, sự kiện, workload, autoscaler trong 5 namespace;
+# không Secret, không exec, không ghi). initContainer db-setup không được mount token này.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backend
+  namespace: cloudjudge
+  labels: { app.kubernetes.io/name: backend }
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: cloudjudge
+  labels: { app.kubernetes.io/name: backend }
+spec:
+  selector: { app.kubernetes.io/name: backend }
+  ports:
+    - { name: http, port: 4000, targetPort: http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: cloudjudge
+  labels: { app.kubernetes.io/name: backend, app.kubernetes.io/component: api }
+spec:
+  # Không đặt replicas: HPA quản lý số bản sao (tránh bị apply ghi đè).
+  revisionHistoryLimit: 3
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: { app.kubernetes.io/name: backend }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: backend, app.kubernetes.io/component: api }
+    spec:
+      serviceAccountName: backend
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 20
+      volumes:
+        - name: vault-token
+          projected:
+            sources:
+              - serviceAccountToken: { path: token, audience: vault, expirationSeconds: 3600 }
+        - name: vault-ca
+          configMap: { name: vault-ca, optional: true }
+        - name: kube-api
+          projected:
+            sources:
+              - serviceAccountToken: { path: token, expirationSeconds: 3600 }
+              - configMap: { name: kube-root-ca.crt, items: [{ key: ca.crt, path: ca.crt }] }
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # user "node" trong image node:alpine
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: db-setup
+          image: cloudjudge-backend
+          imagePullPolicy: IfNotPresent
+          command: ["node", "dist/cli/db-setup.js"]
+          env:
+            - { name: PROBLEMS_DIR, value: /app/problems }
+          envFrom:
+            - configMapRef: { name: backend-config }
+            - secretRef: { name: cloudjudge-backend }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+      containers:
+        - name: backend
+          image: cloudjudge-backend
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 4000 }
+          env:
+            # Định danh trong Redis (heartbeat, results:processing:<id>) — docs/worker-contract.md mục 1.3
+            - name: BACKEND_INSTANCE_ID
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+          envFrom:
+            - configMapRef: { name: backend-config }
+            - secretRef: { name: cloudjudge-backend }
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: vault-token, mountPath: /var/run/secrets/vault, readOnly: true }
+            - { name: vault-ca, mountPath: /etc/cloudjudge/vault-ca, readOnly: true }
+            - { name: kube-api, mountPath: /var/run/secrets/kube-api, readOnly: true }
+---
+# HPA theo CPU (tiêu chí 6.3). Ngưỡng tính theo phần trăm requests.cpu (100m).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend
+  namespace: cloudjudge
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: backend }
+  minReplicas: 1
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies: [{ type: Pods, value: 2, periodSeconds: 30 }]
+    scaleDown:
+      stabilizationWindowSeconds: 120
+      policies: [{ type: Pods, value: 1, periodSeconds: 60 }]

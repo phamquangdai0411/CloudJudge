@@ -1,0 +1,157 @@
+# Secret-free runner and queue worker share only a Pod-scoped gVisor IPC tmpfs.
+# Runtime containerd must forward dev.gvisor.* annotations. NetworkPolicy is Pod-wide.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: worker-config
+  namespace: cloudjudge-judge
+data:
+  LOG_LEVEL: info
+  WORKER_PREFETCH: '1'
+  WORKER_EXECUTION_ENABLED: 'true'
+  REDIS_QUEUE_PENDING: cloudjudge:grading:pending
+  REDIS_QUEUE_PROCESSING_PREFIX: cloudjudge:grading:processing
+  REDIS_QUEUE_DEAD: cloudjudge:grading:dead
+  REDIS_RESULTS: cloudjudge:grading:results
+  REDIS_ATTEMPTS: cloudjudge:grading:attempts
+  REDIS_HEARTBEAT_PREFIX: cloudjudge:grading:heartbeat
+  REDIS_QUEUE_INFLIGHT: cloudjudge:grading:inflight
+  WORKER_METRICS_PORT: '9102'
+  WORKER_METRICS_FIRST_SCRAPE_WAIT_S: '15'
+  WORKER_TLE_RERUNS: '1'
+  WORKER_RETRY_BACKOFF_S: '5'
+  WORKER_RETRY_BACKOFF_MAX_S: '60'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grading-worker
+  namespace: cloudjudge-judge
+  labels:
+    app.kubernetes.io/name: grading-worker
+    app.kubernetes.io/component: worker
+spec:
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: grading-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: grading-worker
+        app.kubernetes.io/component: worker
+      annotations:
+        dev.gvisor.spec.mount.ipc.share: pod
+        dev.gvisor.spec.mount.ipc.type: tmpfs
+        dev.gvisor.spec.mount.ipc.options: rw,rprivate
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      nodeSelector:
+        cloudjudge.io/judge: 'true'
+      runtimeClassName: gvisor
+      containers:
+      - name: worker
+        image: cloudjudge-worker
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: metrics
+          containerPort: 9102
+        envFrom:
+        - configMapRef:
+            name: worker-config
+        - secretRef:
+            name: cloudjudge-worker
+        env:
+        - name: WORKER_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: RUNNER_SOCKET
+          value: /ipc/grading.sock
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 10001
+          runAsGroup: 10001
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: worker-tmp
+          mountPath: /tmp
+        - name: ipc
+          mountPath: /ipc
+        readinessProbe:
+          tcpSocket:
+            port: metrics
+          periodSeconds: 5
+        startupProbe:
+          tcpSocket:
+            port: metrics
+          periodSeconds: 5
+          failureThreshold: 24
+        command:
+        - /usr/local/bin/worker-entrypoint
+      - name: runner
+        image: cloudjudge-worker
+        imagePullPolicy: IfNotPresent
+        command:
+        - /usr/local/bin/runner-entrypoint
+        env:
+        - name: RUNNER_SOCKET
+          value: /ipc/grading.sock
+        - name: WORKER_TLE_RERUNS
+          value: '1'
+        resources:
+          requests:
+            cpu: 500m
+            memory: 128Mi
+          limits:
+            cpu: '1'
+            memory: 1Gi
+        securityContext:
+          privileged: true
+          runAsUser: 0
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: ipc
+          mountPath: /ipc
+        - name: isolate
+          mountPath: /var/local/lib/isolate
+        - name: locks
+          mountPath: /run/isolate
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+      - name: ipc
+        emptyDir:
+          medium: Memory
+          sizeLimit: 1Mi
+      - name: isolate
+        emptyDir:
+          medium: Memory
+          sizeLimit: 256Mi
+      - name: locks
+        emptyDir:
+          medium: Memory
+          sizeLimit: 16Mi
+      - name: worker-tmp
+        emptyDir:
+          sizeLimit: 64Mi
+      securityContext:
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault

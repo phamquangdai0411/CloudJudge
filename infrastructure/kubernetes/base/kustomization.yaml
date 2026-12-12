@@ -1,0 +1,56 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs: { app.kubernetes.io/part-of: cloudjudge }
+    includeSelectors: false
+resources:
+  - namespaces.yaml
+  - postgres/statefulset.yaml
+  - redis/statefulset.yaml
+  - backend/deployment.yaml
+  - frontend/deployment.yaml
+  - worker/deployment.yaml
+  - worker/keda.yaml
+  - ingress.yaml
+  - network/app-policies.yaml
+  - network/judge-policies.yaml
+configMapGenerator:
+  - name: redis-config
+    namespace: cloudjudge
+    files: [redis/redis.conf, redis/start-redis.sh]
+  - name: backend-config
+    namespace: cloudjudge
+    literals:
+      - NODE_ENV=production
+      - LOG_LEVEL=info
+      - BACKEND_PORT=4000
+      - CORS_ORIGINS=http://cloudjudge.local,https://cloudjudge.local
+      - JWT_EXPIRES_IN=1h
+      - SUBMISSION_RATE_LIMIT_PER_MIN=10
+      - ALLOW_REGISTRATION=true
+      - REDIS_QUEUE_PENDING=cloudjudge:grading:pending
+      - REDIS_QUEUE_PROCESSING_PREFIX=cloudjudge:grading:processing
+      - REDIS_QUEUE_DEAD=cloudjudge:grading:dead
+      - REDIS_RESULTS=cloudjudge:grading:results
+      - REDIS_RESULTS_PROCESSING_PREFIX=cloudjudge:grading:results:processing
+      - REDIS_ATTEMPTS=cloudjudge:grading:attempts
+      - REDIS_HEARTBEAT_PREFIX=cloudjudge:grading:heartbeat
+      - REDIS_QUEUE_INFLIGHT=cloudjudge:grading:inflight
+      # Mã hoá mã nguồn bài nộp: `off` | `vault`. Đặt `vault` SAU khi chạy scripts/setup-vault.sh (Vault phải unseal);
+      # bật `vault` mà Vault không chạy thì mọi lượt nộp bài trả 503. Xem infrastructure/kubernetes/README.md mục 5.
+      - SOURCE_ENCRYPTION=off
+      - METRICS_ENABLED=true
+      # Vault Transit (scripts/setup-vault.sh); không có bí mật — Backend đăng nhập bằng token projected
+      - VAULT_ADDR=https://vault.vault.svc:8200
+      - VAULT_CACERT=/etc/cloudjudge/vault-ca/ca.crt
+      - VAULT_AUTH_PATH=auth/kubernetes
+      - VAULT_ROLE=backend
+      - VAULT_TOKEN_FILE=/var/run/secrets/vault/token
+      - VAULT_TRANSIT_KEY=cloudjudge-source
+      # Trang "Vận hành trực tiếp" của admin: đọc Kubernetes API (cần apply -k ../ops) + Prometheus (monitoring/)
+      - OPS_MONITOR_ENABLED=true
+      - OPS_PROMETHEUS_URL=http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090
+images:
+  - { name: cloudjudge-backend, newTag: latest }
+  - { name: cloudjudge-frontend, newTag: latest }
+  - { name: cloudjudge-worker, newTag: latest }
