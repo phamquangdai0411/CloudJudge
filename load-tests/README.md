@@ -71,7 +71,8 @@ Bảng kết quả tính từ số liệu thô, không đọc từ biểu đồ:
 ## Chạy lại trên commit cuối (2026-12-12)
 
 Theo nhận xét của giảng viên: chạy lại tiêu chí 7.1 trên mã của `main` sau khi gộp PR #4 và #5 (`a3024f8`; image build từ
-`6deb6a3` = `a3024f8` + thay đổi trong `load-tests/`, mã ứng dụng giống hệt), cụm minikube dựng mới bằng
+`a3024f8` + thay đổi trong `load-tests/`, mã ứng dụng giống hệt). `conditions.txt` ghi `git_commit=f4674e3`: đó là mã
+commit trên máy trước khi bỏ dòng `Co-Authored-By` khỏi message; cây tệp trùng hoàn toàn với `cc68dfb` trên GitHub. Cụm minikube dựng mới bằng
 `setup-minikube.sh`, `setup-vault.sh`, `deploy.sh`. Điều kiện như mục 2 bên dưới, khác ở: runner xin CPU 300m (overlay
 minikube, PR #5). Vault đã dựng nhưng mã hoá mã nguồn **tắt** (`SOURCE_ENCRYPTION=off`, mặc định của manifest; mọi bài
 có `source_encrypted=false`), giống lần 06/12 — chi phí khi bật Vault xem `docs/vault-overhead-measurement.md`. Số liệu
