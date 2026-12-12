@@ -1,0 +1,117 @@
+# OPA Gatekeeper — mẫu luật (ConstraintTemplate) viết bằng Rego. Luật cụ thể áp cho namespace nào:
+# policies/constraints.yaml. Kiểm thử: scripts/test-policies.sh (policies/tests/).
+#
+# Gatekeeper kiểm tra mọi Pod khi được tạo (admission webhook) và định kỳ quét Pod đang chạy (audit).
+# Thông báo lỗi bằng tiếng Việt vì hiển thị cho người chạy kubectl.
+
+# 1) Mọi container (kể cả initContainer) phải khai báo resources.limits.memory
+#    -> một Pod không thể chiếm hết RAM của node (node chỉ 5 GB, chạy cả mã sinh viên).
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequirememorylimit
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequireMemoryLimit
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8srequirememorylimit
+
+        input_containers[c] { c := input.review.object.spec.containers[_] }
+        input_containers[c] { c := input.review.object.spec.initContainers[_] }
+
+        violation[{"msg": msg}] {
+          input_containers[c]
+          not c.resources.limits.memory
+          msg := sprintf("Container '%v' phải khai báo resources.limits.memory", [c.name])
+        }
+---
+# 2) Container không được chạy bằng root, TRỪ Pod chạy trong RuntimeClass được miễn (gvisor).
+#    Lý do miễn: Isolate cần root, và root trong gVisor chỉ là root của kernel giả (ADR-04).
+#    "Không root" = runAsUser > 0, hoặc không khai báo runAsUser nhưng runAsNonRoot: true
+#    (kubelet từ chối chạy nếu image dùng root). Giá trị ở container ghi đè giá trị ở Pod.
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8snonrootunlessruntimeclass
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sNonRootUnlessRuntimeClass
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            exemptRuntimeClasses:
+              type: array
+              items: { type: string }
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8snonrootunlessruntimeclass
+
+        input_containers[c] { c := input.review.object.spec.containers[_] }
+        input_containers[c] { c := input.review.object.spec.initContainers[_] }
+
+        pod_sc := object.get(input.review.object.spec, "securityContext", {})
+
+        exempt {
+          input.review.object.spec.runtimeClassName == input.parameters.exemptRuntimeClasses[_]
+        }
+
+        run_as_user(c) = u {
+          u := c.securityContext.runAsUser
+        } else = u {
+          u := pod_sc.runAsUser
+        }
+
+        run_as_non_root(c) = v {
+          v := c.securityContext.runAsNonRoot
+        } else = v {
+          v := pod_sc.runAsNonRoot
+        }
+
+        non_root(c) { run_as_user(c) > 0 }
+        non_root(c) {
+          not run_as_user(c)
+          run_as_non_root(c) == true
+        }
+
+        violation[{"msg": msg}] {
+          not exempt
+          input_containers[c]
+          not non_root(c)
+          msg := sprintf("Container '%v' không được chạy bằng root: đặt runAsNonRoot: true hoặc runAsUser > 0 (chỉ Pod chạy runtimeClassName %v mới được miễn)", [c.name, input.parameters.exemptRuntimeClasses])
+        }
+---
+# 3) Mọi Pod trong namespace được áp luật phải chạy đúng RuntimeClass (Worker -> gvisor).
+#    Bù cho namespace cloudjudge-judge đặt Pod Security "privileged": Pod privileged chỉ được phép
+#    khi nằm trong gVisor, không bao giờ chạy trực tiếp trên kernel của node.
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequireruntimeclass
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequireRuntimeClass
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            runtimeClassName: { type: string }
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8srequireruntimeclass
+
+        violation[{"msg": msg}] {
+          rc := object.get(input.review.object.spec, "runtimeClassName", "")
+          rc != input.parameters.runtimeClassName
+          msg := sprintf("Pod trong namespace này phải chạy runtimeClassName: %v (hiện tại: '%v')", [input.parameters.runtimeClassName, rc])
+        }
