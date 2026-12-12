@@ -1,0 +1,22 @@
+# cert-manager v1.21.3 cho TLS ở Ingress (Quyết định phạm vi 2026-12-05, phụ trách: Hân).
+# Cài bởi scripts/setup-minikube.sh. requests nhỏ cho node 2 vCPU (xem README, mục Dung lượng).
+crds:
+  enabled: true
+  keep: true
+prometheus:
+  enabled: false # chưa cần metrics của cert-manager; tránh thêm target cho Prometheus
+resources:
+  requests: { cpu: 5m, memory: 32Mi }
+  limits: { memory: 128Mi }
+webhook:
+  resources:
+    requests: { cpu: 5m, memory: 16Mi }
+    limits: { memory: 64Mi }
+cainjector:
+  resources:
+    requests: { cpu: 5m, memory: 32Mi }
+    limits: { memory: 128Mi }
+startupapicheck:
+  resources:
+    requests: { cpu: 5m, memory: 16Mi }
+    limits: { memory: 64Mi }
