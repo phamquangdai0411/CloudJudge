@@ -56,12 +56,37 @@ Kết quả ở `results/<run_id>/` (được commit, tiêu chí 7.1):
 
 | File | Nội dung |
 |---|---|
-| `summary.json` | Tóm tắt k6 (`--summary-export`) |
+| `summary.json` | Tóm tắt k6 (`--summary-export`); token JWT của tài khoản thử trong `setup_data` được thay bằng `REDACTED` |
 | `report.html` | Báo cáo HTML của k6 web dashboard (mở bằng trình duyệt) |
 | `k6.log` | Đầu ra k6 (ngưỡng đạt/không đạt) |
 | `samples.csv` | Mỗi 5 s: số Worker (desired/ready), số Pod Backend sẵn sàng, độ dài `pending` |
 | `db-stats.txt` | Từ CSDL, chỉ bài nộp của lần chạy đó: makespan, thông lượng, chờ hàng đợi, số Worker đã chấm, verdict |
 | `conditions.txt` | Thời điểm, commit, tài nguyên node, cấu hình KEDA/HPA, giới hạn nộp bài, tham số |
+| `submissions.csv` | **Số liệu thô** từ CSDL: mỗi bài nộp một dòng (ngôn ngữ, trạng thái, Worker, mốc `created/started/finished` do server ghi, chờ hàng đợi, thời gian chấm, end-to-end theo ms). Không có mã nguồn, email |
+| `k6-metrics.csv.gz` | **Số liệu thô** của k6 (`--out csv`): mọi mẫu đo của từng request và metric `cj_*`, nén gzip |
+
+Bảng kết quả tính từ số liệu thô, không đọc từ biểu đồ: `python3 load-tests/summarize_run.py load-tests/results/<run_id>`
+(phân vị nội suy tuyến tính như `percentile_cont` trong `db-stats.txt`, nên hai nguồn phải khớp nhau).
+
+## Chạy lại trên commit cuối (2026-12-12)
+
+Theo nhận xét của giảng viên: chạy lại tiêu chí 7.1 trên mã của `main` sau khi gộp PR #4 và #5 (`a3024f8`; image build từ
+`a3024f8` + thay đổi trong `load-tests/`, mã ứng dụng giống hệt). `conditions.txt` ghi `git_commit=f4674e3`: đó là mã
+commit trên máy trước khi bỏ dòng `Co-Authored-By` khỏi message; cây tệp trùng hoàn toàn với `cc68dfb` trên GitHub. Cụm minikube dựng mới bằng
+`setup-minikube.sh`, `setup-vault.sh`, `deploy.sh`. Điều kiện như mục 2 bên dưới, khác ở: runner xin CPU 300m (overlay
+minikube, PR #5). Vault đã dựng nhưng mã hoá mã nguồn **tắt** (`SOURCE_ENCRYPTION=off`, mặc định của manifest; mọi bài
+có `source_encrypted=false`), giống lần 06/12 — chi phí khi bật Vault xem `docs/vault-overhead-measurement.md`. Số liệu
+thô: `submissions.csv`, `k6-metrics.csv.gz`;
+bảng dưới tính bằng `summarize_run.py` và khớp `db-stats.txt`.
+
+| Lượt | Kết quả |
+|---|---|
+| [`20261212T052846Z-browse`](results/20261212T052846Z-browse/) — 20 lượt/s × 2 request, 2 phút | 4 822 request, **0 lỗi**; p95 `GET /problems` 10,6 ms, `GET /problems/{slug}` 7,1 ms |
+| [`20261212T053143Z-submit`](results/20261212T053143Z-submit/) — 0,5 lượt/s, 10 phút | **301/301** bài chấm xong, **0 verdict sai**, 0 lỗi HTTP (0/1 994 request); `POST /submissions` p95 68,8 ms; chờ hàng đợi TB 3,57 s / p95 16,48 s; chấm TB 1,50 s / p95 7,46 s; end-to-end TB 5,08 s / p95 17,99 s; makespan 601,2 s, thông lượng 30,0 bài/phút; KEDA đặt tối đa 2 Worker nhưng chỉ 1 Worker sẵn sàng và chấm toàn bộ; hàng đợi dài nhất 11; Backend giữ 1 Pod |
+
+Verdict: accepted 226, wrong_answer 30, time_limit_exceeded 30, compile_error 15 (giống lần 06/12). Chênh lệch so với
+06/12 (chờ hàng đợi, end-to-end thấp hơn) là một lần đo trên Codespace dùng chung CPU với k6, chưa lặp lại nên không kết
+luận là cải thiện.
 
 ## 2. Kết quả (2026-12-06)
 
