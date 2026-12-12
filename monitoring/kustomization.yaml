@@ -1,0 +1,15 @@
+# Tài nguyên CloudJudge cho monitoring (áp dụng SAU khi cài kube-prometheus-stack — cần CRD PodMonitor).
+#   kubectl apply -k monitoring/
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - prometheus/podmonitors.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1" # sidecar Grafana tự nạp ConfigMap có nhãn này
+configMapGenerator:
+  - name: dashboard-cloudjudge-overview
+    files:
+      - grafana/cloudjudge-overview.json
