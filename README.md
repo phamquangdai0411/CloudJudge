@@ -146,11 +146,11 @@ docker build -f grading-worker/Dockerfile --target runtime -t cloudjudge-worker:
 
 | Thành viên | Vai trò | Phần việc chính (xem lịch sử commit) |
 |---|---|---|
-| Phạm Quang Đại | Nhóm trưởng | Nền tảng dự án; Worker chấm bằng Isolate trong gVisor (ADR-04, đo overhead); OPA Gatekeeper; quét image bằng Trivy; luồng chấm bài phía Backend; API giảng viên/quản trị; kịch bản tải k6; test E2E với Worker thật |
-| Lưu Lý Công | Thành viên | Thu hồi job khi Worker chết; runner gVisor không chứa secret; ba chế độ co giãn Fixed / CPU-HPA / KEDA và ma trận thực nghiệm 30 lượt; 30 bài tập; Web sinh viên nối API, trang "Lớp của tôi", giao diện 3D; trang "Vận hành trực tiếp"; báo cáo kiểm thử |
-| Nguyễn Thị Hồng Hân | Thành viên | Phạm vi hạ tầng theo phân công trong [audit/REPORT_VI.md](audit/REPORT_VI.md): cụm Kubernetes, Calico, Ingress TLS, PostgreSQL/Redis và PVC, NetworkPolicy, KEDA và HPA, Prometheus/Grafana, Vault (`setup-vault.sh`) |
+| Phạm Quang Đại | Nhóm trưởng | Nền tảng dự án; Worker chấm bằng Isolate trong gVisor (ADR-04, đo overhead); Docker image Worker; xử lý ACK/NACK, thu hồi job khi Worker chết (`4c8ae57`, `85d49bf`); kiểm thử bảo mật sandbox (vòng lặp vô hạn, tràn RAM, fork bomb); luồng chấm bài phía Backend; API giảng viên/quản trị; kịch bản tải k6; test E2E với Worker thật |
+| Lưu Lý Công | Thành viên | Sửa thu hồi job khi tất cả Worker dừng (`ea75633`); runner gVisor không chứa secret; ba chế độ co giãn Fixed / CPU-HPA / KEDA và ma trận thực nghiệm 30 lượt; 30 bài tập; Web sinh viên nối API, trang "Lớp của tôi", giao diện 3D; trang "Vận hành trực tiếp"; phiếu khảo sát; báo cáo kiểm thử |
+| Nguyễn Thị Hồng Hân | Thành viên | Phạm vi hạ tầng theo phân công trong [audit/REPORT_VI.md](audit/REPORT_VI.md): cụm Kubernetes, Calico, Ingress TLS, PostgreSQL/Redis và PVC, NetworkPolicy, KEDA và HPA, Prometheus và dashboard Grafana, Vault (`setup-vault.sh`), OPA Gatekeeper (`1619a56`), quét image bằng Trivy (`b5843ee`); tài liệu hướng dẫn cài đặt; viết báo cáo |
 
-**Lưu ý về tác giả commit:** phần hạ tầng do Hân làm nhưng được commit từ máy và tài khoản của Phạm Quang Đại, nên trên GitHub đứng tên Đại và Hân không có commit nào. Từ ngày 12/12/2026, mỗi thành viên commit bằng tài khoản của mình và gộp qua pull request.
+**Lưu ý về tác giả commit:** phần hạ tầng trước ngày 12/12/2026 do Hân làm nhưng được commit từ máy và tài khoản của Phạm Quang Đại, nên trên GitHub đứng tên Đại. Từ ngày 12/12/2026, mỗi thành viên commit bằng tài khoản của mình và gộp qua pull request (ví dụ PR #5 của Hân).
 
 Việc dùng công cụ AI được khai báo riêng trong [AI_USE.md](AI_USE.md).
 

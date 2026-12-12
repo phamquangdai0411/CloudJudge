@@ -57,5 +57,5 @@ Việc này trái với yêu cầu giữ nguyên lịch sử và dòng `Co-autho
 Bảng đối chiếu từng commit gốc với commit trên `main` (kèm tác giả gốc và việc có dòng `Co-Authored-By` hay không):
 [docs/lich-su-viet-lai.csv](docs/lich-su-viet-lai.csv).
 
-Từ ngày 12/12/2026 nhóm không viết lại lịch sử nữa. Commit mới giữ nguyên dòng `Co-Authored-By` khi công cụ AI tham gia,
-và mọi thay đổi vào `main` đi qua pull request có thành viên khác review.
+Từ ngày 12/12/2026 nhóm không viết lại lịch sử nữa và mọi thay đổi vào `main` đi qua pull request có thành viên khác review.
+Dòng `Co-Authored-By` do công cụ AI tự thêm thì được giữ nguyên; việc dùng AI cho các commit không có dòng này được khai báo trong tệp này.
